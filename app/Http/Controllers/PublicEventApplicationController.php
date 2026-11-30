@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Throwable;
 
 class PublicEventApplicationController extends Controller
 {
@@ -58,10 +59,7 @@ class PublicEventApplicationController extends Controller
             'status' => 'pending',
         ]));
 
-        User::query()
-            ->where('role', 'admin')
-            ->where('id', '!=', $request->user()->id)
-            ->each(fn (User $admin) => $admin->notify(new EventSubmittedNotification($event)));
+        $this->notifyAdmins($event, $request->user()->id);
 
         return redirect()->route('guest.dashboard')
             ->with('status', 'Pengajuan event berhasil dikirim dan menunggu persetujuan Admin.');
@@ -89,9 +87,7 @@ class PublicEventApplicationController extends Controller
         }
 
         if ($request->user()->role !== 'admin' && $event->status !== 'approved') {
-            User::query()
-                ->where('role', 'admin')
-                ->each(fn (User $admin) => $admin->notify(new EventSubmittedNotification($event)));
+            $this->notifyAdmins($event);
         }
 
         $message = $request->user()->role === 'admin' || $event->status === 'approved'
@@ -143,5 +139,23 @@ class PublicEventApplicationController extends Controller
             403,
             'Anda tidak memiliki akses untuk mengubah event ini.',
         );
+    }
+
+    /**
+     * Kirim notifikasi pengajuan ke admin. Kegagalan email (misalnya SMTP 535)
+     * hanya dicatat, tidak boleh menggagalkan penyimpanan event.
+     */
+    private function notifyAdmins(Event $event, ?int $excludeUserId = null): void
+    {
+        User::query()
+            ->where('role', 'admin')
+            ->when($excludeUserId !== null, fn ($query) => $query->where('id', '!=', $excludeUserId))
+            ->each(function (User $admin) use ($event): void {
+                try {
+                    $admin->notify(new EventSubmittedNotification($event));
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            });
     }
 }

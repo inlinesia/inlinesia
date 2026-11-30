@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\User;
+use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use RuntimeException;
 use Tests\TestCase;
 
 class AdminEventFormTest extends TestCase
@@ -43,6 +45,22 @@ class AdminEventFormTest extends TestCase
         $this->get(route('admin.event-submissions.index'))
             ->assertOk()
             ->assertSee($event->name);
+    }
+
+    public function test_event_submission_succeeds_when_admin_mail_notification_fails(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+
+        $this->mock(Mailer::class, function ($mock): void {
+            $mock->shouldReceive('send')->andThrow(new RuntimeException('SMTP sedang gagal.'));
+        });
+
+        $this->actingAs($owner)
+            ->post(route('event-applications.store'), $this->validApplication())
+            ->assertRedirect(route('guest.dashboard'));
+
+        $this->assertDatabaseCount('events', 1);
+        $this->assertSame('pending', Event::query()->firstOrFail()->status);
     }
 
     public function test_admin_can_mark_an_event_as_free(): void
