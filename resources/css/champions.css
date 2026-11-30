@@ -1,0 +1,36 @@
+/* ==========================================================================
+   HISTORI JUARA — halaman publik
+   ========================================================================== */
+.champion-page { display: grid; gap: 18px; }
+.champion-filters .form-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.champion-filters label { display: grid; gap: 5px; color: #293747; font-size: 10px; font-weight: 700; }
+.champion-filters select,
+.champion-filters input { min-height: 44px; padding: 0 12px; border: 1px solid #e2e5eb; border-radius: 9px; color: #293747; background: #fff; font: inherit; font-size: 11px; }
+.champion-event-card { display: grid; gap: 14px; }
+.champion-event-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.champion-event-heading h2 { margin: 5px 0 4px; color: #293747; font-size: 18px; font-weight: 650; }
+.champion-event-heading p { margin: 0; color: #777c81; font-size: 10px; }
+.champion-table { width: 100%; border-collapse: collapse; }
+.champion-table th,
+.champion-table td { padding: 9px 10px; border-bottom: 1px solid #f0eee8; color: #3d4750; font-size: 10px; text-align: left; white-space: nowrap; }
+.champion-table thead th { color: #777c81; font-size: 9px; font-weight: 700; }
+.champion-table tbody th { color: #293747; font-weight: 650; }
+.champion-bib-cell { font-weight: 700; }
+.champion-badge { display: inline-flex; padding: 3px 8px; border-radius: 9999px; color: #293747; background: #fff3d6; font-size: 9px; font-weight: 700; }
+.champion-empty { text-align: center; }
+
+[data-theme='ceria'] .champion-filters,
+[data-theme='ceria'] .champion-event-card {
+    border: 2.5px solid var(--border-ink);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sticker-sm);
+    background: var(--bg-surface);
+}
+[data-theme='ceria'] .champion-event-heading h2,
+[data-theme='ceria'] .champion-table th,
+[data-theme='ceria'] .champion-table td,
+[data-theme='ceria'] .champion-filters label { color: var(--text-primary); }
+[data-theme='ceria'] .champion-filters select,
+[data-theme='ceria'] .champion-filters input { border: 2px solid var(--border-soft); border-radius: var(--radius-md); color: var(--text-primary); background: var(--bg-canvas); }
+[data-theme='ceria'] .champion-badge { border: 2px solid var(--border-ink); background: var(--grad-sunny); font-family: var(--font-display); }
+[data-theme='ceria'] .champion-bib-cell { color: var(--color-grape); font-family: var(--font-display); }

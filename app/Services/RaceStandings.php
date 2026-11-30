@@ -30,7 +30,7 @@ class RaceStandings
                 $query->whereNull('cancellation_status')
                     ->orWhere('cancellation_status', '!=', 'approved');
             })
-            ->with(['registration:id,event_id,participant_name,nickname,club_name,category', 'heat:id,stage,number,label'])
+            ->with(['registration:id,event_id,participant_name,nickname,club_name,category,bib_number', 'heat:id,stage,number,label'])
             ->get();
 
         if ($entries->isEmpty()) {

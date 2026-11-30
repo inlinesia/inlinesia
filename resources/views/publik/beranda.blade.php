@@ -122,6 +122,11 @@
                 <span><small>DIREKTORI</small><strong>Daftar club &amp; peserta</strong><em>Daftar klub dan atlet ke server</em></span>
                 <span class="platform-preview-arrow" aria-hidden="true">↗</span>
             </a>
+            <a class="platform-preview-link" href="{{ route('champions.index') }}">
+                <span class="platform-preview-number">05</span>
+                <span><small>ARSIP PRESTASI</small><strong>Histori juara</strong><em>Lihat juara setiap event dan KU</em></span>
+                <span class="platform-preview-arrow" aria-hidden="true">↗</span>
+            </a>
         </aside>
         <div class="hero-bottom-note"><span>01 /</span> JELAJAHI · DAFTAR · KELOLA</div>
     </section>

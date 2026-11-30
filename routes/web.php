@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\ChampionController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EventCategoryController;
 use App\Http\Controllers\EventFinanceController;
@@ -45,6 +46,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::view('/lisensi', 'publik.lisensi')->name('license');
+Route::get('/juara', [ChampionController::class, 'index'])->name('champions.index');
 
 Route::get('/sponsor/web', [SponsorController::class, 'webForm'])->name('sponsor.web.form');
 Route::post('/sponsor/web', [SponsorController::class, 'webStore'])->name('sponsor.web.store');

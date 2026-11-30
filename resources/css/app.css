@@ -21,6 +21,7 @@
 @import './ceria-theme.css';
 @import './nav-compact.css';
 @import './home-auth.css';
+@import './champions.css';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 

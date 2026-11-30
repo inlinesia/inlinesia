@@ -7,11 +7,13 @@ use App\Models\EventCategoryRaceSetting;
 use App\Models\EventRaceEntry;
 use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
+use App\Services\ChampionHistory;
 use App\Services\RaceHeatBuilder;
 use App\Services\RaceStandings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -225,6 +227,8 @@ class EventRaceDayController extends Controller
 
             $this->heats->syncHeatStatus($heat->refresh()->load('entries'));
         });
+
+        Cache::forget(ChampionHistory::CACHE_KEY);
 
         return back()->with('status', 'Hasil '.$heat->label.' tersimpan.');
     }
