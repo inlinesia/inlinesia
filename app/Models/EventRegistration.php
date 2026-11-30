@@ -33,6 +33,8 @@ class EventRegistration extends Model
         'fee_breakdown',
         'races',
         'status',
+        'bib_number',
+        'bib_assigned_at',
         'payment_status',
         'payment_channel',
         'payment_proof_path',
@@ -65,6 +67,7 @@ class EventRegistration extends Model
             'refund_amount' => 'integer',
             'refunded_at' => 'datetime',
             'confirmed_paid_at' => 'datetime',
+            'bib_assigned_at' => 'datetime',
         ];
     }
 

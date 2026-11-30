@@ -259,6 +259,7 @@
                     <thead>
                         <tr>
                             <th scope="col" rowspan="2">No.</th>
+                            <th scope="col" rowspan="2">BIB</th>
                             <th scope="col" rowspan="2">Aksi</th>
                             <th scope="col" rowspan="2">Nama panggilan</th>
                             <th scope="col" rowspan="2">Nama lengkap</th>
@@ -285,6 +286,7 @@
                             @endphp
                             <tr data-race-registration data-update-url="{{ route('events.registration.races.update', [$registration->event, $registration]) }}">
                                 <td class="guest-registration-number">{{ $loop->iteration }}</td>
+                                <td class="guest-registration-bib">{{ $registration->bib_number ?: '—' }}</td>
                                 <td class="guest-registration-actions">
                                     @if ($registration->cancellation_status !== 'pending' && $registration->cancellation_status !== 'approved' && $registration->participant_change_status !== 'pending')
                                         <button class="account-edit-link btn-primary btn-icon event-registration-modal-trigger" type="button" data-registration-modal-open="ubah-peserta-{{ $registration->id }}" aria-controls="ubah-peserta-{{ $registration->id }}" title="Edit data" aria-label="Edit data">

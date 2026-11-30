@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\EventRegistrationFinancialEntry;
 use App\Notifications\CancellationRequestedNotification;
+use App\Services\AssignBibNumber;
 use App\Services\AssignRegistrationCategories;
 use App\Services\CategoryFeeCalculator;
 use App\Services\ReconcileRegistrationFee;
@@ -31,6 +32,7 @@ class EventRegistrationManagementController extends Controller
      * langsung ke orderBy().
      */
     private const ROSTER_SORTABLE_COLUMNS = [
+        'bib' => 'bib_number',
         'nama' => 'participant_name',
         'kategori' => 'category',
         'tahun' => 'birth_year',
@@ -539,6 +541,10 @@ class EventRegistrationManagementController extends Controller
             $registration->payment_status = $remaining > 0 ? 'pending' : 'paid';
             $registration->confirmed_paid_at ??= now();
             $registration->save();
+
+            if ($remaining === 0) {
+                app(AssignBibNumber::class)->assign($registration);
+            }
         });
 
         $remaining = $registration->fresh()->amountDue();
@@ -551,6 +557,43 @@ class EventRegistrationManagementController extends Controller
                     ? "Pembayaran {$registration->participant_name} dicatat, masih kurang ".CategoryFeeCalculator::rupiah($remaining).'.'
                     : "Pembayaran {$registration->participant_name} berhasil dikonfirmasi.",
             );
+    }
+
+    public function updateBib(
+        Request $request,
+        Event $event,
+        EventRegistration $registration,
+        AssignBibNumber $bibAssigner,
+    ): RedirectResponse {
+        abort_unless($this->canManage($request, $event), 403);
+        abort_unless($registration->event_id === $event->id, 404);
+
+        $validated = $request->validate([
+            'bib_number' => ['required', 'string', 'size:4', 'regex:/^\d{4}$/'],
+        ]);
+
+        $bibAssigner->updateManual($registration, $validated['bib_number']);
+
+        return redirect()->route('events.registrations.index', $event)
+            ->with('status', "BIB {$registration->fresh()->bib_number} disimpan untuk {$registration->participant_name}.");
+    }
+
+    public function generateBibs(
+        Request $request,
+        Event $event,
+        AssignBibNumber $bibAssigner,
+    ): RedirectResponse {
+        abort_unless($this->canManage($request, $event), 403);
+
+        try {
+            $count = $bibAssigner->regenerate($event);
+        } catch (ValidationException $exception) {
+            return redirect()->route('events.registrations.index', $event)
+                ->withErrors($exception->errors());
+        }
+
+        return redirect()->route('events.registrations.index', $event)
+            ->with('status', "BIB berhasil disusun ulang untuk {$count} atlet.");
     }
 
     public function reviewParticipantChange(

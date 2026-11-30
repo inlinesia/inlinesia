@@ -1536,6 +1536,54 @@ class EventRegistrationManagementTest extends TestCase
         ]);
     }
 
+    public function test_bib_empat_digit_diberikan_otomatis_saat_pendaftaran_disetujui(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $first = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Satu', $this->nikFor('male', '2014-01-01', 1));
+        $second = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Dua', $this->nikFor('male', '2014-01-01', 2));
+
+        foreach ([$first, $second] as $registration) {
+            $registration->update(['payment_status' => 'pending', 'payment_channel' => 'whatsapp']);
+        }
+
+        $this->actingAs($owner);
+        $this->post(route('events.registrations.payment.confirm', [$event, $first]))->assertRedirect(route('events.registrations.index', $event));
+        $this->post(route('events.registrations.payment.confirm', [$event, $second]))->assertRedirect(route('events.registrations.index', $event));
+
+        $this->assertSame('0001', $first->fresh()->bib_number);
+        $this->assertSame('0002', $second->fresh()->bib_number);
+        $this->assertNotNull($first->fresh()->bib_assigned_at);
+
+        $this->get(route('events.registrations.index', $event))
+            ->assertOk()
+            ->assertSee('0001')
+            ->assertSee('0002')
+            ->assertSee('Generate ulang BIB');
+    }
+
+    public function test_bib_dapat_diubah_manual_dan_harus_unik_per_event(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $first = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Satu', $this->nikFor('male', '2014-01-01', 1));
+        $second = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Dua', $this->nikFor('male', '2014-01-01', 2));
+
+        foreach ([$first, $second] as $registration) {
+            $registration->update(['payment_status' => 'paid', 'bib_number' => null]);
+        }
+
+        $this->actingAs($owner);
+        $this->patch(route('events.registrations.bib.update', [$event, $first]), ['bib_number' => '0009'])
+            ->assertRedirect(route('events.registrations.index', $event));
+        $this->assertSame('0009', $first->fresh()->bib_number);
+
+        $this->patch(route('events.registrations.bib.update', [$event, $second]), ['bib_number' => '0009'])
+            ->assertSessionHasErrors('bib_number');
+        $this->patch(route('events.registrations.bib.update', [$event, $second]), ['bib_number' => '12'])
+            ->assertSessionHasErrors('bib_number');
+    }
+
     private function createRegistration(
         Event $event,
         User $participant,

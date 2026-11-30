@@ -93,6 +93,11 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('events.registrations.publish');
     Route::post('/kejuaraan/{event}/atlet/bagi-kategori', [EventRegistrationManagementController::class, 'assignCategories'])
         ->name('events.registrations.categories.assign');
+    Route::post('/kejuaraan/{event}/atlet/bib/generate', [EventRegistrationManagementController::class, 'generateBibs'])
+        ->name('events.registrations.bib.generate');
+    Route::patch('/kejuaraan/{event}/atlet/{registration}/bib', [EventRegistrationManagementController::class, 'updateBib'])
+        ->scopeBindings()
+        ->name('events.registrations.bib.update');
     Route::post('/kejuaraan/{event}/atlet/{registration}/perubahan/keputusan', [EventRegistrationManagementController::class, 'reviewParticipantChange'])
         ->scopeBindings()
         ->name('events.registrations.changes.review');

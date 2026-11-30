@@ -57,6 +57,7 @@
                 <thead>
                     <tr>
                         <th scope="col">No.</th>
+                        <th scope="col">BIB</th>
                         <th scope="col">Nama</th>
                         @if ($canManage)
                             <th scope="col">Nama panggilan</th>
@@ -87,7 +88,7 @@
                         @if ($registration->category !== $previousCategory)
                             @php($previousCategory = $registration->category)
                             <tr class="event-roster-group-row" data-category="{{ $registration->category }}">
-                                <th scope="colgroup" colspan="{{ $canManage ? 17 : 6 }}">
+                                <th scope="colgroup" colspan="{{ $canManage ? 18 : 7 }}">
                                     {{ $registration->category ?: 'Belum memiliki KU' }}
                                     <span class="event-roster-group-meta">
                                         {{ $registrations->where('category', $registration->category)->count() }} peserta
@@ -97,6 +98,7 @@
                         @endif
                         <tr data-category="{{ $registration->category }}">
                             <td data-label="No." class="event-roster-number">{{ $loop->iteration }}</td>
+                            <td data-label="BIB">{{ $registration->bib_number ?: '—' }}</td>
                             {{-- Baris nama hanya memuat nama lengkap; nama
                                  panggilan dan email punya kolomnya sendiri. --}}
                             <th scope="row" data-label="Nama">

@@ -602,6 +602,12 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 /* Daftar panjang dicetak per 50 baris, jadi baris dirapatkan supaya muat di
    satu lembar kertas dan kolom pribadi tetap terbaca. */
 .event-roster-table .event-roster-number { color: #9a9b97; font-size: 9px; white-space: nowrap; }
+.event-roster-bib-cell, .guest-registration-bib { color: #293747; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.event-bib-form { display: inline-flex; align-items: center; gap: 4px; }
+.event-bib-form input { width: 58px; min-height: 26px; padding: 0 5px; border: 1px solid #d7dbe0; border-radius: 5px; color: #293747; background: #fff; font: inherit; font-size: 9px; letter-spacing: .5px; }
+.event-bib-form button { padding: 3px 6px; border: 1px solid #d7dbe0; border-radius: 5px; color: #42485a; background: #fff; font: inherit; font-size: 8px; cursor: pointer; }
+.event-bib-generate-form { display: inline-flex; }
+.race-bib { display: inline-flex; align-items: center; justify-content: center; padding: 2px 6px; border-radius: 9999px; color: #293747; background: #fff3d6; font-size: 9px; font-weight: 700; }
 .event-roster-table tbody th,
 .event-roster-table tbody td { padding-top: 4px; padding-bottom: 4px; padding-left: 10px; padding-right: 10px; }
 .event-roster-table thead th { padding-top: 6px; padding-bottom: 6px; padding-left: 10px; padding-right: 10px; }

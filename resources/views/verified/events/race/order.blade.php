@@ -75,6 +75,7 @@
                                             @foreach ($heat->entries->sortBy('lane')->values() as $entry)
                                                 <li>
                                                     <span class="race-lane-number">{{ $entry->lane }}</span>
+                                                    <span class="race-bib">{{ $entry->registration?->bib_number ?: '—' }}</span>
                                                     <strong>{{ $entry->registration?->participant_name ?? 'Peserta tidak ditemukan' }}</strong>
                                                     <span class="race-order-club">{{ trim((string) ($entry->registration?->club_name)) ?: 'Tanpa klub' }}</span>
                                                 </li>
