@@ -166,7 +166,7 @@
                         @endif
                         <a class="account-edit-link" href="{{ route('event-applications.edit', $ownedEvent) }}">Ubah event <span aria-hidden="true">→</span></a>
                         @unless ($ownedEvent->isAdvertisementOnly())
-                            <a class="account-edit-link" href="{{ route('sponsor.event.form', ['event' => $ownedEvent->id]) }}">Tambah sponsor <span aria-hidden="true">↗</span></a>
+                            <a class="account-edit-link" href="{{ route('sponsor.event.form', ['event' => $ownedEvent->id]) }}">Sponsori event ini <span aria-hidden="true">↗</span></a>
                         @endunless
                         <form method="POST" action="{{ route('event-applications.destroy', $ownedEvent) }}"
                             data-confirm="Hapus event “{{ $ownedEvent->name }}” beserta seluruh pendaftaran, hasil lomba, dan data keuangannya? Tindakan ini tidak dapat dibatalkan.">
