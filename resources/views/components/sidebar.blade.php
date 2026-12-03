@@ -33,6 +33,11 @@
             @php($pendingSponsorCount = \App\Models\Sponsor::query()->where('status', 'pending')->count())
             @if ($pendingSponsorCount > 0)<span class="nav-count">{{ $pendingSponsorCount > 99 ? '99+' : $pendingSponsorCount }}</span>@endif
         </a>
+        {{-- Kartu navigasi Cetak sertifikat/piagam (khusus admin). Perlu diperbaiki? Edit kartu ini di resources/views/components/sidebar.blade.php. --}}
+        <a class="nav-link {{ request()->routeIs('admin.certificates.*') ? 'is-active' : '' }}" href="{{ route('admin.certificates.index') }}" aria-label="Cetak sertifikat/piagam">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/></svg>
+            <span>Cetak sertifikat</span>
+        </a>
         <a class="nav-link {{ request()->routeIs('admin.accounts.*') ? 'is-active' : '' }}" href="{{ route('admin.accounts.index') }}" aria-label="Kelola akun">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.5a5.5 5.5 0 0 1 11 0V19zm13-10h5m-2.5-2.5v5"/></svg>
             <span>Kelola akun</span>

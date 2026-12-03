@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DataManagementController;
 use App\Http\Controllers\Admin\EventOwnershipController;
 use App\Http\Controllers\Admin\EventSubmissionController;
@@ -253,4 +254,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/data/hapus', [DataManagementController::class, 'delete'])->name('data.delete');
     Route::post('/data/hapus/konfirmasi', [DataManagementController::class, 'reviewDeletion'])->name('data.delete.review');
     Route::post('/data/hapus', [DataManagementController::class, 'destroySelected'])->name('data.delete.destroy');
+    // Cetak sertifikat/piagam (khusus admin; tidak mengubah data, hanya membaca pendaftaran).
+    Route::get('/sertifikat', [CertificateController::class, 'index'])->name('certificates.index');
+    Route::get('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print');
 });
