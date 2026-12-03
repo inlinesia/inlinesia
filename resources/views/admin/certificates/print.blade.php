@@ -39,19 +39,19 @@
             <span class="certificate-number">No. {{ str_pad((string) ($nomorMulai + $loop->index), 3, '0', STR_PAD_LEFT) }}</span>
 
             <div class="certificate-org">Inlinesia</div>
-            <h1 class="certificate-title">{{ $judul }}</h1>
+            <h1 class="certificate-title certificate-font--{{ $certificateTypography['title']['font'] }}" style="font-size: {{ $certificateTypography['title']['size'] }}pt">{{ $judul }}</h1>
 
-            <p class="certificate-lead">Dengan ini disertifikatkan bahwa</p>
-            <div class="certificate-name">{{ $registration->participant_name }}</div>
+            <p class="certificate-lead certificate-font--{{ $certificateTypography['body']['font'] }}" style="font-size: {{ $certificateTypography['body']['size'] }}pt">Dengan ini disertifikatkan bahwa</p>
+            <div class="certificate-name certificate-font--{{ $certificateTypography['name']['font'] }}" style="font-size: {{ $certificateTypography['name']['size'] }}pt">{{ $registration->participant_name }}</div>
 
-            <p class="certificate-sub">
+            <p class="certificate-sub certificate-font--{{ $certificateTypography['body']['font'] }}" style="font-size: {{ $certificateTypography['body']['size'] }}pt">
                 @if ($registration->category)Kategori (KU): <strong>{{ $registration->category }}</strong>@endif
                 @if ($registration->category && $registration->club_name) · @endif
                 @if ($registration->club_name)Klub: <strong>{{ $registration->club_name }}</strong>@elseif (! $registration->club_name)Klub: <strong>Mandiri</strong>@endif
             </p>
 
-            <p class="certificate-event">{{ $event->name }}</p>
-            <p class="certificate-meta">
+            <p class="certificate-event certificate-font--{{ $certificateTypography['body']['font'] }}" style="font-size: {{ $certificateTypography['body']['size'] }}pt">{{ $event->name }}</p>
+            <p class="certificate-meta certificate-font--{{ $certificateTypography['body']['font'] }}" style="font-size: {{ $certificateTypography['body']['size'] }}pt">
                 {{ $event->start_date?->format('d/m/Y') }}
                 @if ($event->end_date && $event->end_date->ne($event->start_date))–{{ $event->end_date->format('d/m/Y') }}@endif
                 @if ($event->venue) · {{ $event->venue }}@endif
@@ -59,13 +59,23 @@
 
             <div class="certificate-footer">
                 <div class="certificate-signature" style="width:100%;text-align:center">
+                    @if ($signatureImage || $stampImage)
+                        <div class="certificate-signature-assets">
+                            @if ($stampImage)
+                                <img class="certificate-stamp-image" src="{{ $stampImage }}" alt="">
+                            @endif
+                            @if ($signatureImage)
+                                <img class="certificate-signature-image" src="{{ $signatureImage }}" alt="">
+                            @endif
+                        </div>
+                    @endif
                     @if ($penandatanganNama || $penandatanganJabatan)
-                        <div class="line">
+                        <div class="line certificate-font--{{ $certificateTypography['body']['font'] }}" style="font-size: {{ $certificateTypography['body']['size'] }}pt">
                             @if ($penandatanganNama)<strong>{{ $penandatanganNama }}</strong><br>@endif
                             @if ($penandatanganJabatan){{ $penandatanganJabatan }}@endif
                         </div>
                     @else
-                        <div class="line"><span style="color:#6b7280">Penandatangan</span></div>
+                        <div class="line certificate-font--{{ $certificateTypography['body']['font'] }}" style="font-size: {{ $certificateTypography['body']['size'] }}pt"><span style="color:#6b7280">Penandatangan</span></div>
                     @endif
                 </div>
             </div>

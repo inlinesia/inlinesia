@@ -1,9 +1,9 @@
-/* Halaman cetak sertifikat/piagam — berdiri sendiri (tidak memuat app.css).
+/* Styles for sertifikat cetak dan preview pada halaman admin.
    Satu sertifikat per halaman kertas; kontrol layar disembunyikan saat cetak. */
 
-* { box-sizing: border-box; }
+.certificate-print *, .certificate-preview-stage * { box-sizing: border-box; }
 
-html, body {
+.certificate-print {
     margin: 0;
     padding: 0;
     background: #f3f4f6;
@@ -74,23 +74,37 @@ html, body {
 .certificate-theme-option input { position: absolute; opacity: 0; pointer-events: none; }
 .certificate-theme-option:has(input:checked) { border-color: #6154c2; box-shadow: 0 0 0 2px #6154c22a; }
 .certificate-theme-option:has(input:focus-visible) { outline: 2px solid #6154c2; outline-offset: 2px; }
-.certificate-theme-swatch {
-    width: 42px;
-    height: 48px;
-    border: 2px solid currentColor;
-    border-radius: 3px;
-    background-color: #fff;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 88%;
-}
-.certificate-theme-swatch--klasik { color: #1f2937; background-image: linear-gradient(90deg, transparent 12%, #1f2937 12%, #1f2937 15%, transparent 15%, transparent 85%, #1f2937 85%, #1f2937 88%, transparent 88%); }
-.certificate-theme-swatch--emas { color: #a16207; background-color: #fffbeb; background-image: radial-gradient(circle at 50% 45%, #a16207 0 8%, transparent 9%); }
-.certificate-theme-swatch--modern { color: #d66f4f; background-image: linear-gradient(135deg, #d66f4f 0 22%, transparent 22%); }
 .certificate-theme-option strong, .certificate-theme-option small { display: block; }
-.certificate-theme-option strong { font-size: 11px; }
-.certificate-theme-option small { margin-top: 2px; color: #7b7f8c; font-size: 9px; line-height: 1.35; }
-@media (max-width: 760px) { .certificate-theme-options { grid-template-columns: 1fr; } }
+.certificate-theme-option strong { font-size: 13px; }
+.certificate-theme-option small { margin-top: 2px; color: #7b7f8c; font-size: 11px; line-height: 1.35; }
+.certificate-typography-picker, .certificate-upload-picker { display: grid; gap: 10px; border: 1px solid var(--border, #d8d8d8); border-radius: 8px; margin: 0; padding: 12px; }
+.certificate-typography-picker legend, .certificate-upload-picker legend { padding: 0 4px; font-weight: 600; }
+.certificate-typography-grid, .certificate-upload-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.certificate-typography-control { display: grid; gap: 6px; align-content: start; }
+.certificate-typography-control strong { margin-bottom: 2px; }
+.certificate-typography-control select, .certificate-typography-control input { width: 100%; }
+.certificate-upload-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.certificate-upload-grid label { display: grid; gap: 6px; }
+.certificate-upload-grid small { color: #7b7f8c; font-size: 11px; }
+.certificate-preview-panel { display: grid; gap: 8px; }
+.certificate-preview-panel h3, .certificate-preview-panel p { margin: 0; }
+.certificate-preview-panel > p { color: #6b7280; font-size: 12px; }
+.certificate-preview-stage { position: relative; width: min(100%, 680px); aspect-ratio: 297 / 210; overflow: hidden; background: #e5e7eb; }
+.certificate-preview-stage.is-portrait { width: min(100%, 400px); aspect-ratio: 210 / 297; }
+.certificate-preview-stage .certificate { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; min-height: 0; padding: 5%; border-radius: 3px; }
+.certificate-preview-stage .certificate::before { inset: 2%; }
+.certificate-font--georgia { font-family: Georgia, 'Times New Roman', serif; }
+.certificate-font--arial { font-family: Arial, Helvetica, sans-serif; }
+.certificate-font--times { font-family: 'Times New Roman', Times, serif; }
+.certificate-font--verdana { font-family: Verdana, Geneva, sans-serif; }
+.certificate-signature-assets { min-height: 20mm; display: flex; justify-content: center; align-items: end; gap: 8mm; }
+.certificate-signature-assets[hidden] { display: none; }
+.certificate-signature-image { width: 38mm; max-height: 18mm; object-fit: contain; }
+.certificate-stamp-image { width: 20mm; height: 20mm; object-fit: contain; }
+@media (max-width: 760px) {
+    .certificate-theme-options, .certificate-typography-grid, .certificate-upload-grid { grid-template-columns: 1fr; }
+    .certificate-preview-stage { width: 100%; }
+}
 
 /* Lembar sertifikat. */
 .certificate-sheets { padding: 16px; display: grid; gap: 16px; }
@@ -212,7 +226,7 @@ html, body {
 .no-print { /* ditandai eksplisit agar konsisten dengan pola proyek */ }
 
 @media print {
-    html, body { background: #fff; }
+    .certificate-print { background: #fff; }
     .no-print, .certificate-toolbar { display: none !important; }
     .certificate-sheets { padding: 0; gap: 0; }
     .certificate {

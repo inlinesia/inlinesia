@@ -21,6 +21,16 @@ use Illuminate\View\View;
 class CertificateController extends Controller
 {
     /**
+     * @var array<string, array{label: string}>
+     */
+    private const CERTIFICATE_FONTS = [
+        'georgia' => ['label' => 'Georgia'],
+        'arial' => ['label' => 'Arial'],
+        'times' => ['label' => 'Times New Roman'],
+        'verdana' => ['label' => 'Verdana'],
+    ];
+
+    /**
      * Kolom pendaftaran yang dipakai di sertifikat. NIK/paspor sengaja TIDAK
      * diambil karena tidak pernah dicetak (data sensitif).
      *
@@ -96,6 +106,10 @@ class CertificateController extends Controller
             'kategori' => $kategori,
             'hanyaLunas' => $hanyaLunas,
             'certificateThemes' => CertificateTheme::defaults(),
+            'certificateFonts' => array_map(
+                static fn (array $font): string => $font['label'],
+                self::CERTIFICATE_FONTS,
+            ),
         ]);
     }
 
@@ -119,6 +133,14 @@ class CertificateController extends Controller
             'penandatangan_jabatan' => ['nullable', 'string', 'max:255'],
             'nomor_mulai' => ['nullable', 'integer', 'min:0', 'max:999999'],
             'tema' => ['nullable', 'string', Rule::enum(CertificateTheme::class)],
+            'font_judul' => ['nullable', 'string', Rule::in(array_keys(self::CERTIFICATE_FONTS))],
+            'ukuran_judul' => ['nullable', 'integer', 'min:8', 'max:48'],
+            'font_nama' => ['nullable', 'string', Rule::in(array_keys(self::CERTIFICATE_FONTS))],
+            'ukuran_nama' => ['nullable', 'integer', 'min:8', 'max:48'],
+            'font_isi' => ['nullable', 'string', Rule::in(array_keys(self::CERTIFICATE_FONTS))],
+            'ukuran_isi' => ['nullable', 'integer', 'min:8', 'max:48'],
+            'tanda_tangan' => ['nullable', 'image', 'mimes:png', 'extensions:png', 'max:2048'],
+            'stempel' => ['nullable', 'image', 'mimes:png', 'extensions:png', 'max:2048'],
         ]);
 
         $event = Event::query()->findOrFail((int) $validated['event_id']);
@@ -140,6 +162,26 @@ class CertificateController extends Controller
             'penandatanganJabatan' => $validated['penandatangan_jabatan'] ?? null,
             'nomorMulai' => $validated['nomor_mulai'] ?? 1,
             'certificateTheme' => CertificateTheme::from($validated['tema'] ?? CertificateTheme::Classic->value),
+            'certificateTypography' => [
+                'title' => [
+                    'font' => $validated['font_judul'] ?? 'georgia',
+                    'size' => (int) ($validated['ukuran_judul'] ?? 26),
+                ],
+                'name' => [
+                    'font' => $validated['font_nama'] ?? 'georgia',
+                    'size' => (int) ($validated['ukuran_nama'] ?? 24),
+                ],
+                'body' => [
+                    'font' => $validated['font_isi'] ?? 'georgia',
+                    'size' => (int) ($validated['ukuran_isi'] ?? 12),
+                ],
+            ],
+            'signatureImage' => isset($validated['tanda_tangan'])
+                ? 'data:image/png;base64,'.base64_encode($validated['tanda_tangan']->getContent())
+                : null,
+            'stampImage' => isset($validated['stempel'])
+                ? 'data:image/png;base64,'.base64_encode($validated['stempel']->getContent())
+                : null,
         ]);
     }
 }

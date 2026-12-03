@@ -18,13 +18,16 @@ class CertificateThemeTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->createEvent($admin, 'Kejuaraan Tema');
 
-        $this->actingAs($admin)
+        $response = $this->actingAs($admin)
             ->get(route('admin.certificates.index', ['event_id' => $event->id]))
             ->assertOk()
             ->assertSee('Tema sertifikat')
             ->assertSee('Klasik')
             ->assertSee('Emas')
-            ->assertSee('Modern');
+            ->assertSee('Modern')
+            ->assertSee('id="certificate-preview"', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'id="certificate-preview"'));
     }
 
     public function test_tema_yang_dipilih_diterapkan_ke_setiap_lembar_sertifikat(): void

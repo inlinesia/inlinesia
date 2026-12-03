@@ -3,6 +3,10 @@
 @section('title', 'Cetak sertifikat/piagam — Inlinesia')
 @section('section', 'Cetak sertifikat/piagam')
 
+@push('styles')
+    @vite('resources/css/certificate.css')
+@endpush
+
 @section('content')
 {{-- Halaman khusus admin: pilih event + peserta, lalu buka halaman cetak.
      Perlu diperbaiki? Edit file ini: resources/views/admin/certificates/index.blade.php
@@ -71,14 +75,15 @@
                 </div>
             </header>
 
-            <form method="GET" action="{{ route('admin.certificates.print') }}" id="form-cetak-sertifikat">
+            <form method="POST" action="{{ route('admin.certificates.print.process') }}" enctype="multipart/form-data" id="form-cetak-sertifikat">
+                @csrf
                 <input type="hidden" name="event_id" value="{{ $event->id }}">
 
                 <fieldset style="border:1px solid var(--border,#d8d8d8);border-radius:8px;margin:0 0 14px;padding:12px">
                     <legend>Isian sertifikat</legend>
-                    <div style="display:grid;gap:12px;max-width:640px">
+                    <div style="display:grid;gap:12px;max-width:760px">
                         <label>Judul sertifikat
-                            <input type="text" name="judul" value="SERTIFIKAT PARTISIPASI" maxlength="255" style="width:100%">
+                            <input type="text" name="judul" value="{{ old('judul', 'SERTIFIKAT PARTISIPASI') }}" maxlength="255" style="width:100%" data-preview-title-input>
                             <small>Mis. "SERTIFIKAT PARTISIPASI", "PIAGAM PENGHARGAAN", atau "PIAGAM JUARA". Bisa juga kosongkan untuk pakai default.</small>
                         </label>
                         <div style="display:flex;flex-wrap:wrap;gap:12px">
@@ -87,8 +92,8 @@
                             </label>
                             <label>Ukuran kertas
                                 <select name="kertas">
-                                    <option value="a4-landscape">A4 landscape (mendatar)</option>
-                                    <option value="a4">A4 (tegak)</option>
+                                    <option value="a4-landscape" @selected(old('kertas', 'a4-landscape') === 'a4-landscape')>A4 landscape (mendatar)</option>
+                                    <option value="a4" @selected(old('kertas') === 'a4')>A4 (tegak)</option>
                                 </select>
                             </label>
                         </div>
@@ -97,8 +102,7 @@
                             <div class="certificate-theme-options">
                                 @foreach ($certificateThemes as $theme)
                                     <label class="certificate-theme-option">
-                                        <input type="radio" name="tema" value="{{ $theme->value }}" @checked($loop->first)>
-                                        <span class="certificate-theme-swatch certificate-theme-swatch--{{ $theme->value }}" aria-hidden="true"></span>
+                                        <input type="radio" name="tema" value="{{ $theme->value }}" @checked(old('tema', $loop->first ? $theme->value : null) === $theme->value) data-preview-theme>
                                         <span>
                                             <strong>{{ $theme->label() }}</strong>
                                             <small>{{ $theme->description() }}</small>
@@ -107,12 +111,80 @@
                                 @endforeach
                             </div>
                         </fieldset>
+
+                        <fieldset class="certificate-typography-picker">
+                            <legend>Font dan ukuran huruf</legend>
+                            <div class="certificate-typography-grid">
+                                @foreach ([
+                                    'judul' => ['label' => 'Judul', 'font' => old('font_judul', 'georgia'), 'size' => old('ukuran_judul', 26)],
+                                    'nama' => ['label' => 'Nama peserta', 'font' => old('font_nama', 'georgia'), 'size' => old('ukuran_nama', 24)],
+                                    'isi' => ['label' => 'Isi sertifikat', 'font' => old('font_isi', 'georgia'), 'size' => old('ukuran_isi', 12)],
+                                ] as $key => $settings)
+                                    <div class="certificate-typography-control">
+                                        <strong>{{ $settings['label'] }}</strong>
+                                        <label for="font-{{ $key }}">Font</label>
+                                        <select id="font-{{ $key }}" name="font_{{ $key }}" data-preview-font="{{ $key }}">
+                                            @foreach ($certificateFonts as $fontValue => $fontLabel)
+                                                <option value="{{ $fontValue }}" @selected($settings['font'] === $fontValue)>{{ $fontLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                        <label for="ukuran-{{ $key }}">Ukuran (pt)</label>
+                                        <input id="ukuran-{{ $key }}" type="number" name="ukuran_{{ $key }}" min="8" max="48" value="{{ $settings['size'] }}" data-preview-size="{{ $key }}">
+                                    </div>
+                                @endforeach
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="certificate-upload-picker">
+                            <legend>Tanda tangan dan stempel</legend>
+                            <div class="certificate-upload-grid">
+                                <label>Tanda tangan (PNG)
+                                    <input type="file" name="tanda_tangan" accept=".png,image/png" data-preview-image="signature">
+                                    <small>Opsional, maksimal 2 MB. Dipakai untuk batch cetak ini saja.</small>
+                                </label>
+                                <label>Stempel (PNG)
+                                    <input type="file" name="stempel" accept=".png,image/png" data-preview-image="stamp">
+                                    <small>Opsional, maksimal 2 MB. Dipakai untuk batch cetak ini saja.</small>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <section class="certificate-preview-panel" aria-labelledby="preview-sertifikat-heading">
+                            <h3 id="preview-sertifikat-heading">Preview sertifikat</h3>
+                            <p>Satu contoh ini mengikuti tema, font, ukuran huruf, tanda tangan, dan stempel yang dipilih.</p>
+                            <div class="certificate-preview-stage" id="certificate-preview-stage">
+                                <article class="certificate certificate--klasik" id="certificate-preview" aria-label="Contoh tampilan sertifikat">
+                                    <span class="certificate-number">No. 001</span>
+                                    <div class="certificate-org">Inlinesia</div>
+                                    <h2 class="certificate-title certificate-font--georgia" data-preview-typography="judul">SERTIFIKAT PARTISIPASI</h2>
+                                    <p class="certificate-lead certificate-font--georgia" data-preview-typography="isi">Dengan ini disertifikatkan bahwa</p>
+                                    <div class="certificate-name certificate-font--georgia" data-preview-typography="nama">Nama Atlet</div>
+                                    <p class="certificate-sub certificate-font--georgia" data-preview-typography="isi">Kategori (KU): <strong>Junior Putra</strong> · Klub: <strong>Klub Inline</strong></p>
+                                    <p class="certificate-event certificate-font--georgia" data-preview-typography="isi">{{ $event->name }}</p>
+                                    <p class="certificate-meta certificate-font--georgia" data-preview-typography="isi">{{ $event->start_date?->format('d/m/Y') }} · {{ $event->venue }}</p>
+                                    <div class="certificate-footer">
+                                        <div class="certificate-signature">
+                                            <div class="certificate-signature-assets" data-preview-assets hidden>
+                                                <img class="certificate-signature-image" alt="" data-preview-signature hidden>
+                                                <img class="certificate-stamp-image" alt="" data-preview-stamp hidden>
+                                            </div>
+                                            <div class="line certificate-font--georgia" data-preview-typography="isi">
+                                                <strong data-preview-signer>Nama penandatangan</strong><br>
+                                                <span data-preview-job>Jabatan</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </article>
+                            </div>
+                            <p id="certificate-preview-error" role="status" hidden></p>
+                        </section>
+
                         <div style="display:flex;flex-wrap:wrap;gap:12px">
                             <label style="flex:1;min-width:180px">Nama penandatangan
-                                <input type="text" name="penandatangan_nama" maxlength="255" placeholder="Nama" style="width:100%">
+                                <input type="text" name="penandatangan_nama" maxlength="255" placeholder="Nama" style="width:100%" data-preview-signer-input>
                             </label>
                             <label style="flex:1;min-width:180px">Jabatan penandatangan
-                                <input type="text" name="penandatangan_jabatan" maxlength="255" placeholder="Mis. Ketua Pelaksana" style="width:100%">
+                                <input type="text" name="penandatangan_jabatan" maxlength="255" placeholder="Mis. Ketua Pelaksana" style="width:100%" data-preview-job-input>
                             </label>
                         </div>
                     </div>
@@ -172,14 +244,129 @@
 </div>
 
 <script>
-    // Pilih semua / kosongkan centang peserta (skrip kecil halaman ini saja).
-    document.querySelectorAll('[data-pilih-semua]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            var checked = button.getAttribute('data-pilih-semua') === '1';
-            document.querySelectorAll('#form-cetak-sertifikat input[name="peserta[]"]').forEach(function (box) {
-                box.checked = checked;
+    (function () {
+        var form = document.getElementById('form-cetak-sertifikat');
+        var preview = document.getElementById('certificate-preview');
+        var previewStage = document.getElementById('certificate-preview-stage');
+
+        document.querySelectorAll('[data-pilih-semua]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var checked = button.getAttribute('data-pilih-semua') === '1';
+                document.querySelectorAll('#form-cetak-sertifikat input[name="peserta[]"]').forEach(function (box) {
+                    box.checked = checked;
+                });
             });
         });
-    });
+
+        if (!form || !preview || !previewStage) {
+            return;
+        }
+
+        var themeClasses = ['certificate--klasik', 'certificate--emas', 'certificate--modern'];
+        var fontClasses = ['certificate-font--georgia', 'certificate-font--arial', 'certificate-font--times', 'certificate-font--verdana'];
+
+        function updatePreviewTheme() {
+            var selectedTheme = form.querySelector('[data-preview-theme]:checked');
+            if (selectedTheme) {
+                preview.classList.remove.apply(preview.classList, themeClasses);
+                preview.classList.add('certificate--' + selectedTheme.value);
+            }
+        }
+
+        form.querySelectorAll('[data-preview-theme]').forEach(function (input) {
+            input.addEventListener('change', updatePreviewTheme);
+        });
+        updatePreviewTheme();
+
+        form.querySelectorAll('[data-preview-font]').forEach(function (input) {
+            function updatePreviewFont() {
+                var selector = '[data-preview-typography="' + input.getAttribute('data-preview-font') + '"]';
+                preview.querySelectorAll(selector).forEach(function (element) {
+                    element.classList.remove.apply(element.classList, fontClasses);
+                    element.classList.add('certificate-font--' + input.value);
+                });
+            }
+
+            input.addEventListener('change', updatePreviewFont);
+            updatePreviewFont();
+        });
+
+        form.querySelectorAll('[data-preview-size]').forEach(function (input) {
+            function updatePreviewSize() {
+                var selector = '[data-preview-typography="' + input.getAttribute('data-preview-size') + '"]';
+                preview.querySelectorAll(selector).forEach(function (element) {
+                    if (input.value !== '') {
+                        element.style.fontSize = input.value + 'pt';
+                    }
+                });
+            }
+
+            input.addEventListener('input', updatePreviewSize);
+            updatePreviewSize();
+        });
+
+        var titleInput = form.querySelector('[data-preview-title-input]');
+        function updatePreviewTitle() {
+            preview.querySelector('[data-preview-typography="judul"]').textContent = titleInput.value || 'SERTIFIKAT PARTISIPASI';
+        }
+        titleInput.addEventListener('input', updatePreviewTitle);
+        updatePreviewTitle();
+
+        var signerInput = form.querySelector('[data-preview-signer-input]');
+        function updatePreviewSigner() {
+            preview.querySelector('[data-preview-signer]').textContent = signerInput.value || 'Nama penandatangan';
+        }
+        signerInput.addEventListener('input', updatePreviewSigner);
+        updatePreviewSigner();
+
+        var jobInput = form.querySelector('[data-preview-job-input]');
+        function updatePreviewJob() {
+            preview.querySelector('[data-preview-job]').textContent = jobInput.value || 'Jabatan';
+        }
+        jobInput.addEventListener('input', updatePreviewJob);
+        updatePreviewJob();
+
+        form.querySelectorAll('[data-preview-image]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                var image = preview.querySelector('[data-preview-' + input.getAttribute('data-preview-image') + ']');
+                var assets = preview.querySelector('[data-preview-assets]');
+                var error = document.getElementById('certificate-preview-error');
+                var file = input.files[0];
+
+                error.hidden = true;
+                if (!file) {
+                    image.removeAttribute('src');
+                    image.hidden = true;
+                    assets.hidden = !assets.querySelector('img[src]');
+                    return;
+                }
+
+                var reader = new FileReader();
+                reader.onload = function () {
+                    if (input.files[0] !== file) {
+                        return;
+                    }
+
+                    if (typeof reader.result === 'string') {
+                        image.src = reader.result;
+                        image.hidden = false;
+                        assets.hidden = false;
+                    }
+                };
+                reader.onerror = function () {
+                    error.textContent = 'File tidak dapat dimuat untuk preview.';
+                    error.hidden = false;
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+
+        var paperSize = form.querySelector('[name="kertas"]');
+        function updatePreviewPaperSize() {
+            previewStage.classList.toggle('is-portrait', paperSize.value === 'a4');
+        }
+        paperSize.addEventListener('change', updatePreviewPaperSize);
+        updatePreviewPaperSize();
+    })();
 </script>
 @endsection

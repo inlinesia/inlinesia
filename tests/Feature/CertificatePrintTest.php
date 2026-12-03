@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class CertificatePrintTest extends TestCase
@@ -16,6 +17,7 @@ class CertificatePrintTest extends TestCase
     {
         $this->get(route('admin.certificates.index'))->assertRedirect(route('login'));
         $this->get(route('admin.certificates.print'))->assertRedirect(route('login'));
+        $this->post(route('admin.certificates.print.process'))->assertRedirect(route('login'));
     }
 
     public function test_non_admin_user_is_forbidden(): void
@@ -24,6 +26,7 @@ class CertificatePrintTest extends TestCase
 
         $this->actingAs($user)->get(route('admin.certificates.index'))->assertForbidden();
         $this->actingAs($user)->get(route('admin.certificates.print'))->assertForbidden();
+        $this->actingAs($user)->post(route('admin.certificates.print.process'))->assertForbidden();
     }
 
     public function test_admin_sees_only_approved_participants_and_not_sensitive_identity(): void
@@ -120,6 +123,70 @@ class CertificatePrintTest extends TestCase
         $this->assertStringContainsString('No. 002', $html);
         // NIK sensitif tidak ikut tercetak.
         $this->assertStringNotContainsString('1234567890123456', $html);
+    }
+
+    public function test_print_uses_uploaded_pngs_and_independent_typography_settings(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, 'Kejuaraan Kustom');
+        $registration = $this->createRegistration($event, 'Atlet Kustom', 'approved', 'paid', 'Junior Putra', '1234567890123456');
+
+        $response = $this->actingAs($admin)
+            ->post(route('admin.certificates.print.process'), [
+                'event_id' => $event->id,
+                'peserta' => [$registration->id],
+                'font_judul' => 'arial',
+                'ukuran_judul' => 30,
+                'font_nama' => 'times',
+                'ukuran_nama' => 28,
+                'font_isi' => 'verdana',
+                'ukuran_isi' => 14,
+                'tanda_tangan' => UploadedFile::fake()->image('tanda-tangan.png'),
+                'stempel' => UploadedFile::fake()->image('stempel.png'),
+            ])
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        $response->assertSee('certificate-font--arial', false)
+            ->assertSee('font-size: 30pt', false)
+            ->assertSee('certificate-font--times', false)
+            ->assertSee('font-size: 28pt', false)
+            ->assertSee('certificate-font--verdana', false)
+            ->assertSee('font-size: 14pt', false);
+
+        $this->assertSame(2, substr_count($html, 'data:image/png;base64,'));
+    }
+
+    public function test_print_rejects_non_png_uploads(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, 'Kejuaraan File');
+        $registration = $this->createRegistration($event, 'Atlet File', 'approved', 'paid', 'Junior Putra', '1234567890123456');
+
+        $this->actingAs($admin)
+            ->post(route('admin.certificates.print.process'), [
+                'event_id' => $event->id,
+                'peserta' => [$registration->id],
+                'tanda_tangan' => UploadedFile::fake()->image('tanda-tangan.jpg'),
+            ])
+            ->assertSessionHasErrors('tanda_tangan');
+    }
+
+    public function test_print_rejects_invalid_typography_settings(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, 'Kejuaraan Font');
+        $registration = $this->createRegistration($event, 'Atlet Font', 'approved', 'paid', 'Junior Putra', '1234567890123456');
+
+        $this->actingAs($admin)
+            ->post(route('admin.certificates.print.process'), [
+                'event_id' => $event->id,
+                'peserta' => [$registration->id],
+                'font_judul' => 'unknown-font',
+                'ukuran_isi' => 49,
+            ])
+            ->assertSessionHasErrors(['font_judul', 'ukuran_isi']);
     }
 
     public function test_print_defaults_to_sertifikat_partisipasi_title(): void

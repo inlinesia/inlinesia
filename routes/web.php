@@ -257,4 +257,5 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Cetak sertifikat/piagam (khusus admin; tidak mengubah data, hanya membaca pendaftaran).
     Route::get('/sertifikat', [CertificateController::class, 'index'])->name('certificates.index');
     Route::get('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print');
+    Route::post('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print.process');
 });
