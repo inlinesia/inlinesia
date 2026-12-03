@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
 use App\Notifications\CancellationRequestedNotification;
+use App\Services\AssignRegistrationCategories;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -1498,6 +1499,51 @@ class EventRegistrationManagementTest extends TestCase
         $this->assertStringContainsString('rel="next"', $html);
     }
 
+    public function test_assign_categories_groups_participants_by_ku_race_and_gender(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createGroupingEvent($owner, 'Junior', 'male');
+
+        $this->addPaidRegistration($event, 'Atlet Putra A', 'male', '3201010101100001');
+        $this->addPaidRegistration($event, 'Atlet Putra B', 'male', '3201010101100002');
+        $this->addPaidRegistration($event, 'Atlet Putri C', 'female', '3201014101100003');
+
+        $summary = app(AssignRegistrationCategories::class)->preview($event->refresh());
+
+        // KU sama + mata lomba sama + gender sama = satu grup lawan; gender dipisah
+        // kalau kategori BUKAN campuran.
+        $this->assertCount(2, $summary['groups']);
+
+        $maleGroup = collect($summary['groups'])->firstWhere('gender', 'male');
+        $femaleGroup = collect($summary['groups'])->firstWhere('gender', 'female');
+
+        $this->assertSame(['Atlet Putra A', 'Atlet Putra B'], $maleGroup['names']);
+        $this->assertFalse($maleGroup['campuran']);
+        $this->assertSame(2, $maleGroup['count']);
+        $this->assertSame('Junior', $maleGroup['category']);
+        $this->assertSame('Classic Slalom', $maleGroup['race']);
+        $this->assertSame(['Atlet Putri C'], $femaleGroup['names']);
+        $this->assertSame(1, $femaleGroup['count']);
+    }
+
+    public function test_assign_categories_campuran_allows_opponents_across_gender(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createGroupingEvent($owner, 'Campuran', 'mixed');
+
+        $this->addPaidRegistration($event, 'Atlet Putra A', 'male', '3201010101100001');
+        $this->addPaidRegistration($event, 'Atlet Putri C', 'female', '3201014101100003');
+
+        $summary = app(AssignRegistrationCategories::class)->preview($event->refresh());
+
+        // Campuran: gender tidak memisah; nama dalam 1 grup = lawan antar gender.
+        $this->assertCount(1, $summary['groups']);
+        $this->assertTrue($summary['groups'][0]['campuran']);
+        $this->assertNull($summary['groups'][0]['gender']);
+        $this->assertSame(2, $summary['groups'][0]['count']);
+        $this->assertSame(['Atlet Putra A', 'Atlet Putri C'], $summary['groups'][0]['names']);
+    }
+
     public function test_assign_categories_does_not_fail_409_when_category_rules_are_empty(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
@@ -1518,6 +1564,43 @@ class EventRegistrationManagementTest extends TestCase
             'id' => $registration->id,
             'payment_status' => 'paid',
         ]);
+    }
+
+    private function createGroupingEvent(User $owner, string $category, string $genderGroup): Event
+    {
+        $startDate = today()->addMonth();
+
+        return Event::create([
+            'submitted_by' => $owner->id,
+            'name' => 'Kejuaraan Grup '.$category,
+            'start_date' => $startDate->format('Y-m-d'),
+            'end_date' => $startDate->copy()->addDay()->format('Y-m-d'),
+            'venue' => 'GOR Tulungagung',
+            'venue_address' => 'Tulungagung',
+            'organizer_whatsapp' => '081111111111',
+            'scale' => 'Kabupaten',
+            'categories' => [$category],
+            'category_rules' => [[
+                'name' => $category,
+                'birth_date_from' => '2010-01-01',
+                'birth_date_to' => '2020-12-31',
+                'genders' => ['male', 'female'],
+                'gender_group' => $genderGroup,
+                'races' => ['Classic Slalom'],
+            ]],
+            'races' => ['Classic Slalom'],
+            'schedule' => ['Final'],
+            'status' => 'approved',
+            'registration_open' => true,
+        ]);
+    }
+
+    private function addPaidRegistration(Event $event, string $name, string $gender, string $nik): EventRegistration
+    {
+        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), $name, $nik);
+        $registration->update(['payment_status' => 'paid', 'gender' => $gender, 'races' => ['Classic Slalom']]);
+
+        return $registration->refresh();
     }
 
     private function createEvent(User $owner, string $name = 'Kejuaraan Tulungagung'): Event

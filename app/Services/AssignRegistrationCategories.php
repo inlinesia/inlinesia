@@ -47,7 +47,7 @@ class AssignRegistrationCategories
     }
 
     /**
-     * @return array{assigned: int, unchanged: int, awaiting_payment: int, incomplete: int, no_match: int, distribution: array<string, int>, unassigned: array<int, array{id: int, participant_name: string, reason: string}>}
+     * @return array{assigned: int, unchanged: int, awaiting_payment: int, incomplete: int, no_match: int, distribution: array<string, int>, unassigned: array<int, array{id: int, participant_name: string, reason: string}>, groups: array<int, array{category: string, race: string, gender: ?string, campuran: bool, names: array<int, string>, count: int}>}
      */
     private function scan(Event $event, bool $persist): array
     {
@@ -59,6 +59,7 @@ class AssignRegistrationCategories
             'no_match' => 0,
             'distribution' => [],
             'unassigned' => [],
+            'groups' => [],
         ];
 
         $feeReconciler = $this->feeReconciler;
@@ -108,6 +109,7 @@ class AssignRegistrationCategories
 
                     if ($registration->category === $categoryName) {
                         $summary['unchanged']++;
+                        $this->addToGroups($summary, $event, $registration, $categoryName);
 
                         if ($persist) {
                             $hasRecordedPayment = $registration->payment_status === 'paid'
@@ -129,6 +131,7 @@ class AssignRegistrationCategories
                     }
 
                     $summary['assigned']++;
+                    $this->addToGroups($summary, $event, $registration, $categoryName);
 
                     if ($persist) {
                         $hasRecordedPayment = $registration->payment_status === 'paid'
@@ -159,7 +162,63 @@ class AssignRegistrationCategories
         }
         $summary['distribution'] = $ordered + $summary['distribution'];
 
+        // Kelompok lawan: satu grup = KU sama + mata lomba sama + gender sama;
+        // kategori campuran (gender_group=mixed / nama mengandung "campuran")
+        // tidak memisah gender. Nama dalam satu grup = calon lawan nanti.
+        $groups = array_values($summary['groups']);
+        foreach ($groups as $key => $group) {
+            sort($groups[$key]['names']);
+        }
+        usort($groups, static fn (array $a, array $b): int => [
+            $a['category'], $a['race'], $a['gender'] ?? '',
+        ] <=> [
+            $b['category'], $b['race'], $b['gender'] ?? '',
+        ]);
+        $summary['groups'] = $groups;
+
         return $summary;
+    }
+
+    /**
+     * Masukkan peserta ke grup (KU + mata lomba + gender) untuk daftar lawan.
+     *
+     * @param  array<string, mixed>  $summary
+     */
+    private function addToGroups(array &$summary, Event $event, EventRegistration $registration, string $categoryName): void
+    {
+        $genderGroup = (string) ($event->categoryRule($categoryName)['gender_group'] ?? '');
+        $campuran = $genderGroup === 'mixed'
+            || str_contains(strtolower($categoryName), 'campuran')
+            || str_contains(strtolower($categoryName), 'mixed');
+
+        $gender = $registration->gender !== '' ? $registration->gender : null;
+        $groupGender = $campuran ? null : $gender;
+
+        $races = array_values(array_filter(
+            array_map('strval', $registration->races ?? []),
+            static fn (string $race): bool => trim($race) !== '',
+        ));
+        if ($races === []) {
+            $races = [''];
+        }
+
+        foreach ($races as $race) {
+            $key = $categoryName."\x1f".$race."\x1f".($groupGender ?? '*campuran*');
+
+            if (! isset($summary['groups'][$key])) {
+                $summary['groups'][$key] = [
+                    'category' => $categoryName,
+                    'race' => $race,
+                    'gender' => $groupGender,
+                    'campuran' => $campuran,
+                    'names' => [],
+                    'count' => 0,
+                ];
+            }
+
+            $summary['groups'][$key]['names'][] = $registration->participant_name;
+            $summary['groups'][$key]['count']++;
+        }
     }
 
     /**

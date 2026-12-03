@@ -52,6 +52,24 @@
                     <li>{{ $summary['incomplete'] }} peserta datanya belum lengkap.</li>
                     <li>{{ $summary['no_match'] }} peserta tidak cocok dengan aturan KU.</li>
                 </ul>
+                {{-- Kartu grup lawan: KU + mata lomba + gender sama (campuran = antar gender).
+                     Perlu diperbaiki? Edit kartu ini di resources/views/verified/events/participants/index.blade.php (bagian category_summary). --}}
+                @if (! empty($summary['groups']))
+                    <details class="event-category-summary-details">
+                        <summary>Lihat {{ count($summary['groups']) }} grup lawan (KU + mata lomba + gender)</summary>
+                        <ul>
+                            @foreach ($summary['groups'] as $group)
+                                <li>
+                                    <strong>{{ $group['category'] }}</strong>
+                                    · {{ $group['race'] }}
+                                    · {{ $group['campuran'] ? 'campuran' : ($group['gender'] === 'male' ? 'putra' : 'putri') }}
+                                    — {{ $group['count'] }} peserta:
+                                    {{ implode(', ', $group['names']) }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
                 @if ($summary['unassigned'])
                     <details class="event-category-summary-details">
                         <summary>Lihat {{ count($summary['unassigned']) }} peserta yang belum memiliki KU</summary>
