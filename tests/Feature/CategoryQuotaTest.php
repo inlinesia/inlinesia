@@ -261,7 +261,7 @@ class CategoryQuotaTest extends TestCase
         $this->assertTrue($event->fresh()->registration_open);
     }
 
-    public function test_the_dashboard_shows_the_release_and_registration_buttons_to_the_owner(): void
+    public function test_the_dashboard_shows_only_the_registration_button_to_the_owner(): void
     {
         $event = $this->createEvent();
         $owner = $this->ownerOf($event);
@@ -269,7 +269,7 @@ class CategoryQuotaTest extends TestCase
         $this->actingAs($owner)
             ->get(route('guest.dashboard'))
             ->assertOk()
-            ->assertSee('Rilis daftar peserta sekarang')
+            ->assertDontSee('Rilis daftar peserta sekarang')
             ->assertSee('Tutup pendaftaran event');
 
         $event->update(['registration_open' => false]);

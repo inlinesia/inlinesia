@@ -35,8 +35,8 @@ class EventRegistrationManagementTest extends TestCase
         $this->actingAs($owner)
             ->get(route('guest.dashboard'))
             ->assertSee(route('events.registrations.index', $event), false)
-            ->assertSee('Kelola peserta & pembayaran')
-            ->assertSee('Lihat semua atlet');
+            ->assertSee('Lihat semua atlet')
+            ->assertDontSee('Kelola peserta & pembayaran');
 
         $this->get(route('events.registrations.index', $event))
             ->assertOk()
@@ -1392,15 +1392,13 @@ class EventRegistrationManagementTest extends TestCase
             ->count());
     }
 
-    public function test_dasbor_menampilkan_tombol_rilis_hanya_kepada_pemilik_event(): void
+    public function test_dasbor_tidak_menampilkan_tombol_rilis_daftar(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->createEvent($owner);
 
-        // Admin bukan pemilik memang tidak boleh melepas daftar, jadi tombol
-        // tidak boleh muncul untuknya. Kalau tombol muncul, klik berikutnya
-        // berakhir dengan 403.
+        // Tombol rilis kini hanya tersedia di halaman kelola peserta.
         $this->actingAs($admin)
             ->get(route('guest.dashboard'))
             ->assertOk()
@@ -1409,7 +1407,7 @@ class EventRegistrationManagementTest extends TestCase
         $this->actingAs($owner)
             ->get(route('guest.dashboard'))
             ->assertOk()
-            ->assertSee('Rilis daftar peserta sekarang');
+            ->assertDontSee('Rilis daftar peserta sekarang');
     }
 
     public function test_daftar_peserta_dikelompokkan_berdasarkan_kategori(): void

@@ -123,7 +123,7 @@ class AdminEventManagementTest extends TestCase
             ->get(route('guest.dashboard'))
             ->assertOk()
             ->assertSee('Lihat semua atlet')
-            ->assertSee('Kelola peserta & pembayaran')
+            ->assertDontSee('Kelola peserta & pembayaran')
             ->assertSee(route('events.registrations.index', $event), false);
     }
 

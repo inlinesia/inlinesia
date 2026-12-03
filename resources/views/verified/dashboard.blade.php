@@ -146,19 +146,7 @@
                     <div class="guest-event-actions">
                         @unless ($ownedEvent->isAdvertisementOnly())
                         @if ($ownedEvent->status === 'approved' && ($isAdmin || $ownedEvent->submitted_by === $user->id || $ownedEvent->isParticipantListReleased()))
-                            <a class="account-edit-link" href="{{ route('events.registrations.index', $ownedEvent) }}">{{ $isAdmin || $ownedEvent->submitted_by === $user->id ? 'Kelola peserta & pembayaran' : 'Lihat peserta · read-only' }} <span aria-hidden="true">→</span></a>
-                            @if ($isAdmin || $ownedEvent->submitted_by === $user->id)
-                                <a class="account-edit-link" href="{{ route('events.registrations.index', $ownedEvent) }}">Lihat semua atlet <span aria-hidden="true">→</span></a>
-                            @endif
-                        @endif
-                        @if ($ownedEvent->status === 'approved' && $ownedEvent->submitted_by === $user->id && ! $ownedEvent->isParticipantListReleased())
-                            <form method="POST" action="{{ route('events.registrations.publish', $ownedEvent) }}"
-                                data-confirm="Rilis daftar peserta {{ $ownedEvent->name }} sekarang? Daftar akan dapat dilihat oleh semua akun terverifikasi.">
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="participants_published" value="1">
-                                <button class="account-edit-link" type="submit">Rilis daftar peserta sekarang <span aria-hidden="true">→</span></button>
-                            </form>
+                            <a class="account-edit-link" href="{{ route('events.registrations.index', $ownedEvent) }}">{{ $isAdmin || $ownedEvent->submitted_by === $user->id ? 'Lihat semua atlet' : 'Lihat peserta · read-only' }} <span aria-hidden="true">→</span></a>
                         @endif
                         @if ($ownedEvent->status === 'approved' && ($isAdmin || $ownedEvent->submitted_by === $user->id))
                             <form method="POST" action="{{ route('event-applications.toggle-registration', $ownedEvent) }}"
@@ -188,7 +176,7 @@
                         </form>
                         @unless ($ownedEvent->isAdvertisementOnly())
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
-                            <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $ownedEvent) }}">Atur KU (Kelompok Usia) &amp; batas peserta <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $ownedEvent) }}">Atur KU &amp; Kategori <span aria-hidden="true">→</span></a>
                         @endif
                         @if ($isAdmin || $ownedEvent->status === 'approved')
                             <a class="account-edit-link" href="{{ route('owner.events.race.format', $ownedEvent) }}">Atur perlombaan <span aria-hidden="true">→</span></a>
