@@ -1389,59 +1389,136 @@ html[data-theme='ceria'] {
 }
 
 /* --------------------------------------------------------------------------
-   Stiker dekoratif — STATIS, hanya di halaman publik.
-   Stiker helm dan sepatu roda sengaja tidak dipakai lagi.
+   Stiker dekoratif — garis tipis bertema sepatu roda.
+   Semua halaman memakai watermark yang sama; hanya kartu tertentu yang diberi
+   agar tidak mengganggu keterbacaan. Stiker diletakkan di belakang konten
+   memakai z-index negatif + isolation, bukan menimpa teks.
    -------------------------------------------------------------------------- */
-[data-theme='ceria'] body.ceria-sticker-page :is(
-    .listing-event-card, .service-card, .public-event-card, .listing-empty-state,
-    .account-card, .account-table-card, .listing-organizer-cta
+[data-theme='ceria'] :is(
+    .panel, .account-card, .account-table-card, .account-edit-card,
+    .profile-edit-card, .profile-summary, .guest-event-card,
+    .guest-registration-card, .event-category-card, .finance-summary-card,
+    .race-format-card, .race-heat, .race-standings, .listing-card,
+    .listing-event-card, .service-card, .public-event-card, .sponsor-card,
+    .contact-item, .contact-foot, .community-values article,
+    .listing-empty-state, .listing-organizer-cta, .event-eligible-categories,
+    .event-user-registrations, .category-rule-card, .submission-card,
+    .stat-card, .admin-dashboard-stat, .dashboard-stat,
+    .event-registration-edit-card, .data-management-card, .theme-settings-card,
+    .license-price-card, .champion-event-card, .public-directory-card,
+    .event-roster-table-card
 ) {
     position: relative;
+    isolation: isolate;
 }
 
-[data-theme='ceria'] body.ceria-sticker-page :is(
-    .public-header, .public-brand, .public-hero-art,
-    .listing-event-card, .service-card, .public-event-card,
-    .listing-empty-state, .account-card, .account-table-card,
-    .public-footer, .listing-organizer-cta
-)::before,
-[data-theme='ceria'] body.ceria-sticker-page :is(
-    .public-header, .public-hero-art, .listing-event-card,
-    .service-card, .public-event-card, .account-card, .public-footer
-)::after {
-    pointer-events: none;
+[data-theme='ceria'] :is(
+    .panel, .account-card, .account-table-card, .account-edit-card,
+    .profile-edit-card, .profile-summary, .guest-event-card,
+    .guest-registration-card, .event-category-card, .finance-summary-card,
+    .race-format-card, .race-heat, .race-standings, .listing-card,
+    .listing-event-card, .service-card, .public-event-card, .sponsor-card,
+    .contact-item, .contact-foot, .community-values article,
+    .listing-empty-state, .listing-organizer-cta, .event-eligible-categories,
+    .event-user-registrations, .category-rule-card, .submission-card,
+    .stat-card, .admin-dashboard-stat, .dashboard-stat,
+    .event-registration-edit-card, .data-management-card, .theme-settings-card,
+    .license-price-card, .champion-event-card, .public-directory-card,
+    .event-roster-table-card
+)::before {
+    content: '';
     position: absolute;
-    z-index: 3;
-    line-height: 1;
-    filter: drop-shadow(0 3px 0 var(--border-ink)) drop-shadow(0 5px 6px rgba(43, 45, 66, 0.18));
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: var(--card-sticker-a, url('/images/stickers/roller-skate.svg')),
+        var(--card-sticker-b, url('/images/stickers/wheel.svg'));
+    background-repeat: no-repeat;
+    background-position: right -18px top -22px, left -16px bottom -18px;
+    background-size: clamp(76px, 12vw, 124px) auto, clamp(54px, 9vw, 88px) auto;
+    opacity: 0.09;
+}
+
+/* Kartu acara: sepatu roda + roda. */
+[data-theme='ceria'] :is(
+    .listing-event-card, .public-event-card, .guest-event-card, .listing-card,
+    .service-card, .listing-empty-state, .listing-organizer-cta, .event-category-card
+) {
+    --card-sticker-a: url('/images/stickers/roller-skate.svg');
+    --card-sticker-b: url('/images/stickers/wheel.svg');
+}
+
+/* Variasi kartu acara agar tidak monoton. */
+[data-theme='ceria'] :is(.listing-event-card, .public-event-card):nth-child(3n + 2) {
+    --card-sticker-a: url('/images/stickers/helmet.svg');
+    --card-sticker-b: url('/images/stickers/glove.svg');
+}
+
+[data-theme='ceria'] :is(.listing-event-card, .public-event-card):nth-child(3n + 3) {
+    --card-sticker-a: url('/images/stickers/wheel.svg');
+    --card-sticker-b: url('/images/stickers/glove.svg');
+}
+
+/* Kartu formulir/akun: helm + sarung tangan. */
+[data-theme='ceria'] :is(
+    .account-card, .account-edit-card, .profile-edit-card, .submission-card,
+    .event-registration-edit-card, .data-management-card, .theme-settings-card,
+    .sponsor-card, .contact-item, .contact-foot, .community-values article
+) {
+    --card-sticker-a: url('/images/stickers/helmet.svg');
+    --card-sticker-b: url('/images/stickers/glove.svg');
+}
+
+/* Kartu tabel/daftar: sarung tangan + roda. */
+[data-theme='ceria'] :is(
+    .account-table-card, .license-price-card, .champion-event-card,
+    .public-directory-card, .event-roster-table-card, .event-eligible-categories,
+    .event-user-registrations, .category-rule-card
+) {
+    --card-sticker-a: url('/images/stickers/glove.svg');
+    --card-sticker-b: url('/images/stickers/wheel.svg');
+}
+
+/* Kartu statistik/keuangan: roda + sepatu roda. */
+[data-theme='ceria'] :is(
+    .stat-card, .admin-dashboard-stat, .dashboard-stat, .finance-summary-card,
+    .race-format-card, .race-heat, .race-standings, .profile-summary,
+    .guest-registration-card
+) {
+    --card-sticker-a: url('/images/stickers/wheel.svg');
+    --card-sticker-b: url('/images/stickers/roller-skate.svg');
 }
 
 [data-theme='ceria'] body.ceria-sticker-page .public-hero-art::before {
     content: '✨';
+    pointer-events: none;
+    position: absolute;
+    z-index: 3;
     left: 12px;
     top: 12px;
     font-size: 1.6rem;
+    line-height: 1;
+    filter: drop-shadow(0 3px 0 var(--border-ink)) drop-shadow(0 5px 6px rgba(43, 45, 66, 0.18));
 }
 
-[data-theme='ceria'] body.ceria-sticker-page .listing-organizer-cta::before {
-    content: '🏅';
-    top: 14px;
-    right: 18px;
-    font-size: 2rem;
-}
-
-[data-theme='ceria'] body.ceria-sticker-page .public-event-card::after {
-    content: '🏅';
-    top: 10px;
-    right: 12px;
-    font-size: 1.3rem;
-}
-
-[data-theme='ceria'] body.ceria-sticker-page .account-card::before {
-    content: '✨';
-    left: 14px;
-    top: 12px;
-    font-size: 1.2rem;
+@media print {
+    [data-theme='ceria'] :is(
+        .panel, .account-card, .account-table-card, .account-edit-card,
+        .profile-edit-card, .profile-summary, .guest-event-card,
+        .guest-registration-card, .event-category-card, .finance-summary-card,
+        .race-format-card, .race-heat, .race-standings, .listing-card,
+        .listing-event-card, .service-card, .public-event-card, .sponsor-card,
+        .contact-item, .contact-foot, .community-values article,
+        .listing-empty-state, .listing-organizer-cta, .event-eligible-categories,
+        .event-user-registrations, .category-rule-card, .submission-card,
+        .stat-card, .admin-dashboard-stat, .dashboard-stat,
+        .event-registration-edit-card, .data-management-card, .theme-settings-card,
+        .license-price-card, .champion-event-card, .public-directory-card,
+        .event-roster-table-card
+    )::before {
+        display: none;
+    }
 }
 
 /* --------------------------------------------------------------------------
