@@ -548,7 +548,7 @@
             <div class="account-table-heading">
                 <span class="account-eyebrow">DAFTAR PESERTA DIRILIS</span>
                 <h2>{{ $registrations->total() }} peserta terdaftar</h2>
-                <p>Informasi kontak, biodata pribadi, dan pembayaran tidak ditampilkan. <span class="event-registration-readonly-label">Read-only</span></p>
+                <p>Informasi kontak, identitas, dan pembayaran tidak ditampilkan. <span class="event-registration-readonly-label">Read-only</span></p>
             </div>
 
             {{-- Peserta boleh menyaring daftar yang sudah dirilis, tetapi hanya
@@ -605,6 +605,7 @@
                         <tr>
                             <th scope="col">BIB</th>
                             <th scope="col">Nama</th>
+                            <th scope="col">Gender</th>
                             <th scope="col">KU (Kelompok Usia)</th>
                             <th scope="col">Mata lomba</th>
                             <th scope="col">Klub</th>
@@ -616,7 +617,7 @@
                             @if ($groupByCategory && $registration->category !== $previousCategory)
                                 @php($previousCategory = $registration->category)
                                 <tr class="event-roster-group-row">
-                                    <th scope="colgroup" colspan="5">
+                                    <th scope="colgroup" colspan="6">
                                         {{ $registration->category ?: 'Belum memiliki KU' }}
                                         <span class="event-roster-group-meta">
                                             {{ $registrations->getCollection()->where('category', $registration->category)->count() }} peserta di halaman ini
@@ -627,6 +628,7 @@
                             <tr>
                                 <td data-label="BIB">{{ $registration->bib_number ?: '—' }}</td>
                                 <th scope="row" data-label="Nama">{{ $registration->participant_name }}</th>
+                                <td data-label="Gender">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
                                 <td data-label="KU (Kelompok Usia)">{{ $registration->category }}</td>
                                 <td data-label="Mata lomba">{{ implode(', ', $registration->races) }}</td>
                                 <td data-label="Klub">{{ $registration->club_name ?: 'Mandiri' }}</td>

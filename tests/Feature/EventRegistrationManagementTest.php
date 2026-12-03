@@ -376,14 +376,17 @@ class EventRegistrationManagementTest extends TestCase
         $event->update(['participants_published' => true]);
         $ownRegistration = $this->createRegistration($event, $participant, 'Atlet Saya');
         $otherRegistration = $this->createRegistration($event, $otherParticipant, 'Atlet Orang Lain', $this->nikFor('male', '2014-01-01', 2));
-        $ownRegistration->update(['payment_status' => 'paid']);
-        $otherRegistration->update(['payment_status' => 'paid']);
+        $ownRegistration->update(['payment_status' => 'paid', 'bib_number' => '0001']);
+        $otherRegistration->update(['payment_status' => 'paid', 'bib_number' => '0002']);
 
         $this->actingAs($participant)
             ->get(route('events.registrations.index', $event))
             ->assertOk()
             ->assertSee('Atlet Saya')
             ->assertSee('Atlet Orang Lain')
+            ->assertSee('0001')
+            ->assertSee('0002')
+            ->assertSee('data-label="Gender"', false)
             ->assertSee('Read-only')
             ->assertDontSee('Wali Atlet')
             ->assertDontSee('081234567890')

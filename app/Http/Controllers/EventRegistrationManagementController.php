@@ -170,7 +170,7 @@ class EventRegistrationManagementController extends Controller
                 ->when($filters['race'] !== '', fn ($query) => $query->where('races', 'like', '%"'.$filters['race'].'"%'))
                 ->when($filters['gender'] !== '', fn ($query) => $query->where('gender', $filters['gender']))
                 // fee_total tidak ikut dipilih: biaya bukan konsumsi peserta.
-                ->select(['id', 'event_id', 'participant_name', 'club_name', 'category', 'races', 'gender'])
+                ->select(['id', 'event_id', 'participant_name', 'club_name', 'category', 'races', 'gender', 'bib_number'])
                 ->orderByRaw('category IS NULL')
                 ->orderBy('category')
                 ->orderBy('participant_name')
