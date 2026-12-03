@@ -221,6 +221,8 @@
             && $tambahPesertaEvent->status === 'approved'
             && $tambahPesertaEvent->registration_open
             && (! $tambahPesertaEvent->registration_deadline || $tambahPesertaEvent->registration_deadline->endOfDay()->isFuture());
+        $releasedRosterRegistration = $registrations->first(fn ($registration) => $registration->payment_status === 'paid'
+            && $registration->event->isParticipantListReleased());
     @endphp
     <section id="pendaftaran-saya" class="guest-dashboard-section" aria-labelledby="guest-registrations-heading">
         <div class="guest-dashboard-section-heading">
@@ -233,6 +235,9 @@
                     <a class="account-edit-link btn-primary" href="{{ route('events.registration.create', $tambahPesertaEvent) }}">+ Tambah peserta</a>
                 @endif
                 <span class="guest-dashboard-count">{{ $registrations->count() }} peserta</span>
+                @if ($releasedRosterRegistration)
+                    <a class="account-edit-link" href="{{ route('events.registrations.index', $releasedRosterRegistration->event) }}">Lihat semua peserta <span aria-hidden="true">→</span></a>
+                @endif
             </div>
         </div>
 
@@ -285,9 +290,6 @@
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
                                             </button>
                                         @endif
-                                    @endif
-                                    @if ($registration->payment_status === 'paid' && $registration->event->isParticipantListReleased())
-                                        <a class="account-edit-link" href="{{ route('events.registrations.index', $registration->event) }}">Lihat semua peserta <span aria-hidden="true">→</span></a>
                                     @endif
                                     @if ($registration->payment_status !== 'paid' && ! in_array($registration->cancellation_status, ['pending', 'approved'], true) && $registration->event->organizer_whatsapp)
                                         @php

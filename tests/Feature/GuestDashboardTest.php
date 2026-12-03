@@ -180,6 +180,7 @@ class GuestDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Lihat semua peserta')
             ->assertSee(route('events.registrations.index', $event), false)
+            ->assertSeeInOrder(['1 peserta', 'Lihat semua peserta', 'guest-registration-table'], false)
             ->assertSee(route('sponsor.event.form', ['event' => $event->id]), false);
 
         $this->get(route('events.index'))
