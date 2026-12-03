@@ -286,6 +286,9 @@
                                             </button>
                                         @endif
                                     @endif
+                                    @if ($registration->payment_status === 'paid' && $registration->event->isParticipantListReleased())
+                                        <a class="account-edit-link" href="{{ route('events.registrations.index', $registration->event) }}">Lihat semua peserta <span aria-hidden="true">→</span></a>
+                                    @endif
                                     @if ($registration->payment_status !== 'paid' && ! in_array($registration->cancellation_status, ['pending', 'approved'], true) && $registration->event->organizer_whatsapp)
                                         @php
                                             $whatsappLabel = $registration->event->is_free ? 'Konfirmasi gratis via WhatsApp' : 'Kirim bukti via WhatsApp';
@@ -445,6 +448,10 @@
                     @if ($event->whatsapp_group_link)
                         <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA <span aria-hidden="true">↗</span></a>
                     @endif
+                    @if ($event->isParticipantListReleased())
+                        <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $isAdmin || $event->isOwnedBy($user) || in_array($event->id, $paidEventIds, true) ? 'Lihat semua peserta' : 'Lihat peserta' }} <span aria-hidden="true">→</span></a>
+                    @endif
+                    <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini <span aria-hidden="true">↗</span></a>
                 </div>
             </article>
         @empty

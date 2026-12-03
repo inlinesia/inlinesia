@@ -166,6 +166,32 @@ class GuestDashboardTest extends TestCase
             ->assertSee('Pendaftaran segera dibuka');
     }
 
+    public function test_peserta_lunas_melihat_daftar_dan_tombol_sponsor_muncul(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $participant = User::factory()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner, 'approved');
+        $event->update(['participants_published' => true]);
+        $registration = $this->createRegistration($event, $participant, 'Peserta Lunas');
+        $registration->update(['payment_status' => 'paid']);
+
+        $this->actingAs($participant)
+            ->get(route('guest.dashboard'))
+            ->assertOk()
+            ->assertSee('Lihat semua peserta')
+            ->assertSee(route('events.registrations.index', $event), false)
+            ->assertSee(route('sponsor.event.form', ['event' => $event->id]), false);
+
+        $this->get(route('events.index'))
+            ->assertOk()
+            ->assertSee(route('sponsor.event.form', ['event' => $event->id]), false);
+
+        $registration->update(['payment_status' => 'pending']);
+
+        $this->get(route('guest.dashboard'))
+            ->assertDontSee('Lihat semua peserta');
+    }
+
     private function createEvent(User $submitter, string $status): Event
     {
         $startDate = today()->addMonth();

@@ -35,6 +35,13 @@ class GuestDashboardController extends Controller
                 ->orderBy('start_date')
                 ->get(),
             'registrations' => $registrations,
+            'paidEventIds' => $registrations
+                ->where('payment_status', 'paid')
+                ->where('cancellation_status', '!=', 'approved')
+                ->pluck('event_id')
+                ->unique()
+                ->values()
+                ->all(),
             'ownedEvents' => Event::query()
                 ->with('submitter:id,name,email,role')
                 ->withCount(['registrations' => fn ($query) => $query
