@@ -24,10 +24,7 @@ class CertificateThemeTest extends TestCase
             ->assertSee('Tema sertifikat')
             ->assertSee('Klasik')
             ->assertSee('Emas')
-            ->assertSee('Modern')
-            ->assertSee('certificate-theme-preview certificate-theme-preview--klasik', false)
-            ->assertSee('certificate-theme-preview certificate-theme-preview--emas', false)
-            ->assertSee('certificate-theme-preview certificate-theme-preview--modern', false);
+            ->assertSee('Modern');
     }
 
     public function test_tema_yang_dipilih_diterapkan_ke_setiap_lembar_sertifikat(): void

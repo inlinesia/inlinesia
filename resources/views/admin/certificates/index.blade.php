@@ -98,14 +98,7 @@
                                 @foreach ($certificateThemes as $theme)
                                     <label class="certificate-theme-option">
                                         <input type="radio" name="tema" value="{{ $theme->value }}" @checked($loop->first)>
-                                        <span class="certificate-theme-preview certificate-theme-preview--{{ $theme->value }}" aria-hidden="true">
-                                            <span class="certificate-theme-preview-org">INLINESIA</span>
-                                            <span class="certificate-theme-preview-title">SERTIFIKAT</span>
-                                            <span class="certificate-theme-preview-line"></span>
-                                            <span class="certificate-theme-preview-name">Nama Atlet</span>
-                                            <span class="certificate-theme-preview-meta">Kategori · Klub</span>
-                                            <span class="certificate-theme-preview-sign"></span>
-                                        </span>
+                                        <span class="certificate-theme-swatch certificate-theme-swatch--{{ $theme->value }}" aria-hidden="true"></span>
                                         <span>
                                             <strong>{{ $theme->label() }}</strong>
                                             <small>{{ $theme->description() }}</small>
