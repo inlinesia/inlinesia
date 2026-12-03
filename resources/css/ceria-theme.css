@@ -1728,3 +1728,18 @@ html[data-theme='ceria'] {
     font-weight: 700;
 }
 
+
+/* Kolom status pada roster: cukup teks berwarna, bukan tombol. */
+[data-theme='ceria'] .event-roster-table .guest-registration-status {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--text-xs);
+    font-weight: 700;
+}
+[data-theme='ceria'] .event-roster-table .guest-registration-status.status-approved { color: var(--color-sky-deep); }
+[data-theme='ceria'] .event-roster-table .guest-registration-status.status-pending { color: var(--color-coral-deep); }
+[data-theme='ceria'] .event-roster-table .guest-registration-status.status-rejected { color: var(--status-error); }
+

@@ -562,7 +562,7 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-roster-category-off { display: none !important; }
 .event-roster-table-wrap { overflow-x: auto; }
 .event-roster-table { width: 100%; border-collapse: collapse; font-size: 10px; }
-.event-roster-table thead th { padding: 9px 14px; border-bottom: 1px solid #eae7df; color: #9a9b97; font-size: 8px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; text-align: left; white-space: nowrap; }
+.event-roster-table thead th { padding: 6px 12px; border-bottom: 1px solid #eae7df; color: #9a9b97; font-size: 8px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; text-align: left; white-space: nowrap; }
 .event-roster-column-label { display: inline-block; }
 .event-roster-sort { display: inline-flex; align-items: center; gap: 5px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .event-roster-sort:hover,
@@ -570,7 +570,7 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-roster-sort-mark { font-size: 9px; line-height: 1; }
 .event-roster-table tbody th,
 .event-roster-table tbody td {
-    padding: 9px 14px;
+    padding: 5px 12px;
     border-bottom: 1px solid #f0eee8;
     color: #565d63;
     text-align: left;
@@ -589,7 +589,7 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
    supaya daftar peserta mudah dipindai per kategori. */
 .event-roster-table tbody tr.event-roster-group-row { background: #f3f1ea; }
 .event-roster-table tbody tr.event-roster-group-row:hover { background: #f3f1ea; }
-.event-roster-table tbody tr.event-roster-group-row th { min-width: 0; padding: 11px 14px; border-bottom: 1px solid #e2ded2; color: #303943; font-size: 11px; font-weight: 700; letter-spacing: .2px; }
+.event-roster-table tbody tr.event-roster-group-row th { min-width: 0; padding: 7px 12px; border-bottom: 1px solid #e2ded2; color: #303943; font-size: 11px; font-weight: 700; letter-spacing: .2px; }
 .event-roster-group-meta { margin-left: 8px; color: #858680; font-size: 9px; font-weight: 400; }
 .event-roster-group-toggle { align-self: center; }
 .event-roster-table tbody tr.event-roster-row-requested { background: #fff9f3; box-shadow: inset 3px 0 #c97950; }
