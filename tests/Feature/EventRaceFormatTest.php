@@ -50,7 +50,8 @@ class EventRaceFormatTest extends TestCase
             ->get(route('owner.events.race.format', $event))
             ->assertOk()
             ->assertViewIs('verified.events.race.format')
-            ->assertSee('Atur perlombaan')
+            ->assertSee('Atur Grup/Babak')
+            ->assertDontSee('Atur perlombaan')
             ->assertSee('Berapa orang dalam 1 babak');
     }
 

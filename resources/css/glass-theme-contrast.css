@@ -1278,7 +1278,7 @@
     color: rgba(245, 245, 244, 0.5);
 }
 
-/* --- 19. Halaman atur perlombaan + hari lomba ------------------------- */
+/* --- 19. Halaman atur grup/babak + hari lomba ------------------------- */
 [data-theme='glass'] :is(.public-site, .app-shell) :is(.race-heat-table, .race-standings-table) :is(td, th, strong, small) {
     color: rgba(245, 245, 244, 0.86) !important;
 }

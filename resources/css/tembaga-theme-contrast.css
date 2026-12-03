@@ -750,7 +750,7 @@
 [data-theme='copper'] .event-finance-page .finance-summary-warn {
     color: #f3dcb0 !important;
 }
-/* --- 10. Halaman atur perlombaan + hari lomba ------------------------- */
+/* --- 10. Halaman atur grup/babak + hari lomba ------------------------- */
 /* Padanan section 24 untuk tema copper. Nilai warna dibuat lebih terang
    karena latar panel copper lebih hangat dan lebih terang dari panel kaca. */
 [data-theme='copper'] :is(.public-site, .app-shell) :is(.race-heat-table, .race-standings-table) :is(td, small) {

@@ -13,7 +13,7 @@
             <h1>Atur KU (Kelompok Usia) kejuaraan</h1>
             <p class="page-subtitle">{{ $event->name }} · Aturan ini menentukan KU atlet saat pendaftaran.</p>
         </div>
-        <a class="form-back-link" href="{{ route('owner.events.race.format', $event) }}">Atur perlombaan →</a>
+        <a class="form-back-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak </a>
         <a class="form-back-link" href="{{ route('guest.dashboard') }}">← Kembali ke kelola event</a>
     </section>
 

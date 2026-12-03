@@ -179,7 +179,7 @@
                             <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $ownedEvent) }}">Atur KU &amp; Kategori <span aria-hidden="true">→</span></a>
                         @endif
                         @if ($isAdmin || $ownedEvent->status === 'approved')
-                            <a class="account-edit-link" href="{{ route('owner.events.race.format', $ownedEvent) }}">Atur perlombaan <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('owner.events.race.format', $ownedEvent) }}">Atur Grup/Babak <span aria-hidden="true">→</span></a>
                         @endif
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
                             <a class="account-edit-link" href="{{ route('owner.events.race.day', $ownedEvent) }}">Hari lomba <span aria-hidden="true">→</span></a>

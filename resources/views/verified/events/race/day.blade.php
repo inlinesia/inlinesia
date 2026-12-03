@@ -15,7 +15,7 @@
         </div>
         <div class="event-form-heading-links">
             <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba →</a>
-            <a class="form-back-link" href="{{ route('owner.events.race.format', $event) }}">← Atur perlombaan</a>
+            <a class="form-back-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak</a>
         </div>
     </section>
 
@@ -67,7 +67,7 @@
     @if (! $setting->isReleased())
         <p class="race-warnings" role="status">
             Urutan lomba untuk {{ $category }} · {{ $race }} belum dirilis, jadi peserta dan klub belum bisa melihatnya.
-            <a href="{{ route('owner.events.race.format', $event) }}">Rilis di halaman atur perlombaan</a>.
+            <a href="{{ route('owner.events.race.format', $event) }}">Rilis di halaman atur grup</a>.
         </p>
     @endif
 
@@ -78,10 +78,10 @@
             <span aria-hidden="true">🏁</span>
             <h3>Belum ada urutan lomba</h3>
             <p>
-                Susun dulu urutan lomba {{ $category }} · {{ $race }} di halaman atur perlombaan,
+                Susun dulu urutan lomba {{ $category }} · {{ $race }} di halaman atur grup,
                 lalu rilis supaya peserta bisa melihat lawannya.
             </p>
-            <a class="account-edit-link" href="{{ route('owner.events.race.format', $event) }}">Atur perlombaan <span aria-hidden="true">→</span></a>
+            <a class="account-edit-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak <span aria-hidden="true">→</span></a>
         </div>
     @else
         <section class="race-control" aria-label="Cara memakai halaman hari lomba">

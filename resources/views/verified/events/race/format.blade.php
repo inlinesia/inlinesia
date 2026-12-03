@@ -1,6 +1,6 @@
 @extends($isAdmin ? 'layouts.admin' : 'layouts.public')
 
-@section('title', 'Atur perlombaan — '.$event->name)
+@section('title', 'Atur Grup/Babak — '.$event->name)
 @section('section', 'Kelola event')
 @section('description', 'Atur jumlah peserta per babak, sistem penilaian, dan format tahapan '.$event->name.'.')
 @section('body-class', 'auth-page')
@@ -10,7 +10,7 @@
     <section class="event-form-heading">
         <div>
             <div class="account-eyebrow">{{ $isAdmin ? 'PENGELOLAAN ADMIN' : 'PENGATURAN PENGELOLA' }}</div>
-            <h1>Atur perlombaan</h1>
+            <h1>Atur Grup/Babak</h1>
             <p class="page-subtitle">{{ $event->name }} · Aturan ini dipakai saat membuat babak dan menghitung pemenang.</p>
         </div>
         <div class="event-form-heading-links">
