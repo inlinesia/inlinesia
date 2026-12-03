@@ -1,6 +1,6 @@
 @extends($isAdmin ? 'layouts.admin' : 'layouts.public')
 
-@section('title', 'Atur Grup/Babak — '.$event->name)
+@section('title', 'Atur grup — '.$event->name)
 @section('section', 'Kelola event')
 @section('description', 'Atur jumlah peserta per babak, sistem penilaian, dan format tahapan '.$event->name.'.')
 @section('body-class', 'auth-page')
@@ -10,18 +10,18 @@
     <section class="event-form-heading">
         <div>
             <div class="account-eyebrow">{{ $isAdmin ? 'PENGELOLAAN ADMIN' : 'PENGATURAN PENGELOLA' }}</div>
-            <h1>Atur Grup/Babak</h1>
+            <h1>Atur grup</h1>
             <p class="page-subtitle">{{ $event->name }} · Aturan ini dipakai saat membuat babak dan menghitung pemenang.</p>
         </div>
         <div class="event-form-heading-links">
             @php($firstCard = $cards->first())
-            <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba</a>
+            <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba →</a>
             <a class="form-back-link" href="{{ route('owner.events.race.day', array_filter([
                     $event,
                     'kategori' => $firstCard['category'] ?? null,
                     'mata_lomba' => $firstCard['race'] ?? null,
-                ])) }}">Hari lomba</a>
-            <a class="form-back-link" href="{{ route('owner.events.categories.edit', $event) }}">Atur KU</a>
+                ])) }}">Hari lomba →</a>
+            <a class="form-back-link" href="{{ route('owner.events.categories.edit', $event) }}">← Atur KU</a>
         </div>
     </section>
 
@@ -48,7 +48,7 @@
             <span aria-hidden="true">⚙</span>
             <h3>KU belum disiapkan</h3>
             <p>Aturan perlombaan mengikuti KU, jadi siapkan KU terlebih dahulu.</p>
-            <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $event) }}">Atur KU</a>
+            <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $event) }}">Atur KU <span aria-hidden="true">→</span></a>
         </div>
     @else
         <script>
@@ -221,14 +221,14 @@
 
                             <div class="race-format-links">
                                 <button class="account-edit-link" type="button" data-apply-race>
-                                    Terapkan ke mata lomba yang sama
+                                    Terapkan ke mata lomba yang sama <span aria-hidden="true">→</span>
                                 </button>
                                 <span class="race-apply-status" data-apply-status role="status"></span>
                                 <a class="account-edit-link" href="{{ route('owner.events.race.day', [
                                         $event,
                                         'kategori' => $card['category'],
                                         'mata_lomba' => $card['race'],
-                                    ]) }}">Buka hari lomba</a>
+                                    ]) }}">Buka hari lomba <span aria-hidden="true">→</span></a>
                             </div>
                             <p class="race-format-note">
                                 “Terapkan ke mata lomba yang sama” menyalin aturan kartu ini ke KU lain
@@ -244,7 +244,7 @@
                 <p>Aturan ini dipakai saat tombol “Susun urutan lomba” ditekan di bawah. Menyimpan aturan tidak mengubah susunan yang sudah ada — susun ulang dulu kalau mau angka baru dipakai.</p>
                 <div>
                     <a class="form-cancel-button" href="{{ route('guest.dashboard') }}">Batal</a>
-                    <button class="button button-primary" type="submit">Simpan pengaturan</button>
+                    <button class="button button-primary" type="submit">Simpan pengaturan <span aria-hidden="true">→</span></button>
                 </div>
             </div>
         </form>
@@ -291,7 +291,7 @@
                                     @csrf
                                     <input type="hidden" name="kategori" value="{{ $card['category'] }}">
                                     <input type="hidden" name="mata_lomba" value="{{ $card['race'] }}">
-                                    <button class="button button-primary" type="submit">Susun urutan lomba</button>
+                                    <button class="button button-primary" type="submit">Susun urutan lomba <span aria-hidden="true">→</span></button>
                                 </form>
                             </div>
                         @else
@@ -329,14 +329,14 @@
                                         @method('DELETE')
                                         <input type="hidden" name="kategori" value="{{ $card['category'] }}">
                                         <input type="hidden" name="mata_lomba" value="{{ $card['race'] }}">
-                                        <button class="account-edit-link" type="submit">Tarik rilis</button>
+                                        <button class="account-edit-link" type="submit">Tarik rilis <span aria-hidden="true">→</span></button>
                                     </form>
                                 @else
                                     <form method="POST" action="{{ route('owner.events.race.release', $event) }}">
                                         @csrf
                                         <input type="hidden" name="kategori" value="{{ $card['category'] }}">
                                         <input type="hidden" name="mata_lomba" value="{{ $card['race'] }}">
-                                        <button class="account-edit-link" type="submit">Rilis KU ini</button>
+                                        <button class="account-edit-link" type="submit">Rilis KU ini <span aria-hidden="true">→</span></button>
                                     </form>
                                 @endif
                                 <form method="POST" action="{{ route('owner.events.race.heats.build', $event) }}"
@@ -344,7 +344,7 @@
                                     @csrf
                                     <input type="hidden" name="kategori" value="{{ $card['category'] }}">
                                     <input type="hidden" name="mata_lomba" value="{{ $card['race'] }}">
-                                    <button class="account-edit-link" type="submit">Susun ulang</button>
+                                    <button class="account-edit-link" type="submit">Susun ulang <span aria-hidden="true">→</span></button>
                                 </form>
                                 <form method="POST" action="{{ route('owner.events.race.heats.reset', $event) }}"
                                       data-confirm="Hapus seluruh susunan dan hasil {{ $card['category'] }} — {{ $card['race'] }}?">
@@ -358,7 +358,7 @@
                                         $event,
                                         'kategori' => $card['category'],
                                         'mata_lomba' => $card['race'],
-                                    ]) }}">Buka hari lomba</a>
+                                    ]) }}">Buka hari lomba <span aria-hidden="true">→</span></a>
                             </div>
                         @endif
                     </article>
