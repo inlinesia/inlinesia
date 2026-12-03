@@ -14,7 +14,7 @@
             <p class="page-subtitle">{{ $event->name }} · Aturan ini menentukan KU atlet saat pendaftaran.</p>
         </div>
         <a class="form-back-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak </a>
-        <a class="form-back-link" href="{{ route('guest.dashboard') }}">← Kembali ke kelola event</a>
+        <a class="form-back-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
     </section>
 
     @if ($errors->any())
@@ -342,7 +342,7 @@
             <p>{{ $isAdmin && $event->status === 'draft' ? 'Setelah KU lengkap, setujui kejuaraan dari halaman Pengajuan event agar tampil ke publik.' : 'Aturan KU langsung digunakan untuk pendaftaran kejuaraan ini.' }}</p>
             <div>
                 <a class="form-cancel-button" href="{{ route('guest.dashboard') }}">Batal</a>
-                <button class="button button-primary" type="submit">Simpan aturan <span aria-hidden="true">→</span></button>
+                <button class="button button-primary" type="submit">Simpan aturan</button>
             </div>
         </div>
     </form>

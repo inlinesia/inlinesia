@@ -11,8 +11,8 @@
         <span class="account-eyebrow">{{ $isAdmin ? 'PENGELOLAAN EVENT ADMIN' : 'DASBOR AKUN TERVERIFIKASI' }}</span>
         <h1>{{ $isAdmin ? 'Kelola event.' : 'Halo, '.$user->name.'.' }}</h1>
         <p>{{ $isAdmin ? 'Kelola event dan pendaftaran dari halaman bersama ini. Tinjauan pengajuan tersedia di notifikasi Admin.' : 'Pantau pendaftaran Anda dan temukan kejuaraan sepatu roda yang sedang membuka pendaftaran.' }}</p>
-        <a class="account-back-link" href="{{ route('profile.show') }}">← Kembali ke profil</a>
-        <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event <span aria-hidden="true">→</span></a>
+        <a class="account-back-link" href="{{ route('profile.show') }}">Kembali ke profil</a>
+        <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event</a>
     </header>
 
     @if ($errors->any())
@@ -91,7 +91,7 @@
                         <p>Event ini sudah tersedia untuk calon peserta di <a href="{{ route('events.index') }}">daftar lomba</a>.</p>
                     @endif
                     <div class="profile-submission-actions">
-                        <a class="account-edit-link" href="{{ route('event-applications.edit', $submission) }}">Ubah event <span aria-hidden="true">↗</span></a>
+                        <a class="account-edit-link" href="{{ route('event-applications.edit', $submission) }}">Ubah event</a>
                     </div>
                 </article>
             @endforeach
@@ -146,7 +146,7 @@
                     <div class="guest-event-actions">
                         @unless ($ownedEvent->isAdvertisementOnly())
                         @if ($ownedEvent->status === 'approved' && ($isAdmin || $ownedEvent->submitted_by === $user->id || $ownedEvent->isParticipantListReleased()))
-                            <a class="account-edit-link" href="{{ route('events.registrations.index', $ownedEvent) }}">{{ $isAdmin || $ownedEvent->submitted_by === $user->id ? 'Lihat semua atlet' : 'Lihat peserta · read-only' }} <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('events.registrations.index', $ownedEvent) }}">{{ $isAdmin || $ownedEvent->submitted_by === $user->id ? 'Lihat semua atlet' : 'Lihat peserta · read-only' }}</a>
                         @endif
                         @if ($ownedEvent->status === 'approved' && ($isAdmin || $ownedEvent->submitted_by === $user->id))
                             <form method="POST" action="{{ route('event-applications.toggle-registration', $ownedEvent) }}"
@@ -157,16 +157,16 @@
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="registration_open" value="{{ $ownedEvent->registration_open ? '0' : '1' }}">
-                                <button class="account-edit-link" type="submit">{{ $ownedEvent->registration_open ? 'Tutup pendaftaran event' : 'Buka pendaftaran event' }} <span aria-hidden="true">→</span></button>
+                                <button class="account-edit-link" type="submit">{{ $ownedEvent->registration_open ? 'Tutup pendaftaran event' : 'Buka pendaftaran event' }}</button>
                             </form>
                         @endif
                         @endunless
                         @if ($ownedEvent->isAdvertisementOnly())
-                            <a class="account-edit-link btn-primary" href="{{ route('event-applications.edit', $ownedEvent) }}">Upgrade ke berbayar <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link btn-primary" href="{{ route('event-applications.edit', $ownedEvent) }}">Upgrade ke berbayar</a>
                         @endif
-                        <a class="account-edit-link" href="{{ route('event-applications.edit', $ownedEvent) }}">Ubah event <span aria-hidden="true">→</span></a>
+                        <a class="account-edit-link" href="{{ route('event-applications.edit', $ownedEvent) }}">Ubah event</a>
                         @unless ($ownedEvent->isAdvertisementOnly())
-                            <a class="account-edit-link" href="{{ route('sponsor.event.form', ['event' => $ownedEvent->id]) }}">Sponsori event ini <span aria-hidden="true">↗</span></a>
+                            <a class="account-edit-link" href="{{ route('sponsor.event.form', ['event' => $ownedEvent->id]) }}">Sponsori event ini</a>
                         @endunless
                         <form method="POST" action="{{ route('event-applications.destroy', $ownedEvent) }}"
                             data-confirm="Hapus event “{{ $ownedEvent->name }}” beserta seluruh pendaftaran, hasil lomba, dan data keuangannya? Tindakan ini tidak dapat dibatalkan.">
@@ -176,19 +176,19 @@
                         </form>
                         @unless ($ownedEvent->isAdvertisementOnly())
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
-                            <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $ownedEvent) }}">Atur KU &amp; Kategori <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $ownedEvent) }}">Atur KU &amp; Kategori</a>
                         @endif
                         @if ($isAdmin || $ownedEvent->status === 'approved')
-                            <a class="account-edit-link" href="{{ route('owner.events.race.format', $ownedEvent) }}">Atur Grup/Babak <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('owner.events.race.format', $ownedEvent) }}">Atur Grup/Babak</a>
                         @endif
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
-                            <a class="account-edit-link" href="{{ route('owner.events.race.day', $ownedEvent) }}">Hari lomba <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('owner.events.race.day', $ownedEvent) }}">Hari lomba</a>
                         @endif
                         @if ($ownedEvent->hasReleasedRaceOrder())
-                            <a class="account-edit-link" href="{{ route('events.race.order', $ownedEvent) }}">Urutan lomba <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('events.race.order', $ownedEvent) }}">Urutan lomba</a>
                         @endif
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
-                            <a class="account-edit-link" href="{{ route('owner.events.finance.index', $ownedEvent) }}">Kelola keuangan <span aria-hidden="true">→</span></a>
+                            <a class="account-edit-link" href="{{ route('owner.events.finance.index', $ownedEvent) }}">Kelola keuangan</a>
                         @endif
                         @endunless
                         @if ($isAdmin && ($ownedEvent->submitted_by === null || $ownedEvent->submitter?->role === 'admin'))
@@ -236,7 +236,7 @@
                 @endif
                 <span class="guest-dashboard-count">{{ $registrations->count() }} peserta</span>
                 @if ($releasedRosterRegistration)
-                    <a class="account-edit-link" href="{{ route('events.registrations.index', $releasedRosterRegistration->event) }}">Lihat semua peserta <span aria-hidden="true">→</span></a>
+                    <a class="account-edit-link" href="{{ route('events.registrations.index', $releasedRosterRegistration->event) }}">Lihat semua peserta</a>
                 @endif
             </div>
         </div>
@@ -376,7 +376,7 @@
                                     <textarea name="reason" rows="4" maxlength="1000" required placeholder="Tuliskan alasan pembatalan"></textarea>
                                     <small class="field-hint">Setelah dikirim, Anda diarahkan ke WhatsApp pengelola untuk konfirmasi. Pengelola akan menyetujui atau menolak pengajuan ini.</small>
                                 </label>
-                                <button class="account-submit" type="submit">Kirim pengajuan pembatalan <span aria-hidden="true">→</span></button>
+                                <button class="account-submit" type="submit">Kirim pengajuan pembatalan</button>
                             </form>
                         </section>
                     </dialog>
@@ -403,7 +403,7 @@
                 <span class="account-eyebrow">AGENDA TERBUKA</span>
                 <h2 id="guest-events-heading">Event tersedia</h2>
             </div>
-            <a class="guest-dashboard-all-events" href="{{ route('events.index') }}">Lihat semua event <span aria-hidden="true">↗</span></a>
+            <a class="guest-dashboard-all-events" href="{{ route('events.index') }}">Lihat semua event</a>
         </div>
 
         @forelse ($events as $event)
@@ -434,7 +434,7 @@
                 <div class="guest-event-actions">
                     @if ($event->isAdvertisementOnly())
                         @if ($event->organizerWhatsappLink())
-                            <a class="listing-register-link" href="{{ $event->organizerWhatsappLink() }}" target="_blank" rel="noopener noreferrer">Hubungi pengelola <span aria-hidden="true">↗</span></a>
+                            <a class="listing-register-link" href="{{ $event->organizerWhatsappLink() }}" target="_blank" rel="noopener noreferrer">Hubungi pengelola</a>
                         @else
                             <span class="guest-event-closed">Informasi event iklan</span>
                         @endif
@@ -443,17 +443,17 @@
                     @elseif ($event->registration_deadline && $event->registration_deadline->endOfDay()->isPast())
                         <span class="guest-event-closed">Pendaftaran ditutup</span>
                     @elseif ($event->registration_open)
-                        <a class="listing-register-link" href="{{ route('events.registration.create', $event) }}">Daftar lomba <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('events.registration.create', $event) }}">Daftar lomba</a>
                     @else
                         <span class="guest-event-closed">Pendaftaran segera dibuka</span>
                     @endif
                     @if ($event->whatsapp_group_link)
-                        <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA <span aria-hidden="true">↗</span></a>
+                        <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
                     @endif
                     @if ($event->isParticipantListReleased())
-                        <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $isAdmin || $event->isOwnedBy($user) || in_array($event->id, $paidEventIds, true) ? 'Lihat semua peserta' : 'Lihat peserta' }} <span aria-hidden="true">→</span></a>
+                        <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $isAdmin || $event->isOwnedBy($user) || in_array($event->id, $paidEventIds, true) ? 'Lihat semua peserta' : 'Lihat peserta' }}</a>
                     @endif
-                    <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini <span aria-hidden="true">↗</span></a>
+                    <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini</a>
                 </div>
             </article>
         @empty

@@ -22,7 +22,7 @@
                         <span class="hero-kicker"><span></span> MUSIM LOMBA 2026</span>
                         <h2>Satu musim,<br>lebih banyak prestasi.</h2>
                         <p>Kelola kejuaraan, atlet, dan hasil lomba dengan lebih rapi—dari pendaftaran sampai podium.</p>
-                        <a href="#kejuaraan" class="hero-link">Jelajahi kejuaraan <span aria-hidden="true">↗</span></a>
+                        <a href="#kejuaraan" class="hero-link">Jelajahi kejuaraan</a>
                     </div>
                     <div class="hero-art" aria-hidden="true">
                         <div class="art-orbit orbit-one"></div>
@@ -58,7 +58,7 @@
                     <article class="stat-card">
                         <div class="stat-top"><span class="stat-label">PENGAJUAN EVENT PERLU CEK</span><span class="stat-icon stat-green">✓</span></div>
                         <div class="stat-value">{{ $pendingApplicationCount }}</div>
-                        <div class="stat-foot"><a href="{{ route('admin.event-submissions.index') }}">Tinjau pengajuan <span aria-hidden="true">→</span></a></div>
+                        <div class="stat-foot"><a href="{{ route('admin.event-submissions.index') }}">Tinjau pengajuan</a></div>
                         <span class="stat-spark spark-green" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
                     </article>
                 </section>
@@ -70,7 +70,7 @@
                                 <span class="section-kicker">KALENDER KOMPETISI</span>
                                 <h2>Kejuaraan mendatang</h2>
                             </div>
-                            <a class="text-link" href="{{ route('events.index') }}">Kelola event <span aria-hidden="true">→</span></a>
+                            <a class="text-link" href="{{ route('events.index') }}">Kelola event</a>
                         </div>
                         <div class="event-list">
                             @forelse ($events as $event)
@@ -108,13 +108,13 @@
                             @if ($pendingApplicationCount > 0)
                                 <article class="agenda-item">
                                     <span class="agenda-marker marker-violet"></span>
-                                    <div><strong>{{ $pendingApplicationCount }} pengajuan menunggu tinjauan</strong><p>Periksa data event dari pengelola.</p><a class="agenda-time" href="{{ route('admin.event-submissions.index') }}">BUKA PENGAJUAN →</a></div>
+                                    <div><strong>{{ $pendingApplicationCount }} pengajuan menunggu tinjauan</strong><p>Periksa data event dari pengelola.</p><a class="agenda-time" href="{{ route('admin.event-submissions.index') }}">BUKA PENGAJUAN</a></div>
                                 </article>
                             @else
                                 <div class="guest-dashboard-empty"><strong>Tidak ada pengajuan tertunda.</strong><p>Pengajuan baru akan muncul setelah dikirim pengelola.</p></div>
                             @endif
                         </div>
-                        <a class="agenda-link" href="{{ route('events.index') }}">Lihat kejuaraan aktif <span aria-hidden="true">→</span></a>
+                        <a class="agenda-link" href="{{ route('events.index') }}">Lihat kejuaraan aktif</a>
                     </aside>
                 </div>
 

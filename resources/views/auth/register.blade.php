@@ -65,7 +65,7 @@
                 <input name="password_confirmation" type="password" autocomplete="new-password" required>
             </label>
 
-            <button class="account-submit" type="submit">Buat akun <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Buat akun</button>
         </form>
         <p class="account-switch">Sudah memiliki akun? <a href="{{ route('login') }}">Masuk di sini</a></p>
     </section>

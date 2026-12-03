@@ -10,7 +10,7 @@
         <span class="account-eyebrow">SENANG MELIHAT ANDA KEMBALI</span>
         <h1>Semua kegiatan, <span>dalam kendali.</span></h1>
         <p>Masuk untuk melanjutkan pengelolaan event, informasi klub, dan profil Anda.</p>
-        <a class="account-back-link" href="{{ route('events.index') }}">Lihat daftar lomba <span aria-hidden="true">↗</span></a>
+        <a class="account-back-link" href="{{ route('events.index') }}">Lihat daftar lomba</a>
     </section>
 
     <section class="account-card">
@@ -34,7 +34,7 @@
                 <input name="password" type="password" autocomplete="current-password" required>
             </label>
             <label class="remember-option"><input type="checkbox" name="remember" value="1"> Tetap masuk di perangkat ini</label>
-            <button class="account-submit" type="submit">Masuk ke akun <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Masuk ke akun</button>
         </form>
         <p class="account-switch">Belum memiliki akun? <a href="{{ route('register') }}">Daftar sekarang</a></p>
     </section>

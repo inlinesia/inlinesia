@@ -94,7 +94,7 @@
             <table class="account-table account-table-compact">
                 @php
                     $accountQuery = collect(request()->query())->except(['page']);
-                    $accountSortMark = fn (string $key): string => $sort['key'] !== $key ? '↕' : ($sort['direction'] === 'asc' ? '↑' : '↓');
+                    $accountSortTitle = fn (string $key, string $label): string => 'Urutkan '.$label.' '.($sort['key'] === $key && $sort['direction'] === 'asc' ? 'turun' : 'naik');
                     $accountSortUrl = fn (string $key): string => route('admin.accounts.index', $accountQuery->except(['sort', 'direction'])
                         ->put('sort', $key)
                         ->put('direction', $sort['key'] === $key && $sort['direction'] === 'asc' ? 'desc' : 'asc')
@@ -103,23 +103,20 @@
                 <thead>
                     <tr>
                         <th>
-                            <a class="event-roster-sort {{ $sort['key'] === 'nama' ? 'is-active' : '' }}" href="{{ $accountSortUrl('nama') }}">
+                            <a class="event-roster-sort {{ $sort['key'] === 'nama' ? 'is-active' : '' }}" href="{{ $accountSortUrl('nama') }}" title="{{ $accountSortTitle('nama', 'nama') }}" aria-label="{{ $accountSortTitle('nama', 'nama') }}">
                                 <span>Nama</span>
-                                <span class="event-roster-sort-mark" aria-hidden="true">{{ $accountSortMark('nama') }}</span>
                             </a>
                         </th>
                         <th>
-                            <a class="event-roster-sort {{ $sort['key'] === 'email' ? 'is-active' : '' }}" href="{{ $accountSortUrl('email') }}">
+                            <a class="event-roster-sort {{ $sort['key'] === 'email' ? 'is-active' : '' }}" href="{{ $accountSortUrl('email') }}" title="{{ $accountSortTitle('email', 'email') }}" aria-label="{{ $accountSortTitle('email', 'email') }}">
                                 <span>Email</span>
-                                <span class="event-roster-sort-mark" aria-hidden="true">{{ $accountSortMark('email') }}</span>
                             </a>
                         </th>
                         <th>WhatsApp</th>
                         <th>Klub / instansi</th>
                         <th>
-                            <a class="event-roster-sort {{ $sort['key'] === 'peran' ? 'is-active' : '' }}" href="{{ $accountSortUrl('peran') }}">
+                            <a class="event-roster-sort {{ $sort['key'] === 'peran' ? 'is-active' : '' }}" href="{{ $accountSortUrl('peran') }}" title="{{ $accountSortTitle('peran', 'jenis akun') }}" aria-label="{{ $accountSortTitle('peran', 'jenis akun') }}">
                                 <span>Jenis akun</span>
-                                <span class="event-roster-sort-mark" aria-hidden="true">{{ $accountSortMark('peran') }}</span>
                             </a>
                         </th>
                         <th>Status email</th>
@@ -245,7 +242,7 @@
                 <p class="account-admin-note" data-account-modal-hint>
                     Jika email diganti, akun diminta memverifikasi alamat email yang baru. Kata sandi dikosongkan bila tidak ingin diganti.
                 </p>
-                <button class="account-submit" type="submit">Simpan perubahan <span aria-hidden="true">→</span></button>
+                <button class="account-submit" type="submit">Simpan perubahan</button>
             </form>
         </div>
     </dialog>

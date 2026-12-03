@@ -20,7 +20,7 @@
         <span class="certificate-hint">· {{ $event->name }} · {{ $kertasLandscape ? 'A4 landscape' : 'A4 tegak' }}</span>
     </div>
     <div style="display:flex;gap:10px;align-items:center">
-        <a href="{{ route('admin.certificates.index', ['event_id' => $event->id]) }}">← Kembali pilih peserta</a>
+        <a href="{{ route('admin.certificates.index', ['event_id' => $event->id]) }}">Kembali pilih peserta</a>
         <button type="button" class="certificate-print-button" data-print-page>Cetak / Simpan PDF</button>
     </div>
 </div>
@@ -28,7 +28,7 @@
 @if ($registrations->isEmpty())
     <div class="no-print" style="padding:24px;font-family:system-ui,sans-serif">
         <p>Tidak ada peserta terpilih yang layak dicetak.</p>
-        <a href="{{ route('admin.certificates.index', ['event_id' => $event->id]) }}">← Kembali pilih peserta</a>
+        <a class="certificate-empty-link" href="{{ route('admin.certificates.index', ['event_id' => $event->id]) }}">Kembali pilih peserta</a>
     </div>
 @endif
 

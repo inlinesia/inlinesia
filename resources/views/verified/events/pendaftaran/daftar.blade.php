@@ -11,7 +11,7 @@
         <h1>{{ $event->name }}</h1>
         <p>{{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}, {{ $event->venue_address }}</p>
         @if (session('status'))<div class="public-flash" role="status">{{ session('status') }}</div>@endif
-        <a class="account-back-link" href="{{ route('events.index') }}">← Kembali ke daftar lomba</a>
+        <a class="account-back-link" href="{{ route('events.index') }}">Kembali ke daftar lomba</a>
     </section>
     @if ($eventSponsor)
         <a class="sponsor-event-banner" href="{{ $eventSponsor->website_url }}" target="_blank" rel="noopener noreferrer">
@@ -98,7 +98,7 @@
             @if ($hasOutsideObligation)
                 <p class="field-hint" style="margin-top:-8px;">Mata lomba yang termasuk <strong>di luar KU</strong> (tambahan) dikenakan biaya per mata lomba terpisah dari harga paket. Rinciannya muncul di pratinjau KU setelah Anda memilih mata lomba.</p>
             @endif
-            <button class="account-submit" type="submit">Kirim pendaftaran <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Kirim pendaftaran</button>
         </form>
     </section>
 </main>

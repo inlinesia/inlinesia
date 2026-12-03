@@ -40,7 +40,7 @@
                                     <input name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
                                 </label>
                                 <label class="home-auth-remember"><input type="checkbox" name="remember" value="1"> Tetap masuk di perangkat ini</label>
-                                <button class="home-auth-submit" type="submit">Masuk ke akun <span aria-hidden="true">→</span></button>
+                                <button class="home-auth-submit" type="submit">Masuk ke akun</button>
                             </form>
                         </div>
 
@@ -76,7 +76,7 @@
                                 <label class="home-auth-field">Ulangi kata sandi
                                     <input name="password_confirmation" type="password" autocomplete="new-password" minlength="8" placeholder="Ulangi kata sandi" required>
                                 </label>
-                                <button class="home-auth-submit" type="submit">Buat akun <span aria-hidden="true">→</span></button>
+                                <button class="home-auth-submit" type="submit">Buat akun</button>
                             </form>
                             <p class="home-auth-note">Setelah daftar, verifikasi email dulu sebelum mengikuti event.</p>
                         </div>
@@ -85,8 +85,8 @@
             @endguest
 
             <div class="public-hero-actions">
-                <a class="public-button public-button-orange" href="{{ route('events.index') }}">Jelajahi kejuaraan <span aria-hidden="true">→</span></a>
-                <a class="public-text-link" href="#layanan">Lihat fitur platform <span aria-hidden="true">↘</span></a>
+                <a class="public-button public-button-orange" href="{{ route('events.index') }}">Jelajahi kejuaraan</a>
+                <a class="public-text-link" href="#layanan">Lihat fitur platform</a>
             </div>
             <div class="public-community-note">
                 <div class="organizer-mark" aria-hidden="true">I</div>
@@ -99,12 +99,10 @@
             <a class="platform-preview-link" href="{{ route('events.index') }}">
                 <span class="platform-preview-number">01</span>
                 <span><small>JELAJAHI</small><strong>Agenda kejuaraan</strong><em>Tanggal, lokasi, mata lomba</em></span>
-                <span class="platform-preview-arrow" aria-hidden="true">↗</span>
             </a>
             <a class="platform-preview-link" href="{{ route('events.index') }}">
                 <span class="platform-preview-number">02</span>
                 <span><small>UNTUK ATLET</small><strong>Pendaftaran lomba</strong><em>Atlet, KU, dan nomor lomba</em></span>
-                <span class="platform-preview-arrow" aria-hidden="true">↗</span>
             </a>
             @if (auth()->check() && (auth()->user()->hasVerifiedEmail() || auth()->user()->role === 'admin'))
                 <a class="platform-preview-link" href="{{ route('guest.dashboard') }}">
@@ -115,17 +113,14 @@
             @endif
                 <span class="platform-preview-number">03</span>
                 <span><small>UNTUK PENGELOLA</small><strong>Dasbor event</strong><em>Event, KU, peserta</em></span>
-                <span class="platform-preview-arrow" aria-hidden="true">↗</span>
             </a>
             <a class="platform-preview-link" href="{{ route('directory.index') }}">
                 <span class="platform-preview-number">04</span>
                 <span><small>DIREKTORI</small><strong>Daftar club &amp; peserta</strong><em>Daftar klub dan atlet ke server</em></span>
-                <span class="platform-preview-arrow" aria-hidden="true">↗</span>
             </a>
             <a class="platform-preview-link" href="{{ route('champions.index') }}">
                 <span class="platform-preview-number">05</span>
                 <span><small>ARSIP PRESTASI</small><strong>Histori juara</strong><em>Lihat juara setiap event dan KU</em></span>
-                <span class="platform-preview-arrow" aria-hidden="true">↗</span>
             </a>
         </aside>
         <div class="hero-bottom-note"><span>01 /</span> JELAJAHI · DAFTAR · KELOLA</div>
@@ -145,7 +140,7 @@
     <section class="public-championships" id="kejuaraan">
         <div class="public-section-heading">
             <div><span class="public-section-label">AGENDA KOMPETISI</span><h2>Kejuaraan yang akan datang.</h2></div>
-            <a class="public-text-link" href="{{ route('events.index') }}">Lihat semua lomba <span aria-hidden="true">↗</span></a>
+            <a class="public-text-link" href="{{ route('events.index') }}">Lihat semua lomba</a>
         </div>
         <div class="public-championship-list">
             @forelse ($events as $event)
@@ -188,21 +183,21 @@
                     </div>
                     @if ($event->isAdvertisementOnly())
                         @if ($event->organizerWhatsappLink())
-                            <a class="listing-register-link" href="{{ $event->organizerWhatsappLink() }}" target="_blank" rel="noopener noreferrer">Hubungi pengelola <span aria-hidden="true">↗</span></a>
+                            <a class="listing-register-link" href="{{ $event->organizerWhatsappLink() }}" target="_blank" rel="noopener noreferrer">Hubungi pengelola</a>
                         @else
                             <span class="guest-event-closed">Informasi event iklan</span>
                         @endif
                     @elseif ($registrationIsOpen && auth()->check() && (auth()->user()->hasVerifiedEmail() || auth()->user()->role === 'admin'))
-                        <a class="listing-register-link" href="{{ route('events.registration.create', $event) }}">Daftar lomba <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('events.registration.create', $event) }}">Daftar lomba</a>
                     @elseif ($registrationIsOpen && auth()->check())
-                        <a class="listing-register-link" href="{{ route('verification.notice') }}">Verifikasi email untuk mendaftar <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('verification.notice') }}">Verifikasi email untuk mendaftar</a>
                     @elseif ($registrationIsOpen)
-                        <a class="listing-register-link" href="{{ route('login') }}">Masuk untuk mendaftar <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('login') }}">Masuk untuk mendaftar</a>
                     @else
                         <span class="guest-event-closed">{{ empty($event->category_rules) ? 'KU disiapkan pengelola' : ($event->registration_deadline && $event->registration_deadline->endOfDay()->isPast() ? 'Pendaftaran ditutup' : 'Pendaftaran segera dibuka') }}</span>
                     @endif
                     @if ($event->whatsapp_group_link)
-                        <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA <span aria-hidden="true">↗</span></a>
+                        <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
                     @endif
                 </article>
             @empty
@@ -218,26 +213,26 @@
     <section class="public-events" id="layanan">
         <div class="public-section-heading">
             <div><span class="public-section-label">FITUR PLATFORM</span><h2>Komponen event dalam satu alur.</h2></div>
-            <a class="public-text-link" href="{{ route('events.index') }}">Buka daftar kejuaraan <span aria-hidden="true">↗</span></a>
+            <a class="public-text-link" href="{{ route('events.index') }}">Buka daftar kejuaraan</a>
         </div>
         <div class="service-cards">
             <article class="service-card">
                 <span class="service-number">01</span><span class="service-icon">↗</span>
-                <div><span class="public-event-tag">AGENDA PUBLIK</span><h3>Temukan kejuaraan</h3><p>Lihat event yang disetujui, jadwal, lokasi, mata lomba, dan status pendaftarannya.</p><a class="public-text-link" href="{{ route('events.index') }}">Jelajahi agenda <span aria-hidden="true">→</span></a></div>
+                <div><span class="public-event-tag">AGENDA PUBLIK</span><h3>Temukan kejuaraan</h3><p>Lihat event yang disetujui, jadwal, lokasi, mata lomba, dan status pendaftarannya.</p><a class="public-text-link" href="{{ route('events.index') }}">Jelajahi agenda</a></div>
             </article>
             <article class="service-card">
                 <span class="service-number">02</span><span class="service-icon">◎</span>
-                <div><span class="public-event-tag">PENDAFTARAN ATLET</span><h3>Daftar mata lomba</h3><p>Daftarkan atlet ke kejuaraan yang membuka pendaftaran dan ikuti KU yang sesuai.</p><a class="public-text-link" href="{{ route('events.index') }}">Cari lomba terbuka <span aria-hidden="true">→</span></a></div>
+                <div><span class="public-event-tag">PENDAFTARAN ATLET</span><h3>Daftar mata lomba</h3><p>Daftarkan atlet ke kejuaraan yang membuka pendaftaran dan ikuti KU yang sesuai.</p><a class="public-text-link" href="{{ route('events.index') }}">Cari lomba terbuka</a></div>
             </article>
             <article class="service-card">
                 <span class="service-number">03</span><span class="service-icon">✳</span>
                 <div><span class="public-event-tag">DASBOR PENGELOLA</span><h3>Kelola event</h3><p>Ajukan event, atur KU dan mata lomba, lalu pantau data peserta dari dasbor.</p>
                     @if (auth()->check() && (auth()->user()->hasVerifiedEmail() || auth()->user()->role === 'admin'))
-                        <a class="public-text-link" href="{{ route('guest.dashboard') }}">Buka dasbor <span aria-hidden="true">→</span></a>
+                        <a class="public-text-link" href="{{ route('guest.dashboard') }}">Buka dasbor</a>
                     @elseif (auth()->check())
-                        <a class="public-text-link" href="{{ route('verification.notice') }}">Verifikasi akun <span aria-hidden="true">→</span></a>
+                        <a class="public-text-link" href="{{ route('verification.notice') }}">Verifikasi akun</a>
                     @else
-                        <a class="public-text-link" href="{{ route('register') }}">Buat akun pengelola <span aria-hidden="true">→</span></a>
+                        <a class="public-text-link" href="{{ route('register') }}">Buat akun pengelola</a>
                     @endif
                 </div>
             </article>
@@ -251,9 +246,9 @@
                 <h2 id="sponsor-heading">Jangkau komunitas sepatu roda.</h2>
                 <p>Promosikan brand Anda melalui website Inlinesia atau dukung kejuaraan sebagai sponsor event.</p>
                 <div class="sponsor-card-actions">
-                    <a class="public-button public-button-orange" href="{{ $inlinesiaWhatsappUrl }}" @if (str_starts_with($inlinesiaWhatsappUrl, 'https://wa.me/')) target="_blank" rel="noopener noreferrer" @endif>Hubungi Inlinesia <span aria-hidden="true">↗</span></a>
-                    <a class="public-button public-button-dark" href="{{ route('sponsor.web.form') }}">Form iklan website <span aria-hidden="true">↗</span></a>
-                    <a class="public-button public-button-dark" href="{{ route('sponsor.event.form') }}">Form sponsor event <span aria-hidden="true">↗</span></a>
+                    <a class="public-button public-button-orange" href="{{ $inlinesiaWhatsappUrl }}" @if (str_starts_with($inlinesiaWhatsappUrl, 'https://wa.me/')) target="_blank" rel="noopener noreferrer" @endif>Hubungi Inlinesia</a>
+                    <a class="public-button public-button-dark" href="{{ route('sponsor.web.form') }}">Form iklan website</a>
+                    <a class="public-button public-button-dark" href="{{ route('sponsor.event.form') }}">Form sponsor event</a>
                 </div>
             </div>
             <div class="sponsor-card-options">
@@ -273,13 +268,13 @@
         <div><span class="public-section-label">PENGELOLA EVENT</span><h2>Siapkan kejuaraan berikutnya.</h2><p>Buat akun untuk mengajukan event dan mengelola KU, pendaftaran, serta data peserta melalui dasbor Inlinesia.</p></div>
         <div class="club-cta-actions">
             @if (auth()->check() && (auth()->user()->hasVerifiedEmail() || auth()->user()->role === 'admin'))
-                <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event <span aria-hidden="true">→</span></a>
-                <a class="public-button public-button-light" href="{{ route('guest.dashboard') }}">Buka dasbor <span aria-hidden="true">↗</span></a>
+                <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event</a>
+                <a class="public-button public-button-light" href="{{ route('guest.dashboard') }}">Buka dasbor</a>
             @elseif (auth()->check())
-                <a class="public-button public-button-orange" href="{{ route('verification.notice') }}">Verifikasi akun <span aria-hidden="true">→</span></a>
+                <a class="public-button public-button-orange" href="{{ route('verification.notice') }}">Verifikasi akun</a>
             @else
-                <a class="public-button public-button-orange" href="{{ route('register') }}">Buat akun pengelola <span aria-hidden="true">→</span></a>
-                <a class="public-button public-button-light" href="{{ route('login') }}">Masuk <span aria-hidden="true">↗</span></a>
+                <a class="public-button public-button-orange" href="{{ route('register') }}">Buat akun pengelola</a>
+                <a class="public-button public-button-light" href="{{ route('login') }}">Masuk</a>
             @endif
         </div>
         <div class="cta-sun" aria-hidden="true"></div>

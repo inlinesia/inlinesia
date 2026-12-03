@@ -12,7 +12,7 @@
             <h1>Lisensi &amp; Harga</h1>
             <p>Desain dan aplikasi Inlinesia adalah karya © 2026 Damai digital creative. Halaman ini berisi aturan pakai, pilihan paket event, dan ruang kerja sama sponsor. Tarif paket sudah ditetapkan dan pembayarannya dikonfirmasi manual.</p>
         </div>
-        <a class="account-edit-link" href="{{ route('home') }}">← Kembali ke beranda</a>
+        <a class="account-edit-link" href="{{ route('home') }}">Kembali ke beranda</a>
     </header>
 
     <section class="account-table-card license-section" aria-labelledby="license-comparison-heading">
@@ -105,14 +105,14 @@
                 <h3>Sponsor website</h3>
                 <p class="license-price">Rp 250.000–1.000.000/bulan</p>
                 <p>Pasang banner atau logo brand Anda di beranda dan halaman Jelajahi kejuaraan.</p>
-                <a class="account-edit-link" href="{{ route('sponsor.web.form') }}">Ajukan sponsor website <span aria-hidden="true">↗</span></a>
+                <a class="account-edit-link" href="{{ route('sponsor.web.form') }}">Ajukan sponsor website</a>
             </article>
             <article class="license-price-card">
                 <span class="license-price-tag">EVENT</span>
                 <h3>Sponsor event</h3>
                 <p class="license-price">Rp 150.000–300.000/event</p>
                 <p>Tampil pada kartu event dan halaman pendaftaran atlet untuk kejuaraan tertentu.</p>
-                <a class="account-edit-link" href="{{ route('sponsor.event.form') }}">Ajukan sponsor event <span aria-hidden="true">↗</span></a>
+                <a class="account-edit-link" href="{{ route('sponsor.event.form') }}">Ajukan sponsor event</a>
             </article>
         </div>
     </section>

@@ -90,6 +90,6 @@
             </section>
         </div>
 
-        <p class="data-management-back-link"><a href="{{ route('admin.dashboard') }}">← Kembali ke panel admin</a></p>
+        <p class="data-management-back-link"><a href="{{ route('admin.dashboard') }}">Kembali ke panel admin</a></p>
     </div>
 @endsection

@@ -14,7 +14,7 @@
             <p class="page-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="event-form-heading-links">
-            <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba →</a>
+            <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba</a>
             <a class="form-back-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak</a>
         </div>
     </section>
@@ -81,7 +81,7 @@
                 Susun dulu urutan lomba {{ $category }} · {{ $race }} di halaman atur grup,
                 lalu rilis supaya peserta bisa melihat lawannya.
             </p>
-            <a class="account-edit-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak <span aria-hidden="true">→</span></a>
+            <a class="account-edit-link" href="{{ route('owner.events.race.format', $event) }}">Atur Grup/Babak</a>
         </div>
     @else
         <section class="race-control" aria-label="Cara memakai halaman hari lomba">
@@ -129,7 +129,7 @@
                             <input type="hidden" name="kategori" value="{{ $category }}">
                             <input type="hidden" name="mata_lomba" value="{{ $race }}">
                             <input type="hidden" name="stage" value="{{ $meta['stage'] }}">
-                            <button class="button button-primary" type="submit">Susun {{ strtolower($meta['label']) }} <span aria-hidden="true">→</span></button>
+                            <button class="button button-primary" type="submit">Susun {{ strtolower($meta['label']) }}</button>
                         </form>
                     </div>
                 </section>
@@ -156,7 +156,7 @@
                             <form method="POST" action="{{ route('owner.events.race.group.prepare', [$event, $group]) }}">
                                 @csrf
                                 <button class="button button-primary" type="submit">
-                                    Siapkan peserta {{ $group->label() }} <span aria-hidden="true">→</span>
+                                    Siapkan peserta {{ $group->label() }}
                                 </button>
                             </form>
                             <small class="field-hint">Tombol hasil baru muncul setelah grup disiapkan.</small>

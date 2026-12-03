@@ -29,7 +29,7 @@
             <h1>Sponsor website Inlinesia</h1>
             <p class="page-subtitle">Dukung platform inline skate Indonesia. Pilih paket, isi data brand, lalu kirim pengajuan untuk ditinjau Admin.</p>
         </div>
-        <a class="form-back-link" href="{{ route('home') }}">← Kembali ke beranda</a>
+        <a class="form-back-link" href="{{ route('home') }}">Kembali ke beranda</a>
     </header>
 
     <section class="account-card">
@@ -123,7 +123,7 @@
 
             <p class="sponsor-payment-note"><strong>Pembayaran dikonfirmasi manual lewat WhatsApp.</strong> Setelah pengajuan disetujui Admin, kami menghubungi nomor WhatsApp di atas untuk mengonfirmasi paket, tarif, dan pembayaran.</p>
 
-            <button class="account-submit" type="submit">Kirim pengajuan sponsor <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Kirim pengajuan sponsor</button>
         </form>
     </section>
 </main>

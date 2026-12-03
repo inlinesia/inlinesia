@@ -56,7 +56,7 @@
         </a>
         <a class="nav-link nav-public-home" href="{{ route('home') }}" aria-label="Kembali ke beranda utama">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-            <span>Beranda utama</span><span class="nav-external" aria-hidden="true">↗</span>
+            <span>Beranda utama</span>
         </a>
     </nav>
 

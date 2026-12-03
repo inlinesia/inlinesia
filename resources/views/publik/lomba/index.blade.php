@@ -7,7 +7,7 @@
 @section('content')
 <main class="event-listing-main">
     <section class="listing-intro">
-        <a class="listing-back-link" href="{{ route('home') }}">← Kembali ke beranda</a>
+        <a class="listing-back-link" href="{{ route('home') }}">Kembali ke beranda</a>
         <div class="public-overline"><span></span> AGENDA EVENT SEPATU RODA</div>
         <h1>Jelajahi <span>kejuaraan.</span></h1>
         <p>Daftar kejuaraan yang telah disetujui Admin. Pengelolaan event dan pengajuan hanya tersedia dari dasbor akun terverifikasi.</p>
@@ -31,11 +31,11 @@
         <div class="listing-toolbar">
             <div><span class="public-section-label">KALENDER SEPATU RODA</span><h2 id="listing-heading">Daftar kejuaraan <span>{{ $events->total() }}</span></h2></div>
             @if ($isVerified || $isAdmin)
-                <a class="listing-sort-label" href="{{ route('guest.dashboard') }}">Kelola event <span aria-hidden="true">↗</span></a>
+                <a class="listing-sort-label" href="{{ route('guest.dashboard') }}">Kelola event</a>
             @elseif (auth()->check())
-                <a class="listing-sort-label" href="{{ route('verification.notice') }}">Verifikasi email <span aria-hidden="true">↗</span></a>
+                <a class="listing-sort-label" href="{{ route('verification.notice') }}">Verifikasi email</a>
             @else
-                <a class="listing-sort-label" href="{{ route('register') }}">Buat akun untuk mengajukan event <span aria-hidden="true">↗</span></a>
+                <a class="listing-sort-label" href="{{ route('register') }}">Buat akun untuk mengajukan event</a>
             @endif
         </div>
 
@@ -84,26 +84,26 @@
                 <div class="listing-event-actions">
                     @if ($event->isAdvertisementOnly())
                         @if ($event->organizerWhatsappLink())
-                            <a class="listing-register-link" href="{{ $event->organizerWhatsappLink() }}" target="_blank" rel="noopener noreferrer">Hubungi pengelola <span aria-hidden="true">↗</span></a>
+                            <a class="listing-register-link" href="{{ $event->organizerWhatsappLink() }}" target="_blank" rel="noopener noreferrer">Hubungi pengelola</a>
                         @else
                             <span class="guest-event-closed">Informasi event iklan</span>
                         @endif
                     @elseif (($isVerified || $isAdmin) && $registrationIsOpen)
-                        <a class="listing-register-link" href="{{ route('events.registration.create', $event) }}">Daftar lomba <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('events.registration.create', $event) }}">Daftar lomba</a>
                     @elseif (auth()->check() && $registrationIsOpen)
-                        <a class="listing-register-link" href="{{ route('verification.notice') }}">Verifikasi email untuk mendaftar <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('verification.notice') }}">Verifikasi email untuk mendaftar</a>
                     @elseif ($registrationIsOpen)
-                        <a class="listing-register-link" href="{{ route('login') }}">Masuk untuk mendaftar <span aria-hidden="true">→</span></a>
+                        <a class="listing-register-link" href="{{ route('login') }}">Masuk untuk mendaftar</a>
                     @else
                         <span class="guest-event-closed">{{ empty($event->category_rules) ? 'KU disiapkan pengelola' : ($event->registration_deadline && $event->registration_deadline->endOfDay()->isPast() ? 'Pendaftaran ditutup' : 'Pendaftaran segera dibuka') }}</span>
                     @endif
                     @if (($isVerified || $isAdmin) && ($event->isParticipantListReleased() || $isAdmin || $event->isOwnedBy(auth()->user())))
-                        <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $event->isOwnedBy(auth()->user()) ? 'Lihat semua atlet' : 'Lihat peserta' }} <span aria-hidden="true">→</span></a>
+                        <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $event->isOwnedBy(auth()->user()) ? 'Lihat semua atlet' : 'Lihat peserta' }}</a>
                     @endif
                     @if ($event->whatsapp_group_link)
-                        <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA <span aria-hidden="true">↗</span></a>
+                        <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
                     @endif
-                    <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini <span aria-hidden="true">↗</span></a>
+                    <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini</a>
                 </div>
                 <span class="listing-card-number" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
             </article>
@@ -123,11 +123,11 @@
     <section class="listing-organizer-cta">
         <div><span class="public-section-label">ANDA PENYELENGGARA EVENT?</span><h2>Ajukan event Anda di sini.</h2><p>Daftar atau masuk, verifikasi email, lalu ajukan event dari dasbor akun.</p></div>
         @if ($isVerified || $isAdmin)
-            <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event <span aria-hidden="true">→</span></a>
+            <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event</a>
         @elseif (auth()->check())
-            <a class="public-button public-button-orange" href="{{ route('verification.notice') }}">Verifikasi email <span aria-hidden="true">→</span></a>
+            <a class="public-button public-button-orange" href="{{ route('verification.notice') }}">Verifikasi email</a>
         @else
-            <a class="public-button public-button-orange" href="{{ route('register') }}">Buat akun <span aria-hidden="true">→</span></a>
+            <a class="public-button public-button-orange" href="{{ route('register') }}">Buat akun</a>
         @endif
     </section>
 </main>

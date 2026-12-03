@@ -12,7 +12,7 @@
             <h1>Daftar peserta</h1>
             <p>Isi sekali saja, lalu pakai lagi setiap kali mendaftar lomba. Data ini tidak bergantung pada event mana pun, jadi tetap tersimpan walau sedang tidak ada lomba yang dibuka.</p>
         </div>
-        <a class="account-edit-link" href="{{ route('directory.index') }}">← Kembali ke direktori</a>
+        <a class="account-edit-link" href="{{ route('directory.index') }}">Kembali ke direktori</a>
     </header>
 
     @if ($errors->any())
@@ -83,7 +83,7 @@
                 <small class="field-hint">Belum punya klub? Pilih "Mandiri" dulu, lalu pindahkan ke klub nanti.</small>
             </label>
 
-            <button class="account-submit" type="submit">Simpan peserta <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Simpan peserta</button>
         </form>
     </section>
 </main>

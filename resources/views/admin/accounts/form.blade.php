@@ -23,7 +23,7 @@
                 ? 'Perbarui informasi akun ' . $account->name . '.'
                 : 'Akun yang dibuat admin dapat memiliki jenis Admin, pengelola klub, individu, atau pemerintah.' }}</p>
         </div>
-        <a class="form-back-link" href="{{ route('admin.accounts.index') }}">← Kembali ke daftar akun</a>
+        <a class="form-back-link" href="{{ route('admin.accounts.index') }}">Kembali ke daftar akun</a>
     </section>
 
     <section class="account-edit-card">
@@ -79,7 +79,7 @@
             @else
                 <p class="account-admin-note">Berikan kata sandi sementara ini kepada pemilik akun secara aman. Fitur pengaturan ulang kata sandi melalui email belum diaktifkan.</p>
             @endif
-            <button class="account-submit" type="submit">{{ $isEditing ? 'Simpan perubahan' : 'Buat akun' }} <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">{{ $isEditing ? 'Simpan perubahan' : 'Buat akun' }}</button>
         </form>
     </section>
 </div>

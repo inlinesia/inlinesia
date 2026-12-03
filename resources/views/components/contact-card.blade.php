@@ -26,7 +26,7 @@
                 <span class="contact-label">EMAIL</span>
                 @if ($contactEmail)
                     <a class="contact-value" href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
-                    <a class="contact-action" href="mailto:{{ $contactEmail }}?subject={{ urlencode($contactSubject) }}">Kirim pesan <span aria-hidden="true">→</span></a>
+                    <a class="contact-action" href="mailto:{{ $contactEmail }}?subject={{ urlencode($contactSubject) }}">Kirim pesan</a>
                 @else
                     <span class="contact-value is-empty">Belum diisi</span>
                 @endif
@@ -39,7 +39,7 @@
                 <div>
                     <span class="contact-label">WHATSAPP</span>
                     <a class="contact-value" href="https://wa.me/{{ $whatsappDigits }}" target="_blank" rel="noopener">{{ $contactWhatsapp }}</a>
-                    <a class="contact-action" href="https://wa.me/{{ $whatsappDigits }}?text={{ urlencode($contactSubject) }}" target="_blank" rel="noopener">Chatvia WhatsApp <span aria-hidden="true">↗</span></a>
+                    <a class="contact-action" href="https://wa.me/{{ $whatsappDigits }}?text={{ urlencode($contactSubject) }}" target="_blank" rel="noopener">Chatvia WhatsApp</a>
                 </div>
             </article>
         @endif

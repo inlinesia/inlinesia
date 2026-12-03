@@ -42,7 +42,7 @@
                     : 'Perubahan akan dikirimkan ke Admin untuk ditinjau.') . ' Status event tidak berubah otomatis.'
                 : 'Isi informasi event secara lengkap. Event hanya akan ditampilkan setelah disetujui Admin.' }}</p>
         </div>
-        <a class="form-back-link" href="{{ $backUrl }}">← {{ $isEditing ? 'Kembali ke dasbor' : 'Kembali ke daftar lomba' }}</a>
+        <a class="form-back-link" href="{{ $backUrl }}">{{ $isEditing ? 'Kembali ke dasbor' : 'Kembali ke daftar lomba' }}</a>
     </section>
 
     @if (! $isEditing && ! auth()->user()->hasVerifiedEmail() && ! $isAdmin)
@@ -231,7 +231,7 @@
             <p>{!! $isEditing
                 ? 'Setelah disimpan, Admin menerima notifikasi untuk meninjau kembali pengajuan Anda.'
                 : 'Pengajuan akan berstatus <strong>menunggu persetujuan</strong> dan belum terlihat publik.' !!}</p>
-            <div><a class="form-cancel-button" href="{{ $backUrl }}">Batal</a><button class="button button-primary" type="submit">{{ $isEditing ? 'Simpan perubahan' : 'Kirim pengajuan' }} <span aria-hidden="true">→</span></button></div>
+            <div><a class="form-cancel-button" href="{{ $backUrl }}">Batal</a><button class="button button-primary" type="submit">{{ $isEditing ? 'Simpan perubahan' : 'Kirim pengajuan' }}</button></div>
         </div>
     </form>
 </main>

@@ -33,7 +33,7 @@
             <h1>Sponsor event Inlinesia</h1>
             <p class="page-subtitle">Dukung sebuah kejuaraan tertentu. Pilih event dan paket, isi data brand, lalu kirim pengajuan untuk ditinjau Admin.</p>
         </div>
-        <a class="form-back-link" href="{{ route('events.index') }}">← Kembali ke daftar lomba</a>
+        <a class="form-back-link" href="{{ route('events.index') }}">Kembali ke daftar lomba</a>
     </header>
 
     <section class="account-card">
@@ -135,7 +135,7 @@
 
             <p class="sponsor-payment-note"><strong>Pembayaran dikonfirmasi manual lewat WhatsApp.</strong> Setelah pengajuan disetujui Admin, kami menghubungi nomor WhatsApp di atas untuk mengonfirmasi paket, tarif, dan pembayaran.</p>
 
-            <button class="account-submit" type="submit">Kirim pengajuan sponsor <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Kirim pengajuan sponsor</button>
         </form>
     </section>
 </main>

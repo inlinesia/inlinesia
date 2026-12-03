@@ -21,9 +21,9 @@
                  paginasi, dan ukuran kertasnya mengikuti lebar tabel. --}}
             <a class="account-edit-link" href="{{ route('events.registrations.export', $event) }}">Export PDF</a>
             @if ($canManage)
-                <a class="account-edit-link" href="{{ route('guest.dashboard') }}">← Kembali ke kelola event</a>
+                <a class="account-edit-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
             @elseif (! auth()->check())
-                <a class="account-edit-link" href="{{ route('events.index') }}">← Kembali ke daftar lomba</a>
+                <a class="account-edit-link" href="{{ route('events.index') }}">Kembali ke daftar lomba</a>
             @endif
         </div>
     </header>
@@ -173,7 +173,6 @@
             @if ($canManage)
                 <a class="account-edit-link event-roster-group-toggle" href="{{ route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['group' => $groupByCategory ? '0' : '1'])) }}">
                     {{ $groupByCategory ? 'Tampilkan sebagai satu tabel' : 'Kelompokkan per KU' }}
-                    <span aria-hidden="true">→</span>
                 </a>
                 <form class="event-bib-generate-form" method="POST" action="{{ route('events.registrations.bib.generate', $event) }}" data-confirm="Susun ulang BIB semua atlet yang sudah disetujui? Nomor lama akan diganti.">
                     @csrf
@@ -289,15 +288,14 @@
                                 @php
                                     $isActiveSort = $column['sortable'] && $sort['key'] === $column['key'];
                                     $ariaSort = ! $column['sortable'] ? 'none' : ($isActiveSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none');
-                                    $sortMark = $isActiveSort ? ($sort['direction'] === 'asc' ? '↑' : '↓') : '↕';
                                     $nextDirection = $isActiveSort && $sort['direction'] === 'asc' ? 'desc' : 'asc';
+                                    $sortTitle = 'Urutkan '.$column['label'].' '.($nextDirection === 'asc' ? 'naik' : 'turun');
                                     $sortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $column['key'], 'direction' => $nextDirection]));
                                 @endphp
                                 <th scope="col" @class(['event-print-optional' => ! $column['printable']]) @if ($column['sortable']) aria-sort="{{ $ariaSort }}" @endif>
                                     @if ($column['sortable'])
-                                        <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}">
+                                        <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
                                             <span>{{ $column['label'] }}</span>
-                                            <span class="event-roster-sort-mark" aria-hidden="true">{{ $sortMark }}</span>
                                         </a>
                                     @else
                                         <span class="event-roster-column-label">{{ $column['label'] }}</span>

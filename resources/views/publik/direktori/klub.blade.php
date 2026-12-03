@@ -12,7 +12,7 @@
             <h1>Daftar club</h1>
             <p>Klub yang terdaftar akan muncul di direktori bersama kontak pengelolanya, sehingga orang yang ingin bergabung atau berpindah klub bisa menghubungi langsung.</p>
         </div>
-        <a class="account-edit-link" href="{{ route('directory.index') }}">← Kembali ke direktori</a>
+        <a class="account-edit-link" href="{{ route('directory.index') }}">Kembali ke direktori</a>
     </header>
 
     @if ($errors->any())
@@ -45,7 +45,7 @@
                 <textarea name="description" rows="3" maxlength="1000">{{ old('description') }}</textarea>
             </label>
 
-            <button class="account-submit" type="submit">Simpan club <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Simpan club</button>
         </form>
     </section>
 </main>

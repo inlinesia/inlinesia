@@ -12,7 +12,7 @@
             <h1>Histori juara</h1>
             <p>Daftar atlet yang menjadi juara berdasarkan hasil babak penentu pada event yang sudah disetujui Admin.</p>
         </div>
-        <a class="account-edit-link" href="{{ route('home') }}">← Beranda</a>
+        <a class="account-edit-link" href="{{ route('home') }}">Beranda</a>
     </header>
 
     <section class="account-table-card champion-filters" aria-label="Filter histori juara">

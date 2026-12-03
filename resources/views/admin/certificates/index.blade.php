@@ -14,7 +14,7 @@
             <h1>Cetak sertifikat/piagam</h1>
             <p class="page-subtitle">Pilih event dan peserta, lalu cetak satu sertifikat per halaman. Bisa disimpan sebagai PDF lewat dialog cetak browser.</p>
         </div>
-        <a class="form-back-link" href="{{ route('admin.dashboard') }}">← Kembali ke panel</a>
+        <a class="form-back-link" href="{{ route('admin.dashboard') }}">Kembali ke panel</a>
     </section>
 
     @if ($errors->any())
@@ -148,7 +148,7 @@
                     </div>
 
                     <div class="submission-actions" style="margin-top:14px">
-                        <button class="submission-approve" type="submit">Cetak sertifikat terpilih →</button>
+                        <button class="submission-approve" type="submit">Cetak sertifikat terpilih</button>
                     </div>
                 @endif
             </form>

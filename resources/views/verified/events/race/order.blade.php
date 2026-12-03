@@ -13,7 +13,7 @@
             <p>{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="event-registration-heading-actions">
-            <a class="account-edit-link" href="{{ route('guest.dashboard') }}">← Dasbor</a>
+            <a class="account-edit-link" href="{{ route('guest.dashboard') }}">Dasbor</a>
         </div>
     </header>
 

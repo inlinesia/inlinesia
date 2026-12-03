@@ -7,7 +7,7 @@
 <div class="page-content account-admin-page">
     <section class="welcome-row">
         <div><div class="eyebrow"><span class="eyebrow-line"></span> NOTIFIKASI ADMIN</div><h1>Pengajuan event</h1><p class="page-subtitle">Tinjau pengajuan event. Pengelolaan event berlangsung di dasbor bersama.</p></div>
-        <a class="form-back-link" href="{{ route('admin.dashboard') }}">← Kembali ke panel</a>
+        <a class="form-back-link" href="{{ route('admin.dashboard') }}">Kembali ke panel</a>
     </section>
     <div class="submission-list">
         @forelse ($events as $event)

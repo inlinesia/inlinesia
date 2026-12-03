@@ -1495,11 +1495,13 @@ class EventRegistrationManagementTest extends TestCase
         $html = view('vendor.pagination.ceria-compact', ['paginator' => $paginator])->render();
 
         $this->assertStringContainsString('class="compact-pager"', $html);
-        $this->assertStringContainsString('← Prev', $html);
+        $this->assertStringContainsString('>Prev</a>', $html);
         $this->assertStringContainsString('Page 2 of 10', $html);
-        $this->assertStringContainsString('Next →', $html);
+        $this->assertStringContainsString('>Next</a>', $html);
         $this->assertStringContainsString('rel="prev"', $html);
         $this->assertStringContainsString('rel="next"', $html);
+        $this->assertStringNotContainsString('←', $html);
+        $this->assertStringNotContainsString('→', $html);
     }
 
     public function test_assign_categories_groups_participants_by_ku_race_and_gender(): void

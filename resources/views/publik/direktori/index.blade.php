@@ -13,11 +13,11 @@
             <p>Cari klub yang ingin diikuti, atau klub yang sedang mencari atlet baru. Klub dan peserta bisa terdaftar di sini, termasuk yang belum ikut lomba apa pun.</p>
         </div>
         <div class="public-directory-actions">
-            <a class="account-edit-link" href="{{ route('directory.clubs.create') }}">Daftarkan club <span aria-hidden="true">→</span></a>
+            <a class="account-edit-link" href="{{ route('directory.clubs.create') }}">Daftarkan club</a>
             @auth
-                <a class="account-edit-link" href="{{ route('directory.athletes.create') }}">Daftarkan peserta <span aria-hidden="true">→</span></a>
+                <a class="account-edit-link" href="{{ route('directory.athletes.create') }}">Daftarkan peserta</a>
             @else
-                <a class="account-edit-link" href="{{ route('login') }}">Masuk untuk daftar peserta <span aria-hidden="true">→</span></a>
+                <a class="account-edit-link" href="{{ route('login') }}">Masuk untuk daftar peserta</a>
             @endauth
         </div>
     </header>
@@ -30,7 +30,7 @@
         <label for="directory-search">{{ $canSeeAthletes ? 'Cari nama club atau nama peserta' : 'Cari nama club' }}</label>
         <div class="public-directory-search-row">
             <input id="directory-search" type="search" name="q" value="{{ $term }}" placeholder="Contoh: Roller, Skater, Budi…" autocomplete="off">
-            <button class="submission-approve" type="submit">Cari <span aria-hidden="true">→</span></button>
+            <button class="submission-approve" type="submit">Cari</button>
             @if ($term !== '')
                 <a class="account-edit-link" href="{{ route('directory.index') }}">Reset</a>
             @endif
@@ -78,7 +78,7 @@
                     @endif
                     @if ($club->isManagedBy($viewer))
                         {{-- Hanya pemilik klub yang bisa mengubah kontaknya. --}}
-                        <a class="public-directory-manage" href="{{ route('directory.clubs.edit', $club) }}">Ubah data klub <span aria-hidden="true">→</span></a>
+                        <a class="public-directory-manage" href="{{ route('directory.clubs.edit', $club) }}">Ubah data klub</a>
                     @endif
                 </div>
             </article>

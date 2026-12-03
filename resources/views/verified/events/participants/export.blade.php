@@ -20,7 +20,7 @@
         </div>
         <div class="event-registration-heading-actions no-print">
             <button class="account-edit-link" type="button" data-print-page>Simpan sebagai PDF</button>
-            <a class="account-edit-link" href="{{ route('events.registrations.index', $event) }}">← Kembali ke daftar</a>
+            <a class="account-edit-link" href="{{ route('events.registrations.index', $event) }}">Kembali ke daftar</a>
         </div>
     </header>
 

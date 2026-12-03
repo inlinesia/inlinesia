@@ -28,7 +28,7 @@
         @auth
             <a class="public-button public-button-account{{ request()->routeIs('profile.show') ? ' is-current' : '' }}" href="{{ route('profile.show') }}" @if (request()->routeIs('profile.show')) aria-current="page" @endif>Profil</a>
             @if (auth()->user()->role === 'admin' || auth()->user()->hasVerifiedEmail())
-                <a class="public-button public-button-account{{ request()->routeIs('guest.dashboard') ? ' is-current' : '' }}" href="{{ route('guest.dashboard') }}" @if (request()->routeIs('guest.dashboard')) aria-current="page" @endif>Buka dasbor <span aria-hidden="true">↗</span></a>
+                <a class="public-button public-button-account{{ request()->routeIs('guest.dashboard') ? ' is-current' : '' }}" href="{{ route('guest.dashboard') }}" @if (request()->routeIs('guest.dashboard')) aria-current="page" @endif>Buka dasbor</a>
                 <a class="public-button public-button-account{{ request()->routeIs('event-applications.*') ? ' is-current' : '' }}" href="{{ route('event-applications.create') }}" @if (request()->routeIs('event-applications.*')) aria-current="page" @endif>Daftarkan event</a>
             @endif
             <form method="POST" action="{{ route('logout') }}">
@@ -37,7 +37,7 @@
             </form>
         @else
             <a class="public-login" href="{{ route('login') }}">Masuk</a>
-            <a class="public-button public-button-dark" href="{{ route('register') }}">Buat akun <span aria-hidden="true">↗</span></a>
+            <a class="public-button public-button-dark" href="{{ route('register') }}">Buat akun</a>
         @endauth
     </div>
 </header>

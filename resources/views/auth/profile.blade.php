@@ -15,7 +15,7 @@
     @if (! $user->hasVerifiedEmail() && $user->role !== 'admin')
         <div class="profile-verification-notice" role="status">
             <div><strong>Email belum diverifikasi</strong><p>Verifikasi email untuk mengajukan event atau mendaftar lomba.</p></div>
-            <a class="public-button public-button-dark" href="{{ route('verification.notice') }}">Verifikasi email <span aria-hidden="true">→</span></a>
+            <a class="public-button public-button-dark" href="{{ route('verification.notice') }}">Verifikasi email</a>
         </div>
     @endif
 
@@ -49,8 +49,8 @@
                 <span class="primary-admin-label">Admin utama</span>
             @endif
             @if ($user->role === 'admin')
-                <a class="profile-panel-link" href="{{ route('admin.dashboard') }}">Buka panel admin <span aria-hidden="true">↗</span></a>
-                <a class="profile-panel-link" href="{{ route('guest.dashboard') }}">Kelola event <span aria-hidden="true">↗</span></a>
+                <a class="profile-panel-link" href="{{ route('admin.dashboard') }}">Buka panel admin</a>
+                <a class="profile-panel-link" href="{{ route('guest.dashboard') }}">Kelola event</a>
             @endif
         </aside>
 
@@ -116,7 +116,7 @@
                         <input class="input-field" name="password_confirmation" type="password" autocomplete="new-password">
                     </label>
                 </fieldset>
-                <button class="account-submit" type="submit">Simpan perubahan <span aria-hidden="true">→</span></button>
+                <button class="account-submit" type="submit">Simpan perubahan</button>
             </form>
         </section>
     </div>

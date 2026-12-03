@@ -120,7 +120,7 @@
                         ? 'Perubahan ini akan ditinjau pengelola. Jika biaya berubah, kekurangan menjadi tagihan tambahan atau kelebihan dicatat sebagai refund.'
                         : 'Data yang diperbarui akan langsung disimpan. Jika sebelumnya sudah mengirim bukti pembayaran, bukti tersebut perlu dikirim kembali.' }}
                 </p>
-                <button class="account-submit" type="submit">Kirim perubahan <span aria-hidden="true">→</span></button>
+                <button class="account-submit" type="submit">Kirim perubahan</button>
             @else
                 <label>Status pendaftaran
                     <select name="status" required>
@@ -130,7 +130,7 @@
                     </select>
                 </label>
                 <p class="event-registration-category-note">Status pembayaran dikonfirmasi melalui tombol di samping status pendaftaran setelah peserta mengirim bukti atau konfirmasi melalui WhatsApp.</p>
-                <button class="account-submit" type="submit">Simpan data atlet <span aria-hidden="true">→</span></button>
+                <button class="account-submit" type="submit">Simpan data atlet</button>
             @endif
         </form>
     </section>

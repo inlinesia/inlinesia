@@ -12,7 +12,7 @@
             <h1>Ubah {{ $club->name }}</h1>
             <p>Kontak yang Anda isi di halaman ini bisa dilihat siapa pun yang membuka direktori. Kosongkan kolom kontak bila klub belum mau dihubungi lewat sini.</p>
         </div>
-        <a class="account-edit-link" href="{{ route('directory.index') }}">← Kembali ke direktori</a>
+        <a class="account-edit-link" href="{{ route('directory.index') }}">Kembali ke direktori</a>
     </header>
 
     @if ($errors->any())
@@ -46,7 +46,7 @@
                 <textarea name="description" rows="3" maxlength="1000">{{ old('description', $club->description) }}</textarea>
             </label>
 
-            <button class="account-submit" type="submit">Simpan perubahan <span aria-hidden="true">→</span></button>
+            <button class="account-submit" type="submit">Simpan perubahan</button>
         </form>
     </section>
 </main>

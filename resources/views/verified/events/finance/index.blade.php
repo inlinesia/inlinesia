@@ -13,7 +13,7 @@
             <h1>Keuangan event</h1>
             <p class="page-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
-        <a class="form-back-link" href="{{ route('guest.dashboard') }}">← Kembali ke kelola event</a>
+        <a class="form-back-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
     </section>
 
     @if (session('status'))
@@ -154,7 +154,7 @@
                 <input id="finance-notes" name="notes" value="{{ old('notes') }}" maxlength="255" placeholder="Nominal persetujuan, nomor invoice, dan sejenisnya">
             </div>
             <div class="form-field form-field-full finance-form-actions">
-                <button class="account-submit" type="submit">Simpan catatan <span aria-hidden="true">→</span></button>
+                <button class="account-submit" type="submit">Simpan catatan</button>
             </div>
         </form>
     </section>
