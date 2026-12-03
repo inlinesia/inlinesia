@@ -230,11 +230,12 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 | GET\|HEAD | `sponsor/web` | `sponsor.web.form` | `App\Http\Controllers\SponsorController@webForm` | web |
 | POST | `sponsor/web` | `sponsor.web.store` | `App\Http\Controllers\SponsorController@webStore` | web |
 
-### Lapisan aplikasi (app/) (66 file)
+### Lapisan aplikasi (app/) (67 file)
 
 - `app/Console/Commands/BackfillDirectory.php` — 50 baris — `BackfillDirectory` — method: `handle`
 - `app/Console/Commands/BootstrapPrimaryAdmin.php` — 73 baris — `BootstrapPrimaryAdmin` — method: `handle`
 - `app/Console/Commands/ReleaseClosedParticipantLists.php` — 48 baris — `ReleaseClosedParticipantLists` — method: `handle`
+- `app/Console/Commands/SimulateEventParticipants.php` — 325 baris — `SimulateEventParticipants` — method: `handle`
 - `app/Http/Controllers/Admin/CertificateController.php` — 140 baris — `CertificateController` — method: `index`, `print`
 - `app/Http/Controllers/Admin/DataManagementController.php` — 138 baris — `DataManagementController` — method: `backup`, `createBackup`, `restore`, `destroyBackup`, `delete`, `reviewDeletion`, `destroySelected`
 - `app/Http/Controllers/Admin/EventOwnershipController.php` — 46 baris — `EventOwnershipController` — method: `update`
@@ -353,7 +354,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `resources/views/verified/events/race/order.blade.php` — 94 baris
 - `resources/views/verified/events/race/partials/heat.blade.php` — 174 baris
 
-### Pengujian (tests/) (33 file)
+### Pengujian (tests/) (34 file)
 
 - `tests/Feature/AccountPortalTest.php` — 498 baris — `AccountPortalTest` — method: `test_guests_can_open_registration_and_login_pages`, `test_public_registration_creates_and_signs_in_a_non_admin_account`, `test_registration_sends_a_verification_email_and_the_signed_link_verifies_the_account`, `test_public_registration_cannot_select_admin_role`, `test_profile_form_uses_control_two_inputs_and_validation_states`, `test_users_can_login_update_their_profile_and_logout`, `test_primary_admin_email_is_fixed_in_profiles_and_when_saving_the_account`, `test_admin_can_edit_an_account_and_email_changes_require_reverification`, …
 - `tests/Feature/AdminDashboardThemeTest.php` — 23 baris — `AdminDashboardThemeTest` — method: `test_admin_dashboard_hero_text_is_readable_in_ceria_theme`
@@ -382,6 +383,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `tests/Feature/NikAutofillTest.php` — 191 baris — `NikAutofillTest` — method: `test_authenticated_user_can_read_a_nik_into_region_gender_and_birth_date`, `test_nik_lookup_reads_female_nik_from_a_day_above_forty`, `test_nik_lookup_rejects_unknown_region_code`, `test_nik_lookup_requires_sixteen_digits`, `test_nik_lookup_requires_an_account`, `test_registration_page_exposes_the_nik_feedback_container_for_the_region_notice`, `test_registration_rejects_nik_that_does_not_match_the_given_gender`, `test_registration_rejects_nik_that_does_not_match_the_given_birth_date`, …
 - `tests/Feature/PageContextWidgetTest.php` — 119 baris — `PageContextWidgetTest` — method: `test_user_badge_menampilkan_nama_dan_role_pada_setiap_halaman`, `test_lokasi_blade_hanya_muncul_untuk_admin`, `test_halaman_pendaftaran_menampilkan_navbar_di_atas_dan_konten_di_dalam_layout`
 - `tests/Feature/ProjectMapTest.php` — 36 baris — `ProjectMapTest` — method: `test_project_map_contains_every_named_route`, `test_project_map_keeps_the_auto_generated_markers`
+- `tests/Feature/SimulateEventParticipantsCommandTest.php` — 114 baris — `SimulateEventParticipantsCommandTest` — method: `test_creates_300_random_login_ready_paid_participants_across_all_categories`, `test_respects_custom_count_and_password_and_email_domain`, `test_unknown_event_fails_without_creating_anything`
 - `tests/Feature/SponsorTest.php` — 185 baris — `SponsorTest` — method: `test_form_sponsor_website_dan_event_dapat_dibuka`, `test_pengajuan_sponsor_website_tersimpan_dan_menghitung_tarif`, `test_pengajuan_sponsor_event_menotifikasi_admin_dan_pemilik`, `test_admin_dapat_menyetujui_dan_menolak_sponsor`, `test_sponsor_aktif_tampil_di_beranda_listing_dan_pendaftaran`
 - `tests/Feature/ThemeSettingTest.php` — 74 baris — `ThemeSettingTest` — method: `test_theme_settings_page_offers_the_ceria_theme`, `test_admin_can_save_the_ceria_theme`, `test_saved_theme_is_written_before_client_scripts_run`, `test_theme_settings_rejects_an_unknown_theme`, `test_ceria_stickers_are_marked_only_on_public_pages`
 - `tests/TestCase.php` — 46 baris — `TestCase`
