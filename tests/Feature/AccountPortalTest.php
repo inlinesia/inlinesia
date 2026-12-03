@@ -495,4 +495,25 @@ class AccountPortalTest extends TestCase
             'is_primary_admin' => false,
         ]);
     }
+
+    public function test_navbar_account_buttons_are_uniform_and_mark_the_current_page(): void
+    {
+        $user = User::factory()->create(['role' => 'club_manager']);
+
+        $this->actingAs($user)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee('class="public-button public-button-account is-current" href="'.route('profile.show').'"', false)
+            ->assertSee('class="public-button public-button-account" href="'.route('guest.dashboard').'"', false)
+            ->assertSee('class="public-button public-button-account" href="'.route('event-applications.create').'"', false)
+            ->assertSee('class="public-login public-logout"', false);
+
+        $this->get(route('guest.dashboard'))
+            ->assertOk()
+            ->assertSee('class="public-button public-button-account is-current" href="'.route('guest.dashboard').'"', false);
+
+        $this->get(route('event-applications.create'))
+            ->assertOk()
+            ->assertSee('class="public-button public-button-account is-current" href="'.route('event-applications.create').'"', false);
+    }
 }

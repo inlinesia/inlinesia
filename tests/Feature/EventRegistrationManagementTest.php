@@ -389,6 +389,8 @@ class EventRegistrationManagementTest extends TestCase
             ->assertDontSee('081234567890')
             ->assertDontSee($this->nikFor('male', '2014-01-01'))
             ->assertDontSee('Alamat pribadi sensitif')
+            ->assertDontSee('← Dasbor peserta')
+            ->assertDontSee('← Kembali ke kelola event')
             ->assertDontSee(route('events.registrations.update', [$event, $ownRegistration]), false);
 
         $this->put(route('events.registrations.update', [$event, $ownRegistration]), $this->validUpdate([

@@ -68,6 +68,12 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .guest-dashboard-page .guest-dashboard-section,
 .guest-dashboard-page .guest-event-card { border-radius: 0; }
 .guest-dashboard-page .guest-registration-table-wrap { width: 100%; max-width: none; }
+/* Daftar peserta yang sudah dirilis memakai lebar penuh seperti "Pendaftaran saya". */
+.public-roster-page .public-site { max-width: none; padding-right: 0; padding-left: 0; }
+.public-roster-page .public-header { margin: 0; border-radius: 0; border-right: 0; border-left: 0; }
+.public-roster-page .profile-page { max-width: none; width: 100%; padding-right: 16px; padding-left: 16px; }
+.public-roster-page .event-roster-table-card { border-radius: 0; }
+.public-roster-page .event-roster-table-wrap { width: 100%; max-width: none; }
 .profile-heading { margin-bottom: 27px; }
 .profile-heading h1 { margin: 8px 0 6px; color: #293747; font-size: 35px; font-weight: 650; letter-spacing: -1.3px; }
 .profile-heading p { margin: 0; color: #777c81; font-size: 11px; line-height: 1.7; }

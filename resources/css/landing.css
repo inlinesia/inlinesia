@@ -31,6 +31,8 @@ body.public-home { min-width: 360px; color: #242a34; background: #e9e4da; font-f
 .public-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #26313d1a; }
 .public-button-dark { color: #fff; background: #29394a; }
 .public-button-dark:hover { background: #35485c; }
+.public-button-account { min-height: 38px; gap: 8px; padding: 0 14px; border-radius: 9999px; color: #fff; background: var(--orange); }
+.public-button-account.is-current { color: #29394a; background: #ffd23f; }
 .public-button-orange { color: #fff; background: var(--orange); }
 .public-button-orange:hover { background: #cf6444; }
 .public-hero { position: relative; display: grid; min-height: 492px; grid-template-columns: 1.04fr .96fr; align-items: center; padding: 43px 0 57px; }

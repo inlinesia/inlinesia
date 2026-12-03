@@ -463,10 +463,14 @@ html[data-theme='ceria'] {
 /* --------------------------------------------------------------------------
    3. NAVIGATIONS — Header, tautan, tab, paginasi
    -------------------------------------------------------------------------- */
-[data-theme='ceria'] .guest-dashboard-page .public-header {
+[data-theme='ceria'] .guest-dashboard-page .public-header,
+[data-theme='ceria'] .public-roster-page .public-header {
     border-radius: 0;
     border-right: 0;
     border-left: 0;
+}
+[data-theme='ceria'] .public-roster-page .event-roster-table-card {
+    border-radius: 0;
 }
 
 [data-theme='ceria'] .public-header {
@@ -1691,5 +1695,36 @@ html[data-theme='ceria'] {
     color: var(--text-primary);
     background: var(--color-lemon);
     font-family: var(--font-display);
+}
+
+
+/* Tombol akun di navbar: seragam, yang aktif dibedakan; Keluar tetap merah. */
+[data-theme='ceria'] .public-header-actions .public-button-account {
+    min-height: 0;
+    padding: 0.45rem 0.9rem;
+    border: 2.5px solid var(--border-ink);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sticker-sm);
+    color: var(--text-primary);
+    background: var(--grad-sky-roll);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+}
+[data-theme='ceria'] .public-header-actions .public-button-account.is-current {
+    background: var(--grad-sunny);
+    box-shadow: var(--shadow-sticker);
+}
+[data-theme='ceria'] .public-header-actions .public-logout {
+    min-height: 0;
+    padding: 0.45rem 0.9rem;
+    border: 2.5px solid var(--border-ink);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sticker-sm);
+    color: var(--text-inverse);
+    background: var(--status-error);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
 }
 

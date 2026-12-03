@@ -2,7 +2,7 @@
 
 @section('title', 'Peserta — '.$event->name)
 @section('description', 'Daftar peserta kejuaraan '.$event->name.'.')
-@section('body-class', 'auth-page')
+@section('body-class', $canManage ? 'auth-page' : 'auth-page public-roster-page')
 
 @section('content')
 <main class="profile-page event-registration-management">
@@ -22,9 +22,7 @@
             <a class="account-edit-link" href="{{ route('events.registrations.export', $event) }}">Export PDF</a>
             @if ($canManage)
                 <a class="account-edit-link" href="{{ route('guest.dashboard') }}">← Kembali ke kelola event</a>
-            @elseif (auth()->check())
-                <a class="account-edit-link" href="{{ route('guest.dashboard') }}">← Dasbor peserta</a>
-            @else
+            @elseif (! auth()->check())
                 <a class="account-edit-link" href="{{ route('events.index') }}">← Kembali ke daftar lomba</a>
             @endif
         </div>

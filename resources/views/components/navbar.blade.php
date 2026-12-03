@@ -26,10 +26,10 @@
 
     <div class="public-header-actions">
         @auth
-            <a class="public-login" href="{{ route('profile.show') }}">Profil</a>
+            <a class="public-button public-button-account{{ request()->routeIs('profile.show') ? ' is-current' : '' }}" href="{{ route('profile.show') }}" @if (request()->routeIs('profile.show')) aria-current="page" @endif>Profil</a>
             @if (auth()->user()->role === 'admin' || auth()->user()->hasVerifiedEmail())
-                <a class="public-button public-button-orange" href="{{ route('guest.dashboard') }}">Buka dasbor <span aria-hidden="true">↗</span></a>
-                <a class="public-login" href="{{ route('event-applications.create') }}">Daftarkan event</a>
+                <a class="public-button public-button-account{{ request()->routeIs('guest.dashboard') ? ' is-current' : '' }}" href="{{ route('guest.dashboard') }}" @if (request()->routeIs('guest.dashboard')) aria-current="page" @endif>Buka dasbor <span aria-hidden="true">↗</span></a>
+                <a class="public-button public-button-account{{ request()->routeIs('event-applications.*') ? ' is-current' : '' }}" href="{{ route('event-applications.create') }}" @if (request()->routeIs('event-applications.*')) aria-current="page" @endif>Daftarkan event</a>
             @endif
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
