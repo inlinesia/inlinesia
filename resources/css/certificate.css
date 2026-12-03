@@ -55,6 +55,43 @@ html, body {
 }
 .certificate-empty-link:hover { background: #f9fafb; }
 
+/* Pilihan tema di formulir cetak. */
+.certificate-theme-picker legend { margin-bottom: 8px; font-weight: 600; }
+.certificate-theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.certificate-theme-option {
+    position: relative;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    min-height: 66px;
+    padding: 10px;
+    border: 1px solid var(--border, #d8d8d8);
+    border-radius: 8px;
+    background: var(--panel, #fff);
+    cursor: pointer;
+}
+.certificate-theme-option input { position: absolute; opacity: 0; pointer-events: none; }
+.certificate-theme-option:has(input:checked) { border-color: #6154c2; box-shadow: 0 0 0 2px #6154c22a; }
+.certificate-theme-option:has(input:focus-visible) { outline: 2px solid #6154c2; outline-offset: 2px; }
+.certificate-theme-swatch {
+    width: 42px;
+    height: 48px;
+    border: 2px solid currentColor;
+    border-radius: 3px;
+    background-color: #fff;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 88%;
+}
+.certificate-theme-swatch--klasik { color: #1f2937; background-image: linear-gradient(90deg, transparent 12%, #1f2937 12%, #1f2937 15%, transparent 15%, transparent 85%, #1f2937 85%, #1f2937 88%, transparent 88%); }
+.certificate-theme-swatch--emas { color: #a16207; background-color: #fffbeb; background-image: radial-gradient(circle at 50% 45%, #a16207 0 8%, transparent 9%); }
+.certificate-theme-swatch--modern { color: #d66f4f; background-image: linear-gradient(135deg, #d66f4f 0 22%, transparent 22%); }
+.certificate-theme-option strong, .certificate-theme-option small { display: block; }
+.certificate-theme-option strong { font-size: 11px; }
+.certificate-theme-option small { margin-top: 2px; color: #7b7f8c; font-size: 9px; line-height: 1.35; }
+@media (max-width: 760px) { .certificate-theme-options { grid-template-columns: 1fr; } }
+
 /* Lembar sertifikat. */
 .certificate-sheets { padding: 16px; display: grid; gap: 16px; }
 
@@ -138,6 +175,40 @@ html, body {
     color: #6b7280;
 }
 
+/* Tema Klasik: bingkai ganda biru tua di atas kertas krem. */
+.certificate--klasik { color: #172033; background: #fffdf7; border-color: #243b62; }
+.certificate--klasik::before { inset: 4mm; border-color: #b88a44; box-shadow: inset 0 0 0 1mm #fffdf7, inset 0 0 0 1.4mm #243b62; }
+.certificate--klasik .certificate-org { color: #8a651f; }
+.certificate--klasik .certificate-title { color: #243b62; }
+.certificate--klasik .certificate-name { border-color: #b88a44; }
+.certificate--klasik .certificate-number { color: #243b62; }
+
+/* Tema Emas: aksen emas hangat untuk piagam penghargaan. */
+.certificate--emas { color: #3f2d0a; background: linear-gradient(135deg, #fffdf6 0 55%, #fff4d6 100%); border-color: #a16207; }
+.certificate--emas::before { border-color: #d6a62f; box-shadow: inset 0 0 0 1mm #fffdf6, inset 0 0 0 1.4mm #d6a62f; }
+.certificate--emas::after {
+    content: "";
+    position: absolute;
+    top: 8mm;
+    left: 50%;
+    width: 28mm;
+    height: 28mm;
+    border: 1px solid #e5bf5b;
+    border-radius: 50%;
+    background: radial-gradient(circle, #f3cf64 0 24%, transparent 25%), #fff8df;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.certificate--emas .certificate-title { margin-top: 24mm; color: #7c4a03; }
+.certificate--emas .certificate-name { border-color: #c9971f; }
+
+/* Tema Modern: garis tegas dan aksen coral. */
+.certificate--modern { color: #202633; background: #fff; border: 0; }
+.certificate--modern::before { inset: 0; border: 0; border-top: 10mm solid #d66f4f; border-left: 1px solid #d66f4f; border-right: 1px solid #d66f4f; border-radius: 0; }
+.certificate--modern::after { content: ""; position: absolute; inset: 10mm 0 0; border-top: 1px solid #d66f4f; pointer-events: none; }
+.certificate--modern .certificate-title { color: #c95f42; }
+.certificate--modern .certificate-name { border-bottom-color: #d66f4f; }
+
 .no-print { /* ditandai eksplisit agar konsisten dengan pola proyek */ }
 
 @media print {
@@ -157,4 +228,10 @@ html, body {
     }
     .certificate:last-child { page-break-after: auto; break-after: auto; }
     .certificate::before { border-color: #000; }
+    .certificate--klasik, .certificate--emas, .certificate--modern { border: 3px double #000; }
+    .certificate--klasik::before, .certificate--emas::before, .certificate--modern::before { border-color: #000; }
+    .certificate--emas::after { display: none; }
+    .certificate--modern { border: 0; }
+    .certificate--modern::before { border: 0; border-top: 10mm solid #000; border-left: 1px solid #000; border-right: 1px solid #000; }
+    .certificate--modern::after { border-top-color: #000; }
 }

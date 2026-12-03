@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\CertificateTheme;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -93,6 +95,7 @@ class CertificateController extends Controller
             'registrations' => $registrations,
             'kategori' => $kategori,
             'hanyaLunas' => $hanyaLunas,
+            'certificateThemes' => CertificateTheme::defaults(),
         ]);
     }
 
@@ -115,6 +118,7 @@ class CertificateController extends Controller
             'penandatangan_nama' => ['nullable', 'string', 'max:255'],
             'penandatangan_jabatan' => ['nullable', 'string', 'max:255'],
             'nomor_mulai' => ['nullable', 'integer', 'min:0', 'max:999999'],
+            'tema' => ['nullable', 'string', Rule::enum(CertificateTheme::class)],
         ]);
 
         $event = Event::query()->findOrFail((int) $validated['event_id']);
@@ -135,6 +139,7 @@ class CertificateController extends Controller
             'penandatanganNama' => $validated['penandatangan_nama'] ?? null,
             'penandatanganJabatan' => $validated['penandatangan_jabatan'] ?? null,
             'nomorMulai' => $validated['nomor_mulai'] ?? 1,
+            'certificateTheme' => CertificateTheme::from($validated['tema'] ?? CertificateTheme::Classic->value),
         ]);
     }
 }

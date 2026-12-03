@@ -92,6 +92,21 @@
                                 </select>
                             </label>
                         </div>
+                        <fieldset class="certificate-theme-picker" style="border:0;margin:0;padding:0">
+                            <legend>Tema sertifikat</legend>
+                            <div class="certificate-theme-options">
+                                @foreach ($certificateThemes as $theme)
+                                    <label class="certificate-theme-option">
+                                        <input type="radio" name="tema" value="{{ $theme->value }}" @checked($loop->first)>
+                                        <span class="certificate-theme-swatch certificate-theme-swatch--{{ $theme->value }}" aria-hidden="true"></span>
+                                        <span>
+                                            <strong>{{ $theme->label() }}</strong>
+                                            <small>{{ $theme->description() }}</small>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
                         <div style="display:flex;flex-wrap:wrap;gap:12px">
                             <label style="flex:1;min-width:180px">Nama penandatangan
                                 <input type="text" name="penandatangan_nama" maxlength="255" placeholder="Nama" style="width:100%">

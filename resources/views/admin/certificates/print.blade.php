@@ -35,7 +35,7 @@
 <main class="certificate-sheets {{ $kertasLandscape ? '' : 'kertas-a4-portrait' }}" @if (! $kertasLandscape) data-kertas="a4" @endif>
     @foreach ($registrations as $registration)
         {{-- Kartu sertifikat satu peserta. Perlu diperbaiki? Edit kartu ini di bagian @foreach di file ini. --}}
-        <section class="certificate" aria-label="Sertifikat {{ $registration->participant_name }}">
+        <section class="certificate certificate--{{ $certificateTheme->value }}" aria-label="Sertifikat {{ $registration->participant_name }}">
             <span class="certificate-number">No. {{ str_pad((string) ($nomorMulai + $loop->index), 3, '0', STR_PAD_LEFT) }}</span>
 
             <div class="certificate-org">Inlinesia</div>

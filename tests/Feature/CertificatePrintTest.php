@@ -113,8 +113,8 @@ class CertificatePrintTest extends TestCase
         $response->assertSee('Kejuaraan Cetak');
         $response->assertSee('Ketua Pelaksana');
         $response->assertSee('Panitia');
-        // Satu sertifikat per halaman kertas.
-        $this->assertSame(2, substr_count($html, 'class="certificate"'));
+        // Satu sertifikat per halaman kertas, semuanya memakai tema yang dipilih.
+        $this->assertSame(2, substr_count($html, 'class="certificate certificate--'));
         // Nomor sertifikat berurutan dari nomor mulai.
         $this->assertStringContainsString('No. 001', $html);
         $this->assertStringContainsString('No. 002', $html);
