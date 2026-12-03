@@ -151,7 +151,7 @@ class AssignRegistrationCategories
         // Urutkan distribusi mengikuti urutan aturan kategori event agar
         // tampilannya tidak melompat-lompat setiap kali jumlahnya berubah.
         $ordered = [];
-        foreach ($event->category_rules as $rule) {
+        foreach ($event->category_rules ?? [] as $rule) {
             if (isset($summary['distribution'][$rule['name']])) {
                 $ordered[$rule['name']] = $summary['distribution'][$rule['name']];
                 unset($summary['distribution'][$rule['name']]);

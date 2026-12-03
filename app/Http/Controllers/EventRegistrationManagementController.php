@@ -324,7 +324,9 @@ class EventRegistrationManagementController extends Controller
     {
         abort_unless($this->canManage($request, $event), 403);
         abort_unless($event->status === 'approved', 409, 'Kategori peserta hanya dapat dibagikan untuk event yang disetujui.');
-        abort_if(empty($event->category_rules), 409, 'Pengelola kejuaraan belum mengatur kategori peserta.');
+        // Event yang hanya punya nama kategori (category_rules kosong) tidak boleh
+        // membuat halaman ini gagal 409; pembagian otomatis memang tidak akan
+        // mencocokkan apa pun dan dilaporkan lewat ringkasan, bukan error.
 
         $summary = app(AssignRegistrationCategories::class)->assign($event);
 
@@ -335,6 +337,9 @@ class EventRegistrationManagementController extends Controller
         $unassigned = $summary['awaiting_payment'] + $summary['incomplete'] + $summary['no_match'];
         if ($unassigned > 0) {
             $status .= " {$unassigned} peserta belum dapat dikategorikan.";
+        }
+        if (empty($event->category_rules)) {
+            $status .= ' Pengelola kejuaraan belum mengatur aturan kategori peserta; atur kategori dulu agar pembagian KU otomatis bisa mencocokkan.';
         }
 
         return redirect()

@@ -1498,6 +1498,28 @@ class EventRegistrationManagementTest extends TestCase
         $this->assertStringContainsString('rel="next"', $html);
     }
 
+    public function test_assign_categories_does_not_fail_409_when_category_rules_are_empty(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $event->update(['category_rules' => []]);
+        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Tanpa Aturan');
+        $registration->update(['payment_status' => 'paid']);
+
+        $this->actingAs($owner)
+            ->from(route('events.registrations.index', $event))
+            ->post(route('events.registrations.categories.assign', $event))
+            ->assertRedirect(route('events.registrations.index', $event))
+            ->assertSessionHas('status')
+            ->assertSessionHas('category_summary');
+
+        // Tidak ada 409; kategori tidak diubah karena tidak ada aturan yang cocok.
+        $this->assertDatabaseHas('event_registrations', [
+            'id' => $registration->id,
+            'payment_status' => 'paid',
+        ]);
+    }
+
     private function createEvent(User $owner, string $name = 'Kejuaraan Tulungagung'): Event
     {
         $startDate = today()->addMonth();

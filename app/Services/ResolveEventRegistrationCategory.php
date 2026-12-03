@@ -16,7 +16,7 @@ class ResolveEventRegistrationCategory
         $birthYear = (int) substr($dateOfBirth, 0, 4);
         $ageOnEventDate = Carbon::parse($dateOfBirth)->diff($event->start_date)->y;
 
-        return collect($event->category_rules)
+        return collect($event->category_rules ?? [])
             ->filter(function (array $rule) use ($dateOfBirth, $birthYear, $ageOnEventDate, $gender): bool {
                 $eligibilityType = $rule['eligibility_type']
                     ?? ((($rule['minimum_age'] ?? null) !== null || ($rule['maximum_age'] ?? null) !== null)
@@ -32,7 +32,7 @@ class ResolveEventRegistrationCategory
                     ),
                 };
 
-                return $meetsEligibilityRule && in_array($gender, $rule['genders'], true);
+                return $meetsEligibilityRule && in_array($gender, $rule['genders'] ?? [], true);
             })
             ->values();
     }
