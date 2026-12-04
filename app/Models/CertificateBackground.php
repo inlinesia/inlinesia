@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\CertificateBackgroundFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class CertificateBackground extends Model
+{
+    /** @use HasFactory<CertificateBackgroundFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'image_path',
+        'orientation',
+    ];
+}

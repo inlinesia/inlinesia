@@ -1,15 +1,15 @@
 @extends('layouts.admin')
 
-@section('title', 'Pilih template Canva — Inlinesia')
-@section('section', 'Pilih template Canva')
+@section('title', 'Canva Autofill — Inlinesia')
+@section('section', 'Canva Autofill')
 
 @section('content')
 <div class="page-content account-admin-page">
     <section class="welcome-row">
         <div>
             <div class="eyebrow"><span class="eyebrow-line"></span> SERTIFIKAT</div>
-            <h1>Pilih Brand Template Canva</h1>
-            <p class="page-subtitle">Pilih template yang sudah memiliki data field Autofill.</p>
+            <h1>Brand Template Canva Autofill</h1>
+            <p class="page-subtitle">Fitur ini untuk pembuatan desain lewat API. Untuk memakai banyak desain Canva sebagai latar sertifikat, Anda tidak perlu membuat field di sini.</p>
         </div>
         <a class="form-back-link" href="{{ route('admin.certificates.index') }}">Kembali ke sertifikat</a>
     </section>
@@ -26,8 +26,8 @@
 
     @if ($templates === [])
         <section class="submission-card">
-            <h2>Belum ada template yang cocok</h2>
-            <p>Di Canva, siapkan dan publikasikan desain sebagai Brand Template. Tandai teks atau gambar yang akan berubah lewat Apps → Bulk Create → Labels.</p>
+            <h2>Belum ada Brand Template Autofill</h2>
+            <p>Anda tetap bisa memakai desain Canva tanpa Autofill: kembali ke halaman sertifikat, unduh desain sebagai PNG/JPG, lalu unggah pada bagian “Desain sertifikat dari Canva”.</p>
         </section>
     @else
         <div class="certificate-canva-templates">

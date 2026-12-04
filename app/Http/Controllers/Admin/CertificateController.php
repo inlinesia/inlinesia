@@ -5,19 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\CertificateTheme;
 use App\Http\Controllers\Controller;
 use App\Models\CanvaConnection;
+use App\Models\CertificateBackground;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
  * Halaman khusus admin untuk mencetak sertifikat partisipasi / piagam penghargaan.
  *
- * Sertifikat tidak disimpan ke database; halaman ini hanya membaca data
- * pendaftaran (event_registrations) dan menampilkan satu sertifikat per
- * halaman siap cetak lewat window.print() (tombol `data-print-page` di app.js).
- * Tidak ada perubahan data, jadi tidak ada migration/ADR skema.
+ * Data sertifikat dibuat dari pendaftaran yang disetujui. Latar desain disimpan
+ * terpisah sebagai aset agar admin dapat memakainya kembali pada cetakan lain.
  */
 class CertificateController extends Controller
 {
@@ -107,6 +108,16 @@ class CertificateController extends Controller
             'kategori' => $kategori,
             'hanyaLunas' => $hanyaLunas,
             'certificateThemes' => CertificateTheme::defaults(),
+            'certificateBackgrounds' => CertificateBackground::query()
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get()
+                ->map(static fn (CertificateBackground $background): array => [
+                    'id' => $background->id,
+                    'name' => $background->name,
+                    'orientation' => $background->orientation,
+                    'image_url' => Storage::disk('public')->url($background->image_path),
+                ]),
             'certificateFonts' => array_map(
                 static fn (array $font): string => $font['label'],
                 self::CERTIFICATE_FONTS,
@@ -134,6 +145,7 @@ class CertificateController extends Controller
             'peserta.*' => ['integer'],
             'judul' => ['nullable', 'string', 'max:255'],
             'kertas' => ['nullable', 'in:a4,a4-landscape'],
+            'background_id' => ['nullable', 'integer', 'exists:certificate_backgrounds,id'],
             'penandatangan_nama' => ['nullable', 'string', 'max:255'],
             'penandatangan_jabatan' => ['nullable', 'string', 'max:255'],
             'nomor_mulai' => ['nullable', 'integer', 'min:0', 'max:999999'],
@@ -149,6 +161,15 @@ class CertificateController extends Controller
         ]);
 
         $event = Event::query()->findOrFail((int) $validated['event_id']);
+        $background = isset($validated['background_id'])
+            ? CertificateBackground::query()->findOrFail((int) $validated['background_id'])
+            : null;
+
+        if ($background !== null && ! Storage::disk('public')->exists($background->image_path)) {
+            throw ValidationException::withMessages([
+                'background_id' => 'File desain latar tidak ditemukan. Hapus desain tersebut lalu unggah kembali.',
+            ]);
+        }
 
         $registrations = EventRegistration::query()
             ->where('event_id', $event->id)
@@ -162,7 +183,13 @@ class CertificateController extends Controller
             'event' => $event,
             'registrations' => $registrations,
             'judul' => filled($validated['judul'] ?? null) ? $validated['judul'] : 'SERTIFIKAT PARTISIPASI',
-            'kertas' => $validated['kertas'] ?? 'a4-landscape',
+            'kertas' => $background?->orientation === 'portrait'
+                ? 'a4'
+                : ($background !== null ? 'a4-landscape' : ($validated['kertas'] ?? 'a4-landscape')),
+            'certificateBackground' => $background,
+            'certificateBackgroundUrl' => $background !== null
+                ? Storage::disk('public')->url($background->image_path)
+                : null,
             'penandatanganNama' => $validated['penandatangan_nama'] ?? null,
             'penandatanganJabatan' => $validated['penandatangan_jabatan'] ?? null,
             'nomorMulai' => $validated['nomor_mulai'] ?? 1,

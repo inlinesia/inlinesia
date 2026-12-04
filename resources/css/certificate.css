@@ -96,6 +96,30 @@
 .certificate-canva-template img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #e5e7eb; }
 .certificate-canva-template h2 { margin: 0 0 6px; font-size: 16px; }
 .certificate-canva-template p { margin: 0 0 10px; font-size: 12px; }
+.certificate-background-library, .certificate-background-picker { display: grid; gap: 12px; }
+.certificate-background-upload { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+.certificate-background-upload label { display: grid; gap: 6px; }
+.certificate-background-upload small, .certificate-background-picker > p { color: #6b7280; font-size: 12px; }
+.certificate-background-library-grid, .certificate-background-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.certificate-background-library-item, .certificate-background-option { display: grid; gap: 8px; align-content: start; padding: 10px; border: 1px solid var(--border, #d8d8d8); border-radius: 8px; background: var(--panel, #fff); }
+.certificate-background-library-item img, .certificate-background-option img, .certificate-background-thumbnail { display: block; width: 100%; aspect-ratio: 297 / 210; object-fit: cover; border-radius: 5px; background: #e5e7eb; }
+.certificate-background-library-item > div, .certificate-background-option > span:last-child { display: grid; gap: 3px; }
+.certificate-background-library-item small, .certificate-background-option small { color: #6b7280; font-size: 11px; }
+.certificate-background-library-item form { margin-top: auto; }
+.certificate-background-option { position: relative; cursor: pointer; }
+.certificate-background-option input { position: absolute; top: 16px; left: 16px; width: 18px; height: 18px; }
+.certificate-background-option:has(input:checked) { border-color: #6154c2; box-shadow: 0 0 0 2px #6154c22a; }
+.certificate-background-option:has(input:focus-visible) { outline: 2px solid #6154c2; outline-offset: 2px; }
+.certificate-background-option--default .certificate-background-thumbnail--default { background: linear-gradient(135deg, #fffdf7 0 49%, #dbeafe 50% 51%, #fffdf7 52%); border: 1px dashed #9ca3af; }
+.certificate-background-option:has(input[data-background-orientation="portrait"]) img { aspect-ratio: 210 / 297; }
+.certificate-preview-stage .certificate-background-image, .certificate--with-background .certificate-background-image { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: fill; border: 0; }
+.certificate-background-image[hidden] { display: none !important; }
+.certificate--with-background { overflow: hidden; border: 0; border-radius: 0; background: transparent; }
+.certificate--with-background::before, .certificate--with-background::after { display: none !important; }
+.certificate--with-background > :not(.certificate-background-image):not(.certificate-number) { position: relative; z-index: 1; }
+.certificate--with-background .certificate-number { z-index: 1; }
+.certificate-background-picker legend { margin-bottom: 4px; font-weight: 600; }
+.certificate-background-picker > p { margin: 0; }
 .certificate-preview-stage { position: relative; width: min(100%, 680px); aspect-ratio: 297 / 210; overflow: hidden; background: #e5e7eb; }
 .certificate-preview-stage.is-portrait { width: min(100%, 400px); aspect-ratio: 210 / 297; }
 .certificate-preview-stage .certificate { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; min-height: 0; padding: 5%; border-radius: 3px; }
@@ -255,4 +279,6 @@
     .certificate--modern { border: 0; }
     .certificate--modern::before { border: 0; border-top: 10mm solid #000; border-left: 1px solid #000; border-right: 1px solid #000; }
     .certificate--modern::after { border-top-color: #000; }
+    .certificate--with-background { width: 100%; max-width: none; min-height: 210mm; border: 0 !important; border-radius: 0; padding: 14mm; }
+    .kertas-a4-portrait .certificate--with-background { min-height: 297mm; max-width: none; }
 }

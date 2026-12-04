@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\CertificateBackground;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CertificatePrintTest extends TestCase
@@ -156,6 +158,37 @@ class CertificatePrintTest extends TestCase
             ->assertSee('font-size: 14pt', false);
 
         $this->assertSame(2, substr_count($html, 'data:image/png;base64,'));
+    }
+
+    public function test_print_uses_selected_canva_background_and_its_orientation(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, 'Kejuaraan Desain');
+        $registration = $this->createRegistration($event, 'Atlet Desain', 'approved', 'paid', 'Junior Putra', '1234567890123456');
+        $background = CertificateBackground::factory()->create([
+            'name' => 'Piagam Tegak',
+            'image_path' => 'certificate-backgrounds/piagam-tegak.png',
+            'orientation' => 'portrait',
+        ]);
+        Storage::disk('public')->put($background->image_path, 'image contents');
+
+        $response = $this->actingAs($admin)
+            ->post(route('admin.certificates.print.process'), [
+                'event_id' => $event->id,
+                'peserta' => [$registration->id],
+                'background_id' => $background->id,
+                'kertas' => 'a4-landscape',
+            ])
+            ->assertOk()
+            ->assertSee('certificate certificate--with-background', false)
+            ->assertSee('certificate-background-image', false)
+            ->assertSee('A4 portrait; margin: 0', false);
+
+        $response->assertSee('Atlet Desain');
+        $response->assertSee('Kejuaraan Desain');
+        $response->assertSee('certificate-backgrounds/piagam-tegak.png');
+        $response->assertSee('kertas-a4-portrait', false);
     }
 
     public function test_print_rejects_non_png_uploads(): void

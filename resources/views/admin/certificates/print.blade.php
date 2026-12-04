@@ -6,7 +6,7 @@
 
 @push('styles')
     <style>
-        @page { size: A4 {{ $kertasLandscape ? 'landscape' : 'portrait' }}; margin: 10mm; }
+        @page { size: A4 {{ $kertasLandscape ? 'landscape' : 'portrait' }}; margin: {{ $certificateBackground ? '0' : '10mm' }}; }
     </style>
 @endpush
 
@@ -35,7 +35,10 @@
 <main class="certificate-sheets {{ $kertasLandscape ? '' : 'kertas-a4-portrait' }}" @if (! $kertasLandscape) data-kertas="a4" @endif>
     @foreach ($registrations as $registration)
         {{-- Kartu sertifikat satu peserta. Perlu diperbaiki? Edit kartu ini di bagian @foreach di file ini. --}}
-        <section class="certificate certificate--{{ $certificateTheme->value }}" aria-label="Sertifikat {{ $registration->participant_name }}">
+        <section class="certificate {{ $certificateBackground ? 'certificate--with-background' : 'certificate--'.$certificateTheme->value }}" aria-label="Sertifikat {{ $registration->participant_name }}">
+            @if ($certificateBackgroundUrl)
+                <img class="certificate-background-image" src="{{ $certificateBackgroundUrl }}" alt="">
+            @endif
             <span class="certificate-number">No. {{ str_pad((string) ($nomorMulai + $loop->index), 3, '0', STR_PAD_LEFT) }}</span>
 
             <div class="certificate-org">Inlinesia</div>

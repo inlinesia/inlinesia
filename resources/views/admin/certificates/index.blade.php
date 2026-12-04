@@ -31,15 +31,17 @@
         </div>
     @endif
 
+    {{-- Kartu Canva API opsional. Perlu diperbaiki? Edit kartu ini di file halaman sertifikat. --}}
     <section class="submission-card certificate-canva-card" aria-labelledby="canva-sertifikat-heading">
         <header class="submission-heading">
             <div>
-                <h2 id="canva-sertifikat-heading">Template Canva</h2>
+                <h2 id="canva-sertifikat-heading">Canva Autofill (opsional)</h2>
                 @if (! $canvaConfigured)
-                    <p>Integrasi belum dikonfigurasi. Setelah mendaftarkan Canva Developer app, admin server perlu mengatur <code>CANVA_CLIENT_ID</code> dan <code>CANVA_CLIENT_SECRET</code> pada konfigurasi server.</p>
+                    <p>Fitur API ini untuk Brand Template Autofill dan tidak diperlukan untuk memakai desain Canva sebagai latar. Untuk itu, unggah PNG/JPG pada bagian desain latar di bawah.</p>
+                    <p>Integrasi belum dikonfigurasi untuk Canva Autofill. Jika ingin mengaktifkan fitur API ini, admin server perlu mengatur <code>CANVA_CLIENT_ID</code> dan <code>CANVA_CLIENT_SECRET</code>.</p>
                     <p>URL callback untuk didaftarkan: <code>{{ $canvaCallbackUrl }}</code></p>
                 @elseif ($canvaConnection)
-                    <p>Akun Canva bersama terhubung. Token disimpan terenkripsi.</p>
+                    <p>Akun Canva bersama terhubung. Fitur Autofill ini opsional; desain latar yang diunggah tidak memerlukan koneksi API.</p>
                     @if ($canvaConnection->brand_template_id)
                         <p>Template terpilih: <strong>{{ $canvaConnection->brand_template_name }}</strong></p>
                         @if ($canvaConnection->brand_template_dataset)
@@ -53,7 +55,7 @@
                         <p>Pilih Brand Template yang sudah disiapkan untuk Autofill.</p>
                     @endif
                 @else
-                    <p>Hubungkan akun Canva Pro bersama untuk mengambil Brand Template sertifikat.</p>
+                    <p>Fitur API ini opsional dan hanya untuk mengambil Brand Template Autofill. Untuk memakai desain Canva sebagai latar, unggah PNG/JPG di bagian desain latar.</p>
                 @endif
             </div>
         </header>
@@ -65,6 +67,64 @@
                 @else
                     <a class="submission-approve" href="{{ route('admin.certificates.canva.connect') }}">Hubungkan Canva</a>
                 @endif
+            </div>
+        @endif
+    </section>
+
+    {{-- Kartu pustaka latar Canva. Perlu diperbaiki? Edit kartu ini di file halaman sertifikat. --}}
+    <section class="submission-card certificate-background-library" aria-labelledby="certificate-background-heading">
+        <header class="submission-heading">
+            <div>
+                <h2 id="certificate-background-heading">Desain sertifikat dari Canva</h2>
+                <p>Unduh desain Canva sebagai PNG atau JPG, lalu simpan di sini agar dapat dipilih saat mencetak. Sisakan ruang untuk nama peserta dan detail yang akan ditambahkan Inlinesia.</p>
+            </div>
+        </header>
+
+        <form method="POST" action="{{ route('admin.certificates.backgrounds.store') }}" enctype="multipart/form-data" class="certificate-background-upload">
+            @csrf
+            @if ($event)
+                <input type="hidden" name="event_id" value="{{ $event->id }}">
+            @endif
+            <label>Nama desain
+                <input type="text" name="name" maxlength="100" value="{{ old('name') }}" placeholder="Mis. Piagam Juara Biru" required>
+            </label>
+            <label>Orientasi desain
+                <select name="orientation" required>
+                    <option value="landscape" @selected(old('orientation', 'landscape') === 'landscape')>A4 mendatar (landscape)</option>
+                    <option value="portrait" @selected(old('orientation') === 'portrait')>A4 tegak (portrait)</option>
+                </select>
+            </label>
+            <label>File desain (PNG/JPG)
+                <input type="file" name="image" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required>
+                <small>Maksimal 10 MB. Simpan desain tanpa nama peserta yang berubah-ubah.</small>
+            </label>
+            <button type="submit" class="submission-approve">Simpan desain</button>
+        </form>
+
+        @if ($certificateBackgrounds->isEmpty())
+            <div class="listing-empty-state">
+                <h3>Belum ada desain latar</h3>
+                <p>Unggah desain Canva pertama Anda di atas. Desain ini tidak membutuhkan field Autofill.</p>
+            </div>
+        @else
+            <div class="certificate-background-library-grid">
+                @foreach ($certificateBackgrounds as $background)
+                    <article class="certificate-background-library-item">
+                        <img src="{{ $background['image_url'] }}" alt="Pratinjau {{ $background['name'] }}" loading="lazy">
+                        <div>
+                            <strong>{{ $background['name'] }}</strong>
+                            <small>{{ $background['orientation'] === 'portrait' ? 'A4 tegak' : 'A4 mendatar' }}</small>
+                        </div>
+                        <form method="POST" action="{{ route('admin.certificates.backgrounds.destroy', $background['id']) }}">
+                            @csrf
+                            @method('DELETE')
+                            @if ($event)
+                                <input type="hidden" name="event_id" value="{{ $event->id }}">
+                            @endif
+                            <button type="submit" class="account-edit-link">Hapus desain</button>
+                        </form>
+                    </article>
+                @endforeach
             </div>
         @endif
     </section>
@@ -136,7 +196,8 @@
                             </label>
                         </div>
                         <fieldset class="certificate-theme-picker" style="border:0;margin:0;padding:0">
-                            <legend>Tema sertifikat</legend>
+                            <legend>Tema sertifikat bawaan</legend>
+                            <small>Gunakan tema ini jika tidak memilih desain latar Canva.</small>
                             <div class="certificate-theme-options">
                                 @foreach ($certificateThemes as $theme)
                                     <label class="certificate-theme-option">
@@ -145,6 +206,33 @@
                                             <strong>{{ $theme->label() }}</strong>
                                             <small>{{ $theme->description() }}</small>
                                         </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="certificate-background-picker">
+                            <legend>Desain latar Canva</legend>
+                            <p>Pilih satu desain. Ukuran kertas akan mengikuti orientasi desain.</p>
+                            <div class="certificate-background-options">
+                                <label class="certificate-background-option certificate-background-option--default">
+                                    <input type="radio" name="background_id" value="" @checked(! old('background_id')) data-preview-background-option>
+                                    <span class="certificate-background-thumbnail certificate-background-thumbnail--default" aria-hidden="true"></span>
+                                    <span><strong>Tanpa latar Canva</strong><small>Gunakan tema bawaan</small></span>
+                                </label>
+                                @foreach ($certificateBackgrounds as $background)
+                                    <label class="certificate-background-option">
+                                        <input
+                                            type="radio"
+                                            name="background_id"
+                                            value="{{ $background['id'] }}"
+                                            @checked((string) old('background_id') === (string) $background['id'])
+                                            data-preview-background-option
+                                            data-background-url="{{ $background['image_url'] }}"
+                                            data-background-orientation="{{ $background['orientation'] }}"
+                                        >
+                                        <img src="{{ $background['image_url'] }}" alt="" loading="lazy">
+                                        <span><strong>{{ $background['name'] }}</strong><small>{{ $background['orientation'] === 'portrait' ? 'A4 tegak' : 'A4 mendatar' }}</small></span>
                                     </label>
                                 @endforeach
                             </div>
@@ -189,9 +277,10 @@
 
                         <section class="certificate-preview-panel" aria-labelledby="preview-sertifikat-heading">
                             <h3 id="preview-sertifikat-heading">Preview sertifikat</h3>
-                            <p>Satu contoh ini mengikuti tema, font, ukuran huruf, tanda tangan, dan stempel yang dipilih.</p>
+                            <p>Preview mengikuti desain latar atau tema bawaan, font, ukuran huruf, tanda tangan, dan stempel.</p>
                             <div class="certificate-preview-stage" id="certificate-preview-stage">
                                 <article class="certificate certificate--klasik" id="certificate-preview" aria-label="Contoh tampilan sertifikat">
+                                    <img class="certificate-background-image" alt="" data-preview-background hidden>
                                     <span class="certificate-number">No. 001</span>
                                     <div class="certificate-org">Inlinesia</div>
                                     <h2 class="certificate-title certificate-font--georgia" data-preview-typography="judul">SERTIFIKAT PARTISIPASI</h2>
@@ -286,6 +375,8 @@
         var form = document.getElementById('form-cetak-sertifikat');
         var preview = document.getElementById('certificate-preview');
         var previewStage = document.getElementById('certificate-preview-stage');
+        var previewBackground = preview ? preview.querySelector('[data-preview-background]') : null;
+        var paperSize = form ? form.querySelector('[name="kertas"]') : null;
 
         document.querySelectorAll('[data-pilih-semua]').forEach(function (button) {
             button.addEventListener('click', function () {
@@ -304,9 +395,19 @@
         var fontClasses = ['certificate-font--georgia', 'certificate-font--arial', 'certificate-font--times', 'certificate-font--verdana'];
 
         function updatePreviewTheme() {
+            var selectedBackground = form.querySelector('[data-preview-background-option]:checked');
+            var backgroundUrl = selectedBackground ? selectedBackground.getAttribute('data-background-url') : '';
+
+            preview.classList.remove.apply(preview.classList, themeClasses);
+
+            if (backgroundUrl) {
+                preview.classList.add('certificate--with-background');
+                return;
+            }
+
+            preview.classList.remove('certificate--with-background');
             var selectedTheme = form.querySelector('[data-preview-theme]:checked');
             if (selectedTheme) {
-                preview.classList.remove.apply(preview.classList, themeClasses);
                 preview.classList.add('certificate--' + selectedTheme.value);
             }
         }
@@ -314,7 +415,41 @@
         form.querySelectorAll('[data-preview-theme]').forEach(function (input) {
             input.addEventListener('change', updatePreviewTheme);
         });
-        updatePreviewTheme();
+        function updatePreviewPaperSize() {
+            var selectedBackground = form.querySelector('[data-preview-background-option]:checked');
+            var backgroundUrl = selectedBackground ? selectedBackground.getAttribute('data-background-url') : '';
+
+            if (backgroundUrl) {
+                paperSize.value = selectedBackground.getAttribute('data-background-orientation') === 'portrait'
+                    ? 'a4'
+                    : 'a4-landscape';
+                paperSize.disabled = true;
+            } else {
+                paperSize.disabled = false;
+            }
+
+            previewStage.classList.toggle('is-portrait', paperSize.value === 'a4');
+        }
+
+        function updatePreviewBackground() {
+            var selectedBackground = form.querySelector('[data-preview-background-option]:checked');
+            var backgroundUrl = selectedBackground ? selectedBackground.getAttribute('data-background-url') : '';
+
+            if (backgroundUrl) {
+                previewBackground.src = backgroundUrl;
+                previewBackground.hidden = false;
+            } else {
+                previewBackground.removeAttribute('src');
+                previewBackground.hidden = true;
+            }
+
+            updatePreviewTheme();
+            updatePreviewPaperSize();
+        }
+
+        form.querySelectorAll('[data-preview-background-option]').forEach(function (input) {
+            input.addEventListener('change', updatePreviewBackground);
+        });
 
         form.querySelectorAll('[data-preview-font]').forEach(function (input) {
             function updatePreviewFont() {
@@ -399,12 +534,8 @@
             });
         });
 
-        var paperSize = form.querySelector('[name="kertas"]');
-        function updatePreviewPaperSize() {
-            previewStage.classList.toggle('is-portrait', paperSize.value === 'a4');
-        }
         paperSize.addEventListener('change', updatePreviewPaperSize);
-        updatePreviewPaperSize();
+        updatePreviewBackground();
     })();
 </script>
 @endsection
