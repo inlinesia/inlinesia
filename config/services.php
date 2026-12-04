@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    'canva' => [
+        'client_id' => env('CANVA_CLIENT_ID'),
+        'client_secret' => env('CANVA_CLIENT_SECRET'),
+        'authorize_url' => 'https://www.canva.com/api/oauth/authorize',
+        'api_base_url' => 'https://api.canva.com/rest/v1',
+        'token_url' => 'https://api.canva.com/rest/v1/oauth/token',
+        'scopes' => [
+            'brandtemplate:meta:read',
+            'brandtemplate:content:read',
+            'design:content:read',
+            'design:content:write',
+            'design:meta:read',
+        ],
+    ],
+
 ];

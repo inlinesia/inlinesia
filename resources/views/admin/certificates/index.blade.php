@@ -31,6 +31,44 @@
         </div>
     @endif
 
+    <section class="submission-card certificate-canva-card" aria-labelledby="canva-sertifikat-heading">
+        <header class="submission-heading">
+            <div>
+                <h2 id="canva-sertifikat-heading">Template Canva</h2>
+                @if (! $canvaConfigured)
+                    <p>Integrasi belum dikonfigurasi. Setelah mendaftarkan Canva Developer app, admin server perlu mengatur <code>CANVA_CLIENT_ID</code> dan <code>CANVA_CLIENT_SECRET</code> pada konfigurasi server.</p>
+                    <p>URL callback untuk didaftarkan: <code>{{ $canvaCallbackUrl }}</code></p>
+                @elseif ($canvaConnection)
+                    <p>Akun Canva bersama terhubung. Token disimpan terenkripsi.</p>
+                    @if ($canvaConnection->brand_template_id)
+                        <p>Template terpilih: <strong>{{ $canvaConnection->brand_template_name }}</strong></p>
+                        @if ($canvaConnection->brand_template_dataset)
+                            <p>Data field Autofill:
+                                @foreach (array_keys($canvaConnection->brand_template_dataset) as $fieldName)
+                                    <code>{{ $fieldName }}</code>{{ $loop->last ? '' : ', ' }}
+                                @endforeach
+                            </p>
+                        @endif
+                    @else
+                        <p>Pilih Brand Template yang sudah disiapkan untuk Autofill.</p>
+                    @endif
+                @else
+                    <p>Hubungkan akun Canva Pro bersama untuk mengambil Brand Template sertifikat.</p>
+                @endif
+            </div>
+        </header>
+        @if ($canvaConfigured)
+            <div class="submission-actions">
+                @if ($canvaConnection)
+                    <a class="account-edit-link" href="{{ route('admin.certificates.canva.templates') }}">Pilih template Canva</a>
+                    <a class="account-edit-link" href="{{ route('admin.certificates.canva.connect') }}">Hubungkan ulang akun</a>
+                @else
+                    <a class="submission-approve" href="{{ route('admin.certificates.canva.connect') }}">Hubungkan Canva</a>
+                @endif
+            </div>
+        @endif
+    </section>
+
     {{-- Kartu 1: pilih event + filter.
          Perlu diperbaiki? Edit kartu ini di resources/views/admin/certificates/index.blade.php (bagian "Pilih event"). --}}
     <section class="submission-card" aria-labelledby="pilih-event">

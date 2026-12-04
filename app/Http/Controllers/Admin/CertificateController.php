@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\CertificateTheme;
 use App\Http\Controllers\Controller;
+use App\Models\CanvaConnection;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
@@ -110,6 +111,10 @@ class CertificateController extends Controller
                 static fn (array $font): string => $font['label'],
                 self::CERTIFICATE_FONTS,
             ),
+            'canvaConnection' => CanvaConnection::shared(),
+            'canvaConfigured' => filled(config('services.canva.client_id'))
+                && filled(config('services.canva.client_secret')),
+            'canvaCallbackUrl' => route('admin.certificates.canva.callback'),
         ]);
     }
 

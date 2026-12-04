@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CanvaCertificateController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DataManagementController;
 use App\Http\Controllers\Admin\EventOwnershipController;
@@ -258,4 +259,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/sertifikat', [CertificateController::class, 'index'])->name('certificates.index');
     Route::get('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print');
     Route::post('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print.process');
+    Route::get('/sertifikat/canva/connect', [CanvaCertificateController::class, 'connect'])->name('certificates.canva.connect');
+    Route::get('/sertifikat/canva/callback', [CanvaCertificateController::class, 'callback'])->name('certificates.canva.callback');
+    Route::get('/sertifikat/canva/templates', [CanvaCertificateController::class, 'templates'])->name('certificates.canva.templates');
+    Route::post('/sertifikat/canva/template', [CanvaCertificateController::class, 'selectTemplate'])->name('certificates.canva.template');
 });
