@@ -193,6 +193,9 @@
                         {{ $setting->decidingStage() === 'heat'
                             ? 'Aturan tanpa final: juara diumumkan dari tiap babak, jadi juara 1 bisa lebih dari satu anak.'
                             : 'Juara diambil dari urutan akhir babak '.strtolower(\App\Models\EventRaceHeat::STAGES[$setting->decidingStage()] ?? 'final').'.' }}
+                        @if (collect($standings)->pluck('gender')->unique()->filter()->count() > 1)
+                            Peringkat dihitung terpisah untuk tiap gender.
+                        @endif
                     </p>
                 </div>
             </div>
