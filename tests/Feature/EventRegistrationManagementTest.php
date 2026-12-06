@@ -133,6 +133,9 @@ class EventRegistrationManagementTest extends TestCase
             ->assertDontSee('event-payment-status payment-paid', false)
             ->assertSee('<span>Kontak</span>', false)
             ->assertSee('Cetak A4')
+            ->assertSee('Simpan sebagai PDF')
+            ->assertSee('data-roster-print-dialog', false)
+            ->assertSee('data-roster-column="nama"', false)
             ->assertSee(route('events.registrations.export', $event));
     }
 
@@ -155,6 +158,9 @@ class EventRegistrationManagementTest extends TestCase
             ->get(route('events.registrations.index', $event))
             ->assertOk()
             ->assertSee('Atlet Terdaftar')
+            ->assertSee('data-print-page', false)
+            ->assertSee(route('events.registrations.export', $event), false)
+            ->assertDontSee('data-roster-print-dialog', false)
             ->assertDontSee('NIK / paspor', false)
             ->assertDontSee('Wali Pribadi')
             ->assertDontSee('Jalan Pribadi Nomor 7')
@@ -320,7 +326,18 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSee('Atlet 55')
             ->assertSee('NIK / paspor')
             ->assertSee('Biaya')
-            ->assertSee('Atlet Belum Bayar');
+            ->assertSee('Atlet Belum Bayar')
+            ->assertSee('data-selected-columns=""', false);
+
+        $this->actingAs($owner)
+            ->get(route('events.registrations.export', [
+                'event' => $event,
+                'columns' => ['nama', 'bib'],
+                'print' => '1',
+            ]))
+            ->assertOk()
+            ->assertSee('data-selected-columns="nama,bib"', false)
+            ->assertSee('data-auto-print="true"', false);
 
         // Sebelum daftar dirilis, peserta biasa mendapat pemberitahuan -
         // bukan 404 dan bukan isi daftar.

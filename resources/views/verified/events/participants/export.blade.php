@@ -8,7 +8,12 @@
 {{-- Halaman khusus simpan-PDF. Lebar kertasnya dihitung dari lebar tabel di
      app.js, jadi tidak perlu dirapatkan ke A4 dan tidak ada kolom yang
      terpotong kertas. --}}
-<main class="profile-page event-registration-management" data-export-page>
+<main
+    class="profile-page event-registration-management"
+    data-export-page
+    data-selected-columns="{{ implode(',', $selectedColumns) }}"
+    @if ($printNow) data-auto-print="true" @endif
+>
     <header class="event-registration-heading">
         <div>
             <span class="account-eyebrow">SIMPAN SEBAGAI PDF</span>
@@ -56,29 +61,29 @@
             <table class="event-roster-table">
                 <thead>
                     <tr>
-                        <th scope="col">No.</th>
-                        <th scope="col">BIB</th>
-                        <th scope="col">Nama</th>
+                        <th scope="col" data-roster-column="nomor">No.</th>
+                        <th scope="col" data-roster-column="bib">BIB</th>
+                        <th scope="col" data-roster-column="nama">Nama</th>
                         @if ($canManage)
-                            <th scope="col">Nama panggilan</th>
-                            <th scope="col">Email</th>
-                            <th scope="col">NIK / paspor</th>
-                            <th scope="col">Tanggal lahir</th>
-                            <th scope="col">Gender</th>
-                            <th scope="col">Asal daerah</th>
-                            <th scope="col">Kontak</th>
-                            <th scope="col">Wali</th>
+                            <th scope="col" data-roster-column="panggilan">Nama panggilan</th>
+                            <th scope="col" data-roster-column="email">Email</th>
+                            <th scope="col" data-roster-column="identitas">NIK / paspor</th>
+                            <th scope="col" data-roster-column="lahir">Tanggal lahir</th>
+                            <th scope="col" data-roster-column="gender">Gender</th>
+                            <th scope="col" data-roster-column="domisili">Asal daerah</th>
+                            <th scope="col" data-roster-column="kontak">Kontak</th>
+                            <th scope="col" data-roster-column="wali">Wali</th>
                         @endif
-                        <th scope="col">Klub</th>
-                        <th scope="col">KU (Kelompok Usia)</th>
-                        <th scope="col">Mata lomba</th>
+                        <th scope="col" data-roster-column="klub">Klub</th>
+                        <th scope="col" data-roster-column="kategori">KU (Kelompok Usia)</th>
+                        <th scope="col" data-roster-column="mata-lomba">Mata lomba</th>
                         @if ($canManage)
-                            <th scope="col">Tahun lahir</th>
-                            <th scope="col">Pembayaran</th>
+                            <th scope="col" data-roster-column="tahun">Tahun lahir</th>
+                            <th scope="col" data-roster-column="pembayaran">Pembayaran</th>
                         @endif
-                        <th scope="col">Status</th>
+                        <th scope="col" data-roster-column="status">Status</th>
                         @if ($canManage)
-                            <th scope="col">Biaya</th>
+                            <th scope="col" data-roster-column="biaya">Biaya</th>
                         @endif
                     </tr>
                 </thead>
@@ -97,19 +102,19 @@
                             </tr>
                         @endif
                         <tr data-category="{{ $registration->category }}">
-                            <td data-label="No." class="event-roster-number">{{ $loop->iteration }}</td>
-                            <td data-label="BIB">{{ $registration->bib_number ?: '—' }}</td>
+                            <td data-label="No." class="event-roster-number" data-roster-column="nomor">{{ $loop->iteration }}</td>
+                            <td data-label="BIB" data-roster-column="bib">{{ $registration->bib_number ?: '—' }}</td>
                             {{-- Baris nama hanya memuat nama lengkap; nama
                                  panggilan dan email punya kolomnya sendiri. --}}
-                            <th scope="row" data-label="Nama">
+                            <th scope="row" data-label="Nama" data-roster-column="nama">
                                 <span class="event-roster-name">
                                     <strong>{{ $registration->participant_name }}</strong>
                                 </span>
                             </th>
                             @if ($canManage)
-                                <td data-label="Nama panggilan">{{ $registration->nickname ?: '—' }}</td>
-                                <td data-label="Email">{{ $registration->user->email }}</td>
-                                <td data-label="NIK / paspor" class="event-roster-identity">
+                                <td data-label="Nama panggilan" data-roster-column="panggilan">{{ $registration->nickname ?: '—' }}</td>
+                                <td data-label="Email" data-roster-column="email">{{ $registration->user->email }}</td>
+                                <td data-label="NIK / paspor" class="event-roster-identity" data-roster-column="identitas">
                                     @if ($registration->isForeignNational())
                                         <span class="event-roster-identity-tag">Paspor</span>
                                     @endif
@@ -118,10 +123,10 @@
                                         <small>{{ $registration->nationality }}</small>
                                     @endif
                                 </td>
-                                <td data-label="Tanggal lahir">{{ $registration->date_of_birth?->format('d/m/Y') ?: '—' }}</td>
-                                <td data-label="Gender">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
-                                <td data-label="Asal daerah">{{ $registration->address ?: '—' }}</td>
-                                <td data-label="Kontak" class="event-roster-contact-cell">
+                                <td data-label="Tanggal lahir" data-roster-column="lahir">{{ $registration->date_of_birth?->format('d/m/Y') ?: '—' }}</td>
+                                <td data-label="Gender" data-roster-column="gender">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
+                                <td data-label="Asal daerah" data-roster-column="domisili">{{ $registration->address ?: '—' }}</td>
+                                <td data-label="Kontak" class="event-roster-contact-cell" data-roster-column="kontak">
                                     @if ($registration->whatsapp)
                                         <a class="event-roster-contact-link" href="https://wa.me/{{ preg_replace('/\D+/', '', preg_replace('/^0/', '62', $registration->whatsapp)) }}" target="_blank" rel="noopener">
                                             {{ $registration->whatsapp }}
@@ -130,14 +135,14 @@
                                         <span class="event-roster-fee-empty">—</span>
                                     @endif
                                 </td>
-                                <td data-label="Wali">{{ $registration->guardian_name ?: '—' }}</td>
+                                <td data-label="Wali" data-roster-column="wali">{{ $registration->guardian_name ?: '—' }}</td>
                             @endif
-                            <td data-label="Klub">{{ $registration->club_name ?: 'Mandiri' }}</td>
-                            <td data-label="KU (Kelompok Usia)">{{ $registration->category ?: '—' }}</td>
-                            <td data-label="Mata lomba">{{ implode(', ', $registration->races) }}</td>
+                            <td data-label="Klub" data-roster-column="klub">{{ $registration->club_name ?: 'Mandiri' }}</td>
+                            <td data-label="KU (Kelompok Usia)" data-roster-column="kategori">{{ $registration->category ?: '—' }}</td>
+                            <td data-label="Mata lomba" data-roster-column="mata-lomba">{{ implode(', ', $registration->races) }}</td>
                             @if ($canManage)
-                                <td data-label="Tahun lahir">{{ $registration->birth_year }}</td>
-                                <td data-label="Pembayaran" class="event-roster-payment-cell">
+                                <td data-label="Tahun lahir" data-roster-column="tahun">{{ $registration->birth_year }}</td>
+                                <td data-label="Pembayaran" class="event-roster-payment-cell" data-roster-column="pembayaran">
                                     <strong class="event-roster-payment-state {{ $registration->payment_status === 'paid' ? 'is-paid' : 'is-unpaid' }}">
                                         {{ match ($registration->payment_status) {
                                             'pending' => 'Menunggu konfirmasi',
@@ -150,7 +155,7 @@
                                     @endif
                                 </td>
                             @endif
-                            <td data-label="Status">
+                            <td data-label="Status" data-roster-column="status">
                                 <span class="guest-registration-status status-{{ $registration->status }}">
                                     {{ match ($registration->status) {
                                         'pending' => 'Menunggu',
@@ -161,7 +166,7 @@
                                 </span>
                             </td>
                             @if ($canManage)
-                                <td data-label="Biaya" class="event-roster-fee-cell">
+                                <td data-label="Biaya" class="event-roster-fee-cell" data-roster-column="biaya">
                                     {{ $registration->fee_total === null ? '—' : \App\Services\CategoryFeeCalculator::rupiah($registration->fee_total) }}
                                 </td>
                             @endif

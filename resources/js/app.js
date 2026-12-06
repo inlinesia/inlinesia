@@ -1589,6 +1589,61 @@ document.querySelectorAll('[data-print-page]').forEach((button) => {
     button.addEventListener('click', () => window.print());
 });
 
+// Pemilih header untuk pengelola: kolom yang tidak dicentang hanya
+// disembunyikan saat mencetak, bukan dari tampilan kerja di layar.
+const rosterPrintDialog = document.querySelector('[data-roster-print-dialog]');
+if (rosterPrintDialog instanceof HTMLDialogElement) {
+    let printMode = 'print';
+
+    const columnInputs = () => Array.from(rosterPrintDialog.querySelectorAll('[data-roster-print-column]'));
+    const clearPrintColumns = () => {
+        document.querySelectorAll('[data-roster-column].is-print-hidden').forEach((element) => {
+            element.classList.remove('is-print-hidden');
+        });
+    };
+
+    document.querySelectorAll('[data-roster-print-trigger]').forEach((button) => {
+        button.addEventListener('click', () => {
+            printMode = button.dataset.rosterPrintTrigger === 'export' ? 'export' : 'print';
+            rosterPrintDialog.showModal();
+        });
+    });
+
+    rosterPrintDialog.querySelector('[data-roster-print-cancel]')?.addEventListener('click', () => {
+        rosterPrintDialog.close();
+    });
+
+    rosterPrintDialog.querySelector('[data-roster-print-confirm]')?.addEventListener('click', () => {
+        const selected = new Set(
+            columnInputs()
+                .filter((input) => input instanceof HTMLInputElement && input.checked)
+                .map((input) => input.value),
+        );
+
+        if (selected.size === 0) {
+            columnInputs()[0]?.focus();
+            return;
+        }
+
+        rosterPrintDialog.close();
+
+        if (printMode === 'export') {
+            const url = new URL(rosterPrintDialog.dataset.rosterExportUrl ?? window.location.href, window.location.origin);
+            selected.forEach((column) => url.searchParams.append('columns[]', column));
+            url.searchParams.set('print', '1');
+            window.location.assign(url.toString());
+            return;
+        }
+
+        document.querySelectorAll('[data-roster-column]').forEach((element) => {
+            if (!(element instanceof HTMLElement)) return;
+            element.classList.toggle('is-print-hidden', !selected.has(element.dataset.rosterColumn ?? ''));
+        });
+        window.addEventListener('afterprint', clearPrintColumns, { once: true });
+        window.print();
+    });
+}
+
 // Panel "Kategori dicetak": pengelola mematikan kategori yang tidak ikut
 // dicetak. Barisnya hilang dari layar dan otomatis ikut terpotong saat dicetak
 // atau di-export ke PDF, karena aturannya ada di CSS biasa.
@@ -1617,6 +1672,22 @@ if (exportPage instanceof HTMLElement) {
     const paperStyle = document.createElement('style');
     document.head.append(paperStyle);
 
+    // Kolom yang dipilih dari halaman daftar peserta ikut disembunyikan di
+    // pratinjau PDF, bukan hanya di hasil cetak.
+    const selectedColumns = (exportPage.dataset.selectedColumns ?? '')
+        .split(',')
+        .map((column) => column.trim())
+        .filter(Boolean);
+    if (selectedColumns.length > 0) {
+        exportPage.querySelectorAll('[data-roster-column]').forEach((element) => {
+            if (!(element instanceof HTMLElement)) return;
+            element.classList.toggle(
+                'is-column-hidden',
+                !selectedColumns.includes(element.dataset.rosterColumn ?? ''),
+            );
+        });
+    }
+
     const fitPaperToTable = () => {
         const table = exportPage.querySelector('.event-roster-table');
         if (!(table instanceof HTMLTableElement)) return;
@@ -1634,6 +1705,10 @@ if (exportPage instanceof HTMLElement) {
     document.querySelectorAll('[data-category-toggle]').forEach((button) => {
         button.addEventListener('click', () => window.setTimeout(fitPaperToTable, 60));
     });
+
+    if (exportPage.dataset.autoPrint === 'true') {
+        window.setTimeout(() => window.print(), 250);
+    }
 }
 
 // Form konfirmasi pembayaran: pilihan "Tentukan sendiri" memunculkan input

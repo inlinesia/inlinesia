@@ -255,6 +255,13 @@ class EventRegistrationManagementController extends Controller
             return view('verified.events.participants.notice', ['event' => $event]);
         }
 
+        $selectedColumns = collect($request->query('columns', []))
+            ->filter(fn ($column): bool => is_string($column) && preg_match('/^[a-z0-9-]+$/', $column) === 1)
+            ->unique()
+            ->values()
+            ->all();
+        $printNow = $request->boolean('print');
+
         $registrations = $event->registrations()
             ->with(['user:id,name,email'])
             // Peserta biasa hanya melihat daftar yang sudah dirilis dan sudah
@@ -275,6 +282,8 @@ class EventRegistrationManagementController extends Controller
             'event' => $event,
             'registrations' => $registrations,
             'canManage' => $canManage,
+            'selectedColumns' => $selectedColumns,
+            'printNow' => $printNow,
             'categories' => $registrations
                 ->map(fn (EventRegistration $registration) => (string) $registration->category)
                 ->unique()

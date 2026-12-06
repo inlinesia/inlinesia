@@ -17,13 +17,6 @@
             <p>{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="event-registration-heading-actions no-print">
-            {{-- Daftar di layar dicetak langsung ke A4 dari printer. Kolom yang
-                 hanya berguna di layar disembunyikan supaya tidak ada yang
-                 terpotong kertas. --}}
-            <button class="account-edit-link" type="button" data-print-page>Cetak A4</button>
-            {{-- Export PDF memakai halaman tersendiri: seluruh daftar tanpa
-                 paginasi, dan ukuran kertasnya mengikuti lebar tabel. --}}
-            <a class="account-edit-link" href="{{ route('events.registrations.export', $event) }}">Export PDF</a>
             @if ($canManage)
                 <a class="account-edit-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
             @elseif (! auth()->check())
@@ -100,9 +93,15 @@
         @endphp
 
         <section class="account-table-card event-roster-table-card" aria-label="Daftar peserta kejuaraan">
-            <div class="account-table-heading">
-                <span class="account-eyebrow">PESERTA KEJUARAAN</span>
-                <h2>{{ $registrations->total() }} atlet terdaftar</h2>
+            <div class="account-table-heading event-roster-table-heading">
+                <div>
+                    <span class="account-eyebrow">PESERTA KEJUARAAN</span>
+                    <h2>{{ $registrations->total() }} atlet terdaftar</h2>
+                </div>
+                <div class="event-roster-print-actions no-print">
+                    <button class="account-edit-link" type="button" data-roster-print-trigger="print">Cetak A4</button>
+                    <button class="account-edit-link" type="button" data-roster-print-trigger="export">Simpan sebagai PDF</button>
+                </div>
             </div>
 
             @if ($canManage)
@@ -224,14 +223,14 @@
                                     $sortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $column['key'], 'direction' => $nextDirection]));
                                 @endphp
                                 @if ($column['key'] === 'mata-lomba' && $hasRaceMatrix)
-                                    <th scope="colgroup" colspan="{{ count($raceColumns) }}" class="event-roster-race-group-header" aria-sort="{{ $ariaSort }}">
+                                    <th scope="colgroup" colspan="{{ count($raceColumns) }}" class="event-roster-race-group-header" data-roster-column="{{ $column['key'] }}" aria-sort="{{ $ariaSort }}">
                                         <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
                                             <span>{{ $column['label'] }}</span>
                                             <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
                                         </a>
                                     </th>
                                 @else
-                                    <th scope="col" rowspan="{{ $hasRaceMatrix ? 2 : 1 }}" @class(['event-print-optional' => ! $column['printable']]) @if ($column['sortable']) aria-sort="{{ $ariaSort }}" @endif>
+                                    <th scope="col" rowspan="{{ $hasRaceMatrix ? 2 : 1 }}" data-roster-column="{{ $column['key'] }}" @class(['event-print-optional' => ! $column['printable']]) @if ($column['sortable']) aria-sort="{{ $ariaSort }}" @endif>
                                         @if ($column['sortable'])
                                             <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
                                                 <span>{{ $column['label'] }}</span>
@@ -255,7 +254,7 @@
                                         $raceSortTitle = 'Urutkan mata lomba '.$race.' '.($nextRaceDirection === 'asc' ? 'naik' : 'turun');
                                         $raceSortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $raceSortKey, 'direction' => $nextRaceDirection]));
                                     @endphp
-                                    <th scope="col" class="event-roster-race-column" aria-sort="{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                    <th scope="col" class="event-roster-race-column" data-roster-column="mata-lomba" aria-sort="{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">
                                         <a class="event-roster-sort event-roster-race-sort {{ $isActiveRaceSort ? 'is-active' : '' }}" href="{{ $raceSortUrl }}" title="{{ $raceSortTitle }}" aria-label="{{ $raceSortTitle }}">
                                             <span class="event-roster-race-label">{{ $race }}</span>
                                             <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
@@ -287,19 +286,19 @@
                                 'event-roster-row-requested' => $registration->participant_change_status === 'pending'
                                     || $registration->cancellation_status === 'pending',
                             ])>
-                                <td data-label="No." class="event-roster-number">{{ $registrations->firstItem() + $loop->index }}</td>
-                                <td data-label="BIB" class="event-roster-bib-cell">{{ $registration->bib_number ?: '—' }}</td>
+                                <td data-label="No." class="event-roster-number" data-roster-column="nomor">{{ $registrations->firstItem() + $loop->index }}</td>
+                                <td data-label="BIB" class="event-roster-bib-cell" data-roster-column="bib">{{ $registration->bib_number ?: '—' }}</td>
                                 {{-- Baris nama hanya memuat nama lengkap. Nama
                                      panggilan dan email punya kolomnya sendiri;
                                      nama klub sudah diwakili kolom Klub. --}}
-                                <th scope="row" data-label="Nama lengkap">
+                                <th scope="row" data-label="Nama lengkap" data-roster-column="nama">
                                     <span class="event-roster-name">
                                         <strong>{{ $registration->participant_name }}</strong>
                                     </span>
                                 </th>
-                                <td data-label="Nama panggilan">{{ $registration->nickname ?: '—' }}</td>
-                                <td data-label="Email" class="event-print-optional">{{ $registration->user->email }}</td>
-                                <td data-label="NIK / paspor" class="event-roster-identity event-print-optional">
+                                <td data-label="Nama panggilan" data-roster-column="panggilan">{{ $registration->nickname ?: '—' }}</td>
+                                <td data-label="Email" class="event-print-optional" data-roster-column="email">{{ $registration->user->email }}</td>
+                                <td data-label="NIK / paspor" class="event-roster-identity event-print-optional" data-roster-column="identitas">
                                     @if ($registration->isForeignNational())
                                         <span class="event-roster-identity-tag">Paspor</span>
                                         {{ $registration->maskedIdentity() }}
@@ -310,10 +309,10 @@
                                         <small>{{ $registration->nationality }}</small>
                                     @endif
                                 </td>
-                                <td data-label="Tanggal lahir" class="event-print-optional">{{ $registration->date_of_birth?->format('d/m/Y') ?: '—' }}</td>
-                                <td data-label="Gender" class="event-print-optional">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
-                                <td data-label="Asal daerah" class="event-print-optional">{{ $registration->address ?: '—' }}</td>
-                                <td data-label="Kontak" class="event-roster-contact-cell event-print-optional">
+                                <td data-label="Tanggal lahir" class="event-print-optional" data-roster-column="lahir">{{ $registration->date_of_birth?->format('d/m/Y') ?: '—' }}</td>
+                                <td data-label="Gender" class="event-print-optional" data-roster-column="gender">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
+                                <td data-label="Asal daerah" class="event-print-optional" data-roster-column="domisili">{{ $registration->address ?: '—' }}</td>
+                                <td data-label="Kontak" class="event-roster-contact-cell event-print-optional" data-roster-column="kontak">
                                     @if ($registration->whatsapp)
                                         <a class="event-roster-contact-link" href="https://wa.me/{{ preg_replace('/\D+/', '', preg_replace('/^0/', '62', $registration->whatsapp)) }}" target="_blank" rel="noopener">
                                             {{ $registration->whatsapp }}
@@ -322,9 +321,9 @@
                                         <span class="event-roster-fee-empty">—</span>
                                     @endif
                                 </td>
-                                <td data-label="Wali" class="event-print-optional">{{ $registration->guardian_name ?: '—' }}</td>
-                                <td data-label="Klub">{{ $registration->club_name ?: 'Mandiri' }}</td>
-                                <td data-label="KU (Kelompok Usia)">{{ $registration->category ?: '—' }}</td>
+                                <td data-label="Wali" class="event-print-optional" data-roster-column="wali">{{ $registration->guardian_name ?: '—' }}</td>
+                                <td data-label="Klub" data-roster-column="klub">{{ $registration->club_name ?: 'Mandiri' }}</td>
+                                <td data-label="KU (Kelompok Usia)" data-roster-column="kategori">{{ $registration->category ?: '—' }}</td>
                                 @if ($raceColumns !== [])
                                     @foreach ($raceColumns as $race)
                                         @php
@@ -334,6 +333,7 @@
                                             data-label="Mata lomba: {{ $race }}"
                                             data-race="{{ $race }}"
                                             data-checked="{{ $followsRace ? 'true' : 'false' }}"
+                                            data-roster-column="mata-lomba"
                                             class="event-roster-race-cell"
                                         >
                                             <input
@@ -347,10 +347,10 @@
                                         </td>
                                     @endforeach
                                 @else
-                                    <td data-label="Mata lomba">—</td>
+                                    <td data-label="Mata lomba" data-roster-column="mata-lomba">—</td>
                                 @endif
-                                <td data-label="Tahun lahir" class="event-print-optional">{{ $registration->birth_year }}</td>
-                                <td data-label="Pembayaran" class="event-roster-payment-cell event-print-optional">
+                                <td data-label="Tahun lahir" class="event-print-optional" data-roster-column="tahun">{{ $registration->birth_year }}</td>
+                                <td data-label="Pembayaran" class="event-roster-payment-cell event-print-optional" data-roster-column="pembayaran">
                                     <strong class="event-roster-payment-state {{ $registration->payment_status === 'paid' ? 'is-paid' : 'is-unpaid' }}">
                                         {{ match ($registration->payment_status) {
                                             'pending' => 'Menunggu konfirmasi',
@@ -365,7 +365,7 @@
                                         <a class="event-roster-proof-link" href="{{ route('events.registrations.proof', [$event, $registration]) }}">Lihat bukti</a>
                                     @endif
                                 </td>
-                                <td data-label="Status" class="event-roster-status-column">
+                                <td data-label="Status" class="event-roster-status-column" data-roster-column="status">
                                     <div class="event-roster-status-cell">
                                         <span class="guest-registration-status status-{{ $registration->status }}">
                                             {{ match ($registration->status) {
@@ -472,7 +472,7 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td data-label="Biaya" class="event-roster-fee-cell">
+                                <td data-label="Biaya" class="event-roster-fee-cell" data-roster-column="biaya">
                                     @if ($registration->fee_total === null)
                                         <span class="event-roster-fee-empty">{{ $registration->category ? 'Belum ada harga' : 'Menunggu KU' }}</span>
                                     @else
@@ -492,7 +492,7 @@
                                         @endif
                                     @endif
                                 </td>
-                                <td data-label="Aksi" class="event-roster-actions-cell">
+                                <td data-label="Aksi" class="event-roster-actions-cell" data-roster-column="aksi">
                                     <button class="event-registration-edit-link event-registration-modal-trigger" type="button" data-registration-modal-open="ubah-peserta-{{ $registration->id }}" aria-controls="ubah-peserta-{{ $registration->id }}">Edit data</button>
                                 </td>
                             </tr>
@@ -515,6 +515,35 @@
             @endif
         </section>
 
+        <dialog
+            class="event-registration-modal event-roster-print-dialog"
+            data-roster-print-dialog
+            data-roster-export-url="{{ route('events.registrations.export', $event) }}"
+        >
+            <section class="account-edit-card event-roster-print-card">
+                <header class="event-registration-modal-heading">
+                    <div>
+                        <span class="account-eyebrow">CETAK PESERTA</span>
+                        <h2>Pilih header tabel</h2>
+                        <p>Header yang dicentang ikut tercetak. Header yang tidak dicentang disembunyikan dari hasil cetak dan PDF.</p>
+                    </div>
+                    <button class="event-registration-modal-close" type="button" data-registration-modal-close aria-label="Tutup">×</button>
+                </header>
+                <div class="event-roster-print-columns">
+                    @foreach ($rosterColumns as $column)
+                        <label>
+                            <input type="checkbox" value="{{ $column['key'] }}" data-roster-print-column checked>
+                            <span>{{ $column['label'] }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <div class="event-roster-print-form-actions">
+                    <button class="form-cancel-button" type="button" data-roster-print-cancel>Batal</button>
+                    <button class="submission-approve" type="button" data-roster-print-confirm>Lanjut</button>
+                </div>
+            </section>
+        </dialog>
+
         {{-- Dialog ubah data diletakkan di luar <table> agar struktur tabel tetap valid. --}}
         @foreach ($registrations as $registration)
             @include('verified.events.participants.ubah', ['event' => $event, 'registration' => $registration, 'isParticipant' => false])
@@ -523,10 +552,16 @@
         @include('verified.events.participants.partials.race-order')
 
         <section class="account-table-card event-roster-table-card event-public-roster" aria-label="Daftar peserta kejuaraan">
-            <div class="account-table-heading">
-                <span class="account-eyebrow">DAFTAR PESERTA DIRILIS</span>
-                <h2>{{ $registrations->total() }} peserta terdaftar</h2>
-                <p>Informasi kontak, identitas, dan pembayaran tidak ditampilkan. <span class="event-registration-readonly-label">Read-only</span></p>
+            <div class="account-table-heading event-roster-table-heading">
+                <div>
+                    <span class="account-eyebrow">DAFTAR PESERTA DIRILIS</span>
+                    <h2>{{ $registrations->total() }} peserta terdaftar</h2>
+                    <p>Informasi kontak, identitas, dan pembayaran tidak ditampilkan. <span class="event-registration-readonly-label">Read-only</span></p>
+                </div>
+                <div class="event-roster-print-actions no-print">
+                    <button class="account-edit-link" type="button" data-print-page>Cetak A4</button>
+                    <a class="account-edit-link" href="{{ route('events.registrations.export', $event) }}">Simpan sebagai PDF</a>
+                </div>
             </div>
 
             {{-- Peserta boleh menyaring daftar yang sudah dirilis, tetapi hanya
@@ -605,7 +640,7 @@
                                     $sortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $column['key'], 'direction' => $nextDirection]));
                                 @endphp
                                 @if ($column['key'] === 'mata-lomba' && $hasRaceMatrix)
-                                    <th scope="colgroup" colspan="{{ count($raceColumns) }}" class="event-roster-race-group-header" aria-sort="{{ $ariaSort }}">
+                                    <th scope="colgroup" colspan="{{ count($raceColumns) }}" class="event-roster-race-group-header" data-roster-column="{{ $column['key'] }}" aria-sort="{{ $ariaSort }}">
                                         <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
                                             <span>{{ $column['label'] }}</span>
                                             <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
@@ -631,7 +666,7 @@
                                         $raceSortTitle = 'Urutkan mata lomba '.$race.' '.($nextRaceDirection === 'asc' ? 'naik' : 'turun');
                                         $raceSortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $raceSortKey, 'direction' => $nextRaceDirection]));
                                     @endphp
-                                    <th scope="col" class="event-roster-race-column" aria-sort="{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                    <th scope="col" class="event-roster-race-column" data-roster-column="mata-lomba" aria-sort="{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">
                                         <a class="event-roster-sort event-roster-race-sort {{ $isActiveRaceSort ? 'is-active' : '' }}" href="{{ $raceSortUrl }}" title="{{ $raceSortTitle }}" aria-label="{{ $raceSortTitle }}">
                                             <span class="event-roster-race-label">{{ $race }}</span>
                                             <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
@@ -661,7 +696,7 @@
                             @endif
                             <tr>
                                 <td data-label="BIB">{{ $registration->bib_number ?: '—' }}</td>
-                                <th scope="row" data-label="Nama lengkap">{{ $registration->participant_name }}</th>
+                                <th scope="row" data-label="Nama lengkap" data-roster-column="nama">{{ $registration->participant_name }}</th>
                                 <td data-label="Gender">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
                                 <td data-label="KU (Kelompok Usia)">{{ $registration->category }}</td>
                                 @if ($raceColumns !== [])
@@ -673,6 +708,7 @@
                                             data-label="Mata lomba: {{ $race }}"
                                             data-race="{{ $race }}"
                                             data-checked="{{ $followsRace ? 'true' : 'false' }}"
+                                            data-roster-column="mata-lomba"
                                             class="event-roster-race-cell"
                                         >
                                             <input

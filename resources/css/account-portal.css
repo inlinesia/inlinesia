@@ -485,13 +485,13 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-category-assign-action .submission-approve:hover { background: #2d6a4a; }
 .event-category-assign-warning { margin: 0; padding: 9px 11px; border-left: 3px solid #c98a2e; border-radius: 0 5px 5px 0; color: #7a5a1c; background: #fdf6e8; font-size: 9px; line-height: 1.6; }
 .race-order-form { display: grid; gap: 10px; }
-.race-order-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.race-order-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid #e3ebe6; border-radius: 6px; background: #fff; }
+.race-order-list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.race-order-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border: 1px solid #e3ebe6; border-radius: 6px; background: #fff; }
 .race-order-item[draggable="true"] { cursor: grab; }
 .race-order-item.is-dragging { border-style: dashed; opacity: .5; }
 .race-order-position { flex: none; min-width: 20px; color: #8a9490; font-size: 10px; font-variant-numeric: tabular-nums; text-align: right; }
 .race-order-handle { flex: none; color: #a9b3ae; font-size: 12px; letter-spacing: -2px; cursor: grab; user-select: none; }
-.race-order-copy { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; color: #4d5a53; font-size: 10px; line-height: 1.5; }
+.race-order-copy { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; color: #4d5a53; font-size: 10px; line-height: 1.35; }
 .race-order-copy strong { color: #2f3a34; font-weight: 700; }
 .race-order-count { flex: none; color: #8a9490; font-size: 9px; white-space: nowrap; }
 .race-order-controls { display: flex; flex: none; gap: 3px; }
@@ -567,6 +567,17 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-registration-empty { margin: 0 20px 14px; }
 /* Daftar peserta: tabel ringkas dengan sortir & filter per kolom */
 .event-roster-table-card { padding-bottom: 6px; }
+.event-roster-table-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.event-roster-print-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.event-roster-print-actions .account-edit-link { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid #e6e2d9; border-radius: 5px; color: #5b5148; background: #fff; font: inherit; font-size: 9px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.event-roster-print-actions .account-edit-link:hover { border-color: #b8622a; color: #b8622a; }
+.event-roster-print-dialog { width: min(620px, calc(100vw - 32px)); }
+.event-roster-print-card { max-width: none; }
+.event-roster-print-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 10px; max-height: 52vh; overflow: auto; }
+.event-roster-print-columns label { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid #eef0f3; border-radius: 5px; font-size: 10px; }
+.event-roster-print-columns input { margin: 0; }
+.event-roster-print-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.is-column-hidden { display: none !important; }
 .event-roster-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 0 20px 16px; border-bottom: 1px solid #f0eee8; }
 .event-roster-filter { display: grid; gap: 4px; min-width: 118px; }
 .event-roster-filter > span { color: #9a9b97; font-size: 8px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
@@ -883,8 +894,8 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
        kolom inti supaya tidak ada kolom yang terpotong lembar A4. Data
        lengkapnya tetap tersedia lewat halaman Export PDF, yang lebar
        kertasnya tidak terikat A4. */
-    .event-print-optional { display: none; }
     .event-roster-table-wrap { overflow: visible; }
+    [data-roster-column].is-print-hidden { display: none !important; }
     body:not(.event-roster-export) .event-roster-table { width: 100%; min-width: 0; }
 
     body:not(.event-roster-export) .event-roster-table tbody th,
@@ -901,7 +912,6 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
        (dihitung di app.js), jadi seluruh kolom dipertahankan dan tidak
        dibungkus. Pembungkusnya jangan menambah padding, karena lebar
        kertasnya sudah dihitung pas dari lebar tabel. */
-    body.event-roster-export .event-print-optional { display: table-cell; }
     body.event-roster-export .profile-page,
     body.event-roster-export .page-content,
     body.event-roster-export .account-table-card { padding: 0; }
