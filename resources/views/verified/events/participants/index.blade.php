@@ -2,7 +2,7 @@
 
 @section('title', 'Peserta — '.$event->name)
 @section('description', 'Daftar peserta kejuaraan '.$event->name.'.')
-@section('body-class', $canManage ? 'auth-page' : 'auth-page public-roster-page')
+@section('body-class', 'auth-page public-roster-page')
 
 @section('content')
 <main class="profile-page event-registration-management">

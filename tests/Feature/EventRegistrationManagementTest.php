@@ -40,6 +40,7 @@ class EventRegistrationManagementTest extends TestCase
 
         $this->get(route('events.registrations.index', $event))
             ->assertOk()
+            ->assertSee('class="auth-page public-roster-page"', false)
             ->assertSee($registration->participant_name)
             ->assertSee('Menunggu konfirmasi')
             ->assertSee('data-registration-modal-open="ubah-peserta-'.$registration->id.'"', false)
@@ -486,6 +487,7 @@ class EventRegistrationManagementTest extends TestCase
         $this->actingAs($viewer)
             ->get(route('events.registrations.index', $event))
             ->assertOk()
+            ->assertSee('class="auth-page public-roster-page"', false)
             ->assertSee($registration->participant_name)
             ->assertDontSee('081234567890');
 
