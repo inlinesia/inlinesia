@@ -323,8 +323,8 @@ class Event extends Model
      * Siapa yang boleh mengatur peserta event ini.
      *
      * Pengelola hanya event miliknya sendiri; admin Inlinesia berlaku untuk
-     * seluruh event. Pemilik event tetap satu-satunya yang boleh merilis
-     * daftar peserta ke publik.
+     * seluruh event dan diperlakukan seperti pemilik event pada akses
+     * pengelolaan, termasuk merilis daftar peserta.
      */
     public function isManagedBy(?User $user): bool
     {

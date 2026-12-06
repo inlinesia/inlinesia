@@ -318,11 +318,12 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSee('Biaya')
             ->assertSee('Atlet Belum Bayar');
 
-        // Sebelum daftar dirilis, peserta biasa tidak boleh membuka halaman
-        // export — sama seperti daftar biasanya.
+        // Sebelum daftar dirilis, peserta biasa mendapat pemberitahuan -
+        // bukan 404 dan bukan isi daftar.
         $this->actingAs($participant)
             ->get(route('events.registrations.export', $event))
-            ->assertNotFound();
+            ->assertOk()
+            ->assertSee('Daftar peserta belum dirilis');
 
         $event->update(['participants_published' => true]);
 
@@ -426,7 +427,7 @@ class EventRegistrationManagementTest extends TestCase
         $this->assertModelExists($registration);
     }
 
-    public function test_unpublished_event_participant_list_is_not_publicly_accessible(): void
+    public function test_unpublished_event_participant_list_shows_a_notice_instead_of_404(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner);
@@ -434,10 +435,12 @@ class EventRegistrationManagementTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'individual']))
             ->get(route('events.registrations.index', $event))
-            ->assertNotFound();
+            ->assertOk()
+            ->assertSee('Daftar peserta belum dirilis')
+            ->assertSee('Belum dirilis');
     }
 
-    public function test_non_owner_with_registration_cannot_read_unreleased_roster(): void
+    public function test_non_owner_with_registration_sees_notice_for_unreleased_roster(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $participant = User::factory()->create(['role' => 'individual']);
@@ -448,10 +451,30 @@ class EventRegistrationManagementTest extends TestCase
 
         $this->actingAs($participant)
             ->get(route('events.registrations.index', $event))
-            ->assertNotFound();
+            ->assertOk()
+            ->assertSee('Daftar peserta belum dirilis')
+            ->assertDontSee('Atlet Saya')
+            ->assertDontSee('Atlet Orang Lain');
 
         $this->assertModelExists($ownRegistration);
         $this->assertModelExists($otherRegistration);
+    }
+
+    public function test_admin_can_open_another_owners_unreleased_roster(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($owner);
+        $event->update(['status' => 'pending']);
+        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Pemilik Lain');
+
+        $this->actingAs($admin)
+            ->get(route('events.registrations.index', $event))
+            ->assertOk()
+            ->assertSee('Daftar peserta')
+            ->assertSee('Atlet Pemilik Lain');
+
+        $this->assertModelExists($registration);
     }
 
     public function test_anonymous_visitor_cannot_view_an_admin_created_event_roster(): void
@@ -498,7 +521,8 @@ class EventRegistrationManagementTest extends TestCase
 
         $this->actingAs($viewer)
             ->get(route('events.registrations.index', $event))
-            ->assertNotFound();
+            ->assertOk()
+            ->assertSee('Daftar peserta belum dirilis');
     }
 
     public function test_unverified_account_cannot_view_a_released_roster(): void
@@ -513,19 +537,29 @@ class EventRegistrationManagementTest extends TestCase
             ->assertRedirect(route('verification.notice'));
     }
 
-    public function test_only_the_event_owner_can_publish_a_roster(): void
+    public function test_event_owner_and_admin_can_publish_a_roster(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
+        $otherManager = User::factory()->create(['role' => 'club_manager']);
         $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->createEvent($owner);
 
-        $this->actingAs($admin)
+        $this->actingAs($otherManager)
             ->patch(route('events.registrations.publish', $event), ['participants_published' => '1'])
             ->assertForbidden();
 
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
             'participants_published' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('events.registrations.publish', $event), ['participants_published' => '1'])
+            ->assertRedirect(route('events.registrations.index', $event));
+
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'participants_published' => true,
         ]);
     }
 

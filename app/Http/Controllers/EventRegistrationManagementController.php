@@ -79,8 +79,11 @@ class EventRegistrationManagementController extends Controller
 
     public function index(Request $request, Event $event, RaceDaySchedule $raceDaySchedule): View
     {
-        $this->abortUnlessRosterIsReadable($request, $event);
         $canManage = $this->canManage($request, $event);
+
+        if (! $canManage && ! $event->isParticipantListReleased()) {
+            return view('verified.events.participants.notice', ['event' => $event]);
+        }
 
         $paidWithoutCategory = 0;
         $filterOptions = [];
@@ -246,8 +249,11 @@ class EventRegistrationManagementController extends Controller
      */
     public function export(Request $request, Event $event): View
     {
-        $this->abortUnlessRosterIsReadable($request, $event);
         $canManage = $this->canManage($request, $event);
+
+        if (! $canManage && ! $event->isParticipantListReleased()) {
+            return view('verified.events.participants.notice', ['event' => $event]);
+        }
 
         $registrations = $event->registrations()
             ->with(['user:id,name,email'])
@@ -919,27 +925,11 @@ class EventRegistrationManagementController extends Controller
     }
 
     /**
-     * Daftar peserta hanya terbuka setelah event disetujui; bagi pihak luar
-     * pengelola, daftarnya juga harus sudah dirilis lebih dulu. Dipakai oleh
-     * daftar di layar dan halaman export supaya keduanya tidak pernah
-     * menyimpang — celah akses di satu sisi akan langsung terbuka di sisi
-     * lainnya kalau aturannya ditulis terpisah.
-     */
-    private function abortUnlessRosterIsReadable(Request $request, Event $event): void
-    {
-        abort_unless(
-            $event->status === 'approved'
-                && ($this->canManage($request, $event) || $event->isParticipantListReleased()),
-            404,
-        );
-    }
-
-    /**
-     * Peran yang diizinkan menyunting peserta: akun pemilik event dan admin
-     * Inlinesia. Akun lain hanya bisa melihat daftar yang sudah dirilis.
+     * Peran yang diizinkan merilis daftar peserta: akun pemilik event dan
+     * admin Inlinesia. Akun lain hanya bisa melihat daftar yang sudah dirilis.
      */
     private function canPublish(Request $request, Event $event): bool
     {
-        return $event->isOwnedBy($request->user());
+        return $event->isManagedBy($request->user());
     }
 }

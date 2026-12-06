@@ -145,10 +145,10 @@
                     </div>
                     <div class="guest-event-actions">
                         @unless ($ownedEvent->isAdvertisementOnly())
-                        @if ($ownedEvent->status === 'approved' && ($isAdmin || $ownedEvent->submitted_by === $user->id || $ownedEvent->isParticipantListReleased()))
+                        @if ($isAdmin || ($ownedEvent->status === 'approved' && ($ownedEvent->submitted_by === $user->id || $ownedEvent->isParticipantListReleased())))
                             <a class="account-edit-link" href="{{ route('events.registrations.index', $ownedEvent) }}">{{ $isAdmin || $ownedEvent->submitted_by === $user->id ? 'Lihat semua atlet' : 'Lihat peserta · read-only' }}</a>
                         @endif
-                        @if ($ownedEvent->status === 'approved' && ($isAdmin || $ownedEvent->submitted_by === $user->id))
+                        @if ($isAdmin || ($ownedEvent->status === 'approved' && $ownedEvent->submitted_by === $user->id))
                             <form method="POST" action="{{ route('event-applications.toggle-registration', $ownedEvent) }}"
                                 data-confirm="{{ $ownedEvent->registration_open
                                     ? 'Tutup pendaftaran '.$ownedEvent->name.' sekarang?'.

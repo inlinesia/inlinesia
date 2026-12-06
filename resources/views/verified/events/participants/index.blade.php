@@ -46,7 +46,7 @@
     @if ($canManage)
         @include('verified.events.participants.partials.race-order')
 
-        @if ($event->submitted_by === auth()->id())
+        @if ($canManage && $event->status === 'approved')
             <form method="POST" action="{{ route('events.registrations.publish', $event) }}" class="event-roster-publication">
                 @csrf
                 @method('PATCH')
