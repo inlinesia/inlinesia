@@ -191,31 +191,6 @@ class EventRaceGenderGroupingTest extends TestCase
         $this->assertSame('Putri', $female->first()['gender_label']);
     }
 
-    public function test_halaman_atur_grup_menampilkan_peserta_dan_grup_per_gender(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner, 'Junior', 'male');
-
-        $this->saveFormat($event, [
-            'runners_per_heat' => 2,
-            'qualify_count' => 1,
-            'athletes_per_group' => 4,
-        ]);
-
-        $this->makeEntrants($event, 4, 'male', 'Putra');
-        $this->makeEntrants($event, 4, 'female', 'Putri');
-
-        $this->buildHeats($event);
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.format', $event))
-            ->assertOk()
-            ->assertSee('Putra 4')
-            ->assertSee('Putri 4')
-            ->assertSee('Grup 1 · Putra')
-            ->assertSee('Grup 1 · Putri');
-    }
-
     private function createEvent(User $owner, string $category, string $genderGroup): Event
     {
         $startDate = today()->addMonth();

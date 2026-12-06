@@ -69,7 +69,6 @@ class EventTierTest extends TestCase
         $this->get(route('events.registrations.index', $event))->assertForbidden();
         $this->get(route('owner.events.categories.edit', $event))->assertForbidden();
         $this->get(route('owner.events.finance.index', $event))->assertForbidden();
-        $this->get(route('owner.events.race.format', $event))->assertForbidden();
         $this->get(route('owner.events.race.day', $event))->assertForbidden();
 
         $this->actingAs($owner)

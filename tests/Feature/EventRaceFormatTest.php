@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
-use App\Models\EventCategoryRaceSetting;
 use App\Models\EventRaceEntry;
 use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
@@ -11,6 +10,7 @@ use App\Models\EventRegistration;
 use App\Models\User;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -36,272 +36,6 @@ use Tests\TestCase;
 class EventRaceFormatTest extends TestCase
 {
     use RefreshDatabase;
-
-    /* ------------------------------------------------------------------ */
-    /* Akses */
-    /* ------------------------------------------------------------------ */
-
-    public function test_owner_of_an_approved_event_can_open_the_format_page(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.format', $event))
-            ->assertOk()
-            ->assertViewIs('verified.events.race.format')
-            ->assertSee('Atur Grup/Babak')
-            ->assertDontSee('Atur perlombaan')
-            ->assertSee('Berapa orang dalam 1 babak');
-    }
-
-    public function test_admin_can_open_the_format_page_for_any_event(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($admin)
-            ->get(route('owner.events.race.format', $event))
-            ->assertOk()
-            ->assertSee('PENGELOLAAN ADMIN');
-    }
-
-    public function test_user_without_the_event_is_forbidden(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $stranger = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($stranger)
-            ->get(route('owner.events.race.format', $event))
-            ->assertForbidden();
-
-        $this->actingAs($stranger)
-            ->get(route('owner.events.race.day', $event))
-            ->assertForbidden();
-
-        $this->actingAs($stranger)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat())
-            ->assertForbidden();
-
-        $this->actingAs($stranger)
-            ->post(route('owner.events.race.heats.build', $event), ['kategori' => 'Junior'])
-            ->assertForbidden();
-    }
-
-    public function test_owner_cannot_configure_an_event_that_is_not_approved_yet(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-        $event->update(['status' => 'pending']);
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.format', $event))
-            ->assertForbidden();
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.day', $event))
-            ->assertForbidden();
-    }
-
-    public function test_guest_is_redirected_to_login(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->get(route('owner.events.race.format', $event))
-            ->assertRedirect(route('login'));
-
-        $this->get(route('owner.events.race.day', $event))
-            ->assertRedirect(route('login'));
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Bawaan dan penyimpanan pengaturan */
-    /* ------------------------------------------------------------------ */
-
-    public function test_format_page_shows_usable_defaults_before_anything_is_saved(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $setting = $event->raceSettingFor('Junior', 'Classic Slalom');
-
-        $this->assertSame(6, $setting->runners_per_heat);
-        $this->assertSame(3, $setting->qualify_count);
-        $this->assertSame('qualification', $setting->scoring_system);
-        $this->assertSame('direct_final', $setting->stages);
-        $this->assertSame(8, $setting->finalists);
-        $this->assertSame(3, $setting->champion_count);
-        $this->assertSame('mixed', $setting->opponent_scope);
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.format', $event))
-            ->assertOk()
-            ->assertSee('value="6"', false);
-    }
-
-    public function test_format_is_saved_per_category_and_race(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), [
-                'race_settings' => [
-                    [
-                        'category' => 'Junior',
-                        'race' => 'Classic Slalom',
-                        'runners_per_heat' => 8,
-                        'scoring_system' => 'points',
-                        'qualify_count' => 4,
-                        'stages' => 'semi_final',
-                        'semi_finalists' => 8,
-                        'finalists' => 8,
-                        'champion_count' => 3,
-                        'opponent_scope' => 'cross_club',
-                        'grouping_mode' => 'manual',
-                    ],
-                ],
-            ])
-            ->assertRedirect();
-
-        $setting = $event->raceSettings()->sole();
-
-        $this->assertSame('Junior', $setting->category);
-        $this->assertSame('Classic Slalom', $setting->race);
-        $this->assertSame(8, $setting->runners_per_heat);
-        $this->assertSame('points', $setting->scoring_system);
-        $this->assertSame('semi_final', $setting->stages);
-        $this->assertSame('cross_club', $setting->opponent_scope);
-        $this->assertTrue($setting->usesPoints());
-        $this->assertTrue($setting->hasSemiFinal());
-    }
-
-    public function test_saving_saves_every_category_in_one_submit(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner, categories: ['Junior', 'Senior']);
-
-        $row = fn (string $category, array $overrides = []): array => array_merge([
-            'category' => $category,
-            'race' => 'Classic Slalom',
-            'runners_per_heat' => 6,
-            'scoring_system' => 'qualification',
-            'qualify_count' => 2,
-            'stages' => 'direct_final',
-            'semi_finalists' => 0,
-            'finalists' => 6,
-            'champion_count' => 3,
-            'opponent_scope' => 'mixed',
-            'grouping_mode' => 'manual',
-        ], $overrides);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), [
-                'race_settings' => [
-                    $row('Junior', ['opponent_scope' => 'same_club']),
-                    $row('Senior'),
-                ],
-            ])
-            ->assertRedirect();
-
-        $this->assertSame(2, $event->raceSettings()->count());
-        $this->assertSame(
-            'same_club',
-            $event->raceSettings()->where('category', 'Junior')->value('opponent_scope')
-        );
-    }
-
-    public function test_saving_replaces_the_previous_settings(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $event->raceSettings()->create([
-            'category' => 'Junior',
-            'runners_per_heat' => 4,
-            'champion_count' => 1,
-        ]);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat())
-            ->assertRedirect();
-
-        $this->assertSame(1, $event->raceSettings()->count());
-        $this->assertSame(6, $event->raceSettings()->sole()->runners_per_heat);
-    }
-
-    public function test_format_rejects_unknown_category(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat([
-                'category' => 'Kategori Palsu',
-            ]))
-            ->assertSessionHasErrors('race_settings.0.category');
-
-        $this->assertSame(0, $event->raceSettings()->count());
-    }
-
-    public function test_format_rejects_more_qualifiers_than_runners_in_a_heat(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat([
-                'runners_per_heat' => 4,
-                'qualify_count' => 5,
-            ]))
-            ->assertSessionHasErrors('race_settings.0.qualify_count');
-
-        $this->assertSame(0, $event->raceSettings()->count());
-    }
-
-    public function test_format_rejects_more_champions_than_finalists(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat([
-                'finalists' => 4,
-                'champion_count' => 5,
-            ]))
-            ->assertSessionHasErrors('race_settings.0.champion_count');
-    }
-
-    public function test_format_requires_at_least_two_semi_finalists(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat([
-                'stages' => 'semi_final',
-                'semi_finalists' => 1,
-            ]))
-            ->assertSessionHasErrors('race_settings.0.semi_finalists');
-    }
-
-    public function test_semi_finalists_are_zeroed_when_there_is_no_semi_final(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat([
-                'stages' => 'direct_final',
-                'semi_finalists' => 16,
-            ]))
-            ->assertRedirect();
-
-        $this->assertSame(0, $event->raceSettings()->sole()->semi_finalists);
-    }
 
     /* ------------------------------------------------------------------ */
     /* Menyusun babak heats */
@@ -1031,21 +765,26 @@ class EventRaceFormatTest extends TestCase
     /* Navigasi */
     /* ------------------------------------------------------------------ */
 
-    public function test_dashboard_and_category_page_link_to_the_race_pages(): void
+    public function test_dashboard_and_category_page_no_longer_link_to_the_removed_format_page(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
         $event = $this->createEvent($owner);
 
+        $this->assertFalse(Route::has('owner.events.race.format'));
+        $this->assertFalse(Route::has('owner.events.race.format.update'));
+        $this->assertFalse(Route::has('owner.events.race.release'));
+        $this->assertFalse(Route::has('owner.events.race.unrelease'));
+
         $this->actingAs($owner)
             ->get(route('guest.dashboard'))
             ->assertOk()
-            ->assertSee(route('owner.events.race.format', $event), false)
+            ->assertDontSee('Atur Grup/Babak')
             ->assertSee(route('owner.events.race.day', $event), false);
 
         $this->actingAs($owner)
             ->get(route('owner.events.categories.edit', $event))
             ->assertOk()
-            ->assertSee(route('owner.events.race.format', $event), false);
+            ->assertDontSee('Atur Grup/Babak');
     }
 
     /* ------------------------------------------------------------------ */
@@ -1072,82 +811,6 @@ class EventRaceFormatTest extends TestCase
     /* ------------------------------------------------------------------ */
     /* Per mata lomba dan format tahap */
     /* ------------------------------------------------------------------ */
-
-    public function test_the_format_page_has_one_card_per_category_and_race(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->withTwoRaces($this->createEvent($owner, 'Kediri Roller Cup', ['Junior']));
-
-        $response = $this->actingAs($owner)->get(route('owner.events.race.format', $event));
-        $response->assertOk();
-
-        $cards = collect($response->viewData('cards'));
-
-        $this->assertCount(2, $cards);
-        $this->assertSame(['Junior'], $cards->pluck('category')->unique()->all());
-        $this->assertSame(['Classic Slalom', 'Speed Slalom'], $cards->pluck('race')->all());
-
-        // Tiap kartu membawa identitas kategori + mata lomba dan tombol
-        // salin-ke-mata-lomba-sama, supaya aturan satu mata lomba bisa
-        // dipakai ulang di kategori lain tanpa mengetik ulang.
-        $response->assertSee('Junior · Classic Slalom', false);
-        $response->assertSee('Junior · Speed Slalom', false);
-        $response->assertSee('data-apply-race', false);
-        $response->assertSee('name="race_settings[0][race]"', false);
-        $response->assertSee('name="race_settings[1][race]"', false);
-    }
-
-    public function test_the_format_page_shows_saved_rules_per_race(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->withTwoRaces($this->createEvent($owner, 'Kediri Roller Cup', ['Junior']));
-
-        $this->saveFormat($event, [
-            'runners_per_heat' => 4,
-            'qualify_count' => 2,
-            'stages' => 'no_final',
-            'champion_count' => 2,
-        ]);
-
-        $response = $this->actingAs($owner)->get(route('owner.events.race.format', $event));
-        $response->assertOk();
-
-        $cards = collect($response->viewData('cards'));
-        $saved = $cards->firstWhere('race', 'Classic Slalom');
-
-        $this->assertSame(4, $saved['setting']->runners_per_heat);
-        $this->assertSame('no_final', $saved['setting']->stages);
-        // Pratinjau mode otomatis memakai jumlah juara sebagai ukuran babak,
-        // supaya tiap anak di babak pasti mendapat medali.
-        $this->assertSame(2, $saved['auto']['runners_per_heat']);
-
-        // Kartu mata lomba lain tidak ikut tersentuh aturan ini.
-        $this->assertSame(6, $cards->firstWhere('race', 'Speed Slalom')['setting']->runners_per_heat);
-
-        $response->assertSee('value="4"', false);
-        $response->assertSee('no_final', false);
-    }
-
-    public function test_the_format_offers_four_stage_ladder_options(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $response = $this->actingAs($owner)->get(route('owner.events.race.format', $event));
-        $response->assertOk();
-
-        foreach (array_keys(EventCategoryRaceSetting::STAGES) as $stage) {
-            $response->assertSee('value="'.$stage.'"', false);
-        }
-
-        $this->assertSame(
-            ['heat', 'qualification', 'semi_final', 'final'],
-            EventCategoryRaceSetting::STAGE_LADDERS['qualification_round']
-        );
-        $this->assertSame(['heat', 'semi_final', 'final'], EventCategoryRaceSetting::STAGE_LADDERS['semi_final']);
-        $this->assertSame(['heat', 'final'], EventCategoryRaceSetting::STAGE_LADDERS['direct_final']);
-        $this->assertSame(['heat'], EventCategoryRaceSetting::STAGE_LADDERS['no_final']);
-    }
 
     public function test_heats_are_divided_by_race_not_only_by_category(): void
     {
@@ -1405,54 +1068,6 @@ class EventRaceFormatTest extends TestCase
         $this->assertSame(5, EventRaceHeat::where('stage', 'heat')->count());
     }
 
-    public function test_the_format_page_offers_to_arrange_then_release_the_race_order(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-        $this->saveFormat($event, ['runners_per_heat' => 3, 'athletes_per_group' => 6]);
-        $this->makeEntrants($event, 6, ['Klub Inline Demo']);
-        $this->buildHeats($event);
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.format', $event))
-            ->assertOk()
-            ->assertSee('Susunan urutan lomba')
-            ->assertSee('Rilis KU ini')
-            ->assertSee('Grup 1');
-
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.release', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-            ])
-            ->assertRedirect();
-
-        $this->assertTrue($event->raceSettings()->where('category', 'Junior')->sole()->isReleased());
-
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.format', $event))
-            ->assertOk()
-            ->assertSee('Sudah dirilis')
-            ->assertSee('Tarik rilis');
-    }
-
-    public function test_releasing_without_an_arrangement_is_refused(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-        $this->saveFormat($event);
-
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.release', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('status');
-
-        $this->assertNull($event->raceSettings()->where('category', 'Junior')->sole()->released_at);
-    }
-
     public function test_releasing_the_category_publishes_the_race_order_for_every_participant(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
@@ -1469,12 +1084,8 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('Belum ada urutan lomba yang dirilis')
             ->assertDontSee('Atlet Junior 01');
 
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.release', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-            ])
-            ->assertRedirect();
+        $setting = $event->raceSettings()->where('category', 'Junior')->sole();
+        $setting->update(['released_at' => now()]);
 
         $this->actingAs($participant)
             ->get(route('events.race.order', $event))
@@ -1483,12 +1094,7 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('Grup 1')
             ->assertSee('Atlet Junior 01');
 
-        $this->actingAs($owner)
-            ->delete(route('owner.events.race.unrelease', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-            ])
-            ->assertRedirect();
+        $setting->update(['released_at' => null]);
 
         $this->actingAs($participant)
             ->get(route('events.race.order', $event))
@@ -1538,12 +1144,7 @@ class EventRaceFormatTest extends TestCase
         $this->makeEntrants($event, 6, ['Klub Inline Demo']);
         $this->buildHeats($event);
 
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.release', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-            ])
-            ->assertRedirect();
+        $event->raceSettings()->where('category', 'Junior')->sole()->update(['released_at' => now()]);
 
         $this->actingAs($participant)
             ->get(route('events.race.order', $event))
@@ -1660,44 +1261,6 @@ class EventRaceFormatTest extends TestCase
         $this->assertSame($otherBefore->all(), $otherAfter->all());
     }
 
-    public function test_a_group_smaller_than_one_heat_is_rejected(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->actingAs($owner)
-            ->from(route('owner.events.race.format', $event))
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat(['athletes_per_group' => 4]))
-            ->assertSessionHasErrors('race_settings.0.athletes_per_group');
-    }
-
-    public function test_saving_the_settings_pulls_the_release_back(): void
-    {
-        $owner = User::factory()->create(['role' => 'organizer']);
-        $event = $this->createEvent($owner);
-
-        $this->saveFormat($event, ['runners_per_heat' => 3, 'athletes_per_group' => 6]);
-        $this->makeEntrants($event, 6, ['Klub Inline Demo']);
-        $this->buildHeats($event);
-
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.release', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-            ])
-            ->assertRedirect();
-
-        $this->assertNotNull($event->raceSettings()->where('category', 'Junior')->sole()->released_at);
-
-        $this->actingAs($owner)
-            ->put(route('owner.events.race.format.update', $event), $this->validFormat())
-            ->assertRedirect();
-
-        // Aturan baru belum tentu cocok dengan susunan lama, jadi rilisnya
-        // ditarik sampai panitia menyusun ulang.
-        $this->assertNull($event->raceSettings()->where('category', 'Junior')->sole()->released_at);
-    }
-
     /* ------------------------------------------------------------------ */
     /* Helper */
     /* ------------------------------------------------------------------ */
@@ -1739,31 +1302,6 @@ class EventRaceFormatTest extends TestCase
         ]);
 
         return $event;
-    }
-
-    /**
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
-     */
-    private function validFormat(array $overrides = []): array
-    {
-        return [
-            'race_settings' => [
-                array_merge([
-                    'category' => 'Junior',
-                    'race' => 'Classic Slalom',
-                    'runners_per_heat' => 6,
-                    'scoring_system' => 'qualification',
-                    'qualify_count' => 3,
-                    'stages' => 'direct_final',
-                    'semi_finalists' => 0,
-                    'finalists' => 8,
-                    'champion_count' => 3,
-                    'opponent_scope' => 'mixed',
-                    'grouping_mode' => 'manual',
-                ], $overrides),
-            ],
-        ];
     }
 
     /**

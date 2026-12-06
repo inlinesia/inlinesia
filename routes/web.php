@@ -18,7 +18,6 @@ use App\Http\Controllers\EventCategoryController;
 use App\Http\Controllers\EventFinanceController;
 use App\Http\Controllers\EventListingController;
 use App\Http\Controllers\EventRaceDayController;
-use App\Http\Controllers\EventRaceFormatController;
 use App\Http\Controllers\EventRaceOrderController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\EventRegistrationManagementController;
@@ -120,16 +119,6 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('owner.events.finance.destroy');
     // Kategori dikirim lewat query string (?kategori=) karena nama kategori
     // bebas berisi spasi dan simbol sehingga tidak aman dipakai sebagai segmen URL.
-    Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan', [EventRaceFormatController::class, 'index'])
-        ->name('owner.events.race.format');
-    Route::put('/dasbor-peserta/kejuaraan/{event}/perlombaan', [EventRaceFormatController::class, 'update'])
-        ->name('owner.events.race.format.update');
-    // Rilis membuat susunan terlihat di halaman urutan lomba untuk semua
-    // peserta dan klub yang masuk ke akunnya.
-    Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/rilis', [EventRaceFormatController::class, 'release'])
-        ->name('owner.events.race.release');
-    Route::delete('/dasbor-peserta/kejuaraan/{event}/perlombaan/rilis', [EventRaceFormatController::class, 'unrelease'])
-        ->name('owner.events.race.unrelease');
     Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/hari', [EventRaceDayController::class, 'show'])
         ->name('owner.events.race.day');
     Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/babak', [EventRaceDayController::class, 'buildHeats'])

@@ -33,10 +33,10 @@ dan `auth` + `role:admin` dengan prefix `admin`.
 | Keluar | `POST /keluar` (`logout`) | `AuthenticatedSessionController@destroy` | `auth` |
 | NIK, verifikasi email, profil | `/nik/baca`, `/email/verify/...`, `/profil` | `NikLookupController`, `EmailVerificationController`, `ProfileController` | `auth`, throttle |
 | Dasbor peserta | `GET /dasbor-peserta` | `GuestDashboardController` | `auth` + `event-access` |
-| Manajemen atlet kejuaraan | `/kejuaraan/{event}/atlet/...` (index, export, publish, assignCategories, reviewParticipantChange, reviewCancellation, update, confirmPayment, proof) | `EventRegistrationManagementController` | `auth` + `event-access`, `scopeBindings` |
+| Manajemen atlet kejuaraan | `/kejuaraan/{event}/atlet/...` (index, export, publish, race-order.update, reviewParticipantChange, reviewCancellation, update, confirmPayment, proof) | `EventRegistrationManagementController` | `auth` + `event-access`, `scopeBindings` |
 | Kategori event | `/dasbor-peserta/kejuaraan/{event}/kategori` | `EventCategoryController` | `auth` + `event-access` |
 | Keuangan event | `/dasbor-peserta/kejuaraan/{event}/keuangan/...` | `EventFinanceController` | `auth` + `event-access` (tanpa `scopeBindings` — sengaja, lihat komentar di `web.php`) |
-| Format & jadwal lomba | `/dasbor-peserta/kejuaraan/{event}/perlombaan/...` (format, release, hari/babak, grup, tunda, hasil, tahap) | `EventRaceFormatController`, `EventRaceDayController` | `auth` + `event-access` |
+| Jadwal & hari lomba | `/dasbor-peserta/kejuaraan/{event}/perlombaan/...` (hari/babak, grup, tunda, hasil, tahap) | `EventRaceDayController` | `auth` + `event-access` |
 | Urutan lomba | `GET /kejuaraan/{event}/urutan-lomba` | `EventRaceOrderController@show` | `auth` + `event-access` |
 | Direktori (login) | `/direktori/daftar-atlet`, `/direktori/klub/{club}/ubah` | `DirectoryController` | `auth` + `event-access` |
 | Pengajuan event publik | `/ajukan-event...` | `PublicEventApplicationController` | `auth` + `event-access`, throttle |
