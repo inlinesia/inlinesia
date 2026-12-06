@@ -564,43 +564,6 @@ class EventRegistrationManagementController extends Controller
             );
     }
 
-    public function updateBib(
-        Request $request,
-        Event $event,
-        EventRegistration $registration,
-        AssignBibNumber $bibAssigner,
-    ): RedirectResponse {
-        abort_unless($this->canManage($request, $event), 403);
-        abort_unless($registration->event_id === $event->id, 404);
-
-        $validated = $request->validate([
-            'bib_number' => ['required', 'string', 'size:4', 'regex:/^\d{4}$/'],
-        ]);
-
-        $bibAssigner->updateManual($registration, $validated['bib_number']);
-
-        return redirect()->route('events.registrations.index', $event)
-            ->with('status', "BIB {$registration->fresh()->bib_number} disimpan untuk {$registration->participant_name}.");
-    }
-
-    public function generateBibs(
-        Request $request,
-        Event $event,
-        AssignBibNumber $bibAssigner,
-    ): RedirectResponse {
-        abort_unless($this->canManage($request, $event), 403);
-
-        try {
-            $count = $bibAssigner->regenerate($event);
-        } catch (ValidationException $exception) {
-            return redirect()->route('events.registrations.index', $event)
-                ->withErrors($exception->errors());
-        }
-
-        return redirect()->route('events.registrations.index', $event)
-            ->with('status', "BIB berhasil disusun ulang untuk {$count} atlet.");
-    }
-
     public function reviewParticipantChange(
         Request $request,
         Event $event,

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
 use App\Notifications\CancellationRequestedNotification;
+use App\Services\AssignBibNumber;
 use App\Services\AssignRegistrationCategories;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -1648,52 +1650,85 @@ class EventRegistrationManagementTest extends TestCase
         ]);
     }
 
-    public function test_bib_empat_digit_diberikan_otomatis_saat_pendaftaran_disetujui(): void
+    public function test_bib_diberikan_saat_lunas_dan_mengikuti_urutan_pelunasan(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner);
+        $event->update([
+            'category_rules' => collect($event->category_rules)
+                ->map(fn (array $rule): array => [...$rule, 'package_fee' => 100000])
+                ->all(),
+        ]);
+
         $first = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Satu', $this->nikFor('male', '2014-01-01', 1));
         $second = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Dua', $this->nikFor('male', '2014-01-01', 2));
 
         foreach ([$first, $second] as $registration) {
-            $registration->update(['payment_status' => 'pending', 'payment_channel' => 'whatsapp']);
+            $registration->update([
+                'payment_status' => 'pending',
+                'payment_channel' => 'whatsapp',
+                'fee_total' => 100000,
+                'confirmed_paid_at' => null,
+            ]);
         }
 
         $this->actingAs($owner);
-        $this->post(route('events.registrations.payment.confirm', [$event, $first]))->assertRedirect(route('events.registrations.index', $event));
-        $this->post(route('events.registrations.payment.confirm', [$event, $second]))->assertRedirect(route('events.registrations.index', $event));
 
-        $this->assertSame('0001', $first->fresh()->bib_number);
-        $this->assertSame('0002', $second->fresh()->bib_number);
+        // Pembayaran sebagian belum menghasilkan BIB.
+        $this->post(route('events.registrations.payment.confirm', [$event, $first]), ['paid_amount' => 25000])
+            ->assertRedirect(route('events.registrations.index', $event));
+        $this->assertNull($first->fresh()->bib_number);
+        $this->assertSame('pending', $first->fresh()->payment_status);
+
+        // Atlet kedua lunas lebih dulu, jadi mendapat nomor paling rendah.
+        $this->post(route('events.registrations.payment.confirm', [$event, $second]))
+            ->assertRedirect(route('events.registrations.index', $event));
+        $this->assertSame('0001', $second->fresh()->bib_number);
+
+        // Atlet pertama baru lunas setelahnya, jadi mendapat nomor berikutnya.
+        $this->post(route('events.registrations.payment.confirm', [$event, $first]))
+            ->assertRedirect(route('events.registrations.index', $event));
+        $this->assertSame('0002', $first->fresh()->bib_number);
         $this->assertNotNull($first->fresh()->bib_assigned_at);
+        $this->assertNotNull($second->fresh()->bib_assigned_at);
 
         $this->get(route('events.registrations.index', $event))
             ->assertOk()
             ->assertSee('0001')
             ->assertSee('0002')
-            ->assertSee('Generate ulang BIB');
+            ->assertDontSee('Generate ulang BIB')
+            ->assertDontSee('Simpan BIB');
     }
 
-    public function test_bib_dapat_diubah_manual_dan_harus_unik_per_event(): void
+    public function test_bib_yang_sudah_diberikan_tidak_dapat_diubah_lagi(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner);
-        $first = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Satu', $this->nikFor('male', '2014-01-01', 1));
-        $second = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Dua', $this->nikFor('male', '2014-01-01', 2));
-
-        foreach ([$first, $second] as $registration) {
-            $registration->update(['payment_status' => 'paid', 'bib_number' => null]);
-        }
+        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']));
+        $registration->update([
+            'payment_status' => 'paid',
+            'bib_number' => '0001',
+            'bib_assigned_at' => now(),
+        ]);
 
         $this->actingAs($owner);
-        $this->patch(route('events.registrations.bib.update', [$event, $first]), ['bib_number' => '0009'])
-            ->assertRedirect(route('events.registrations.index', $event));
-        $this->assertSame('0009', $first->fresh()->bib_number);
 
-        $this->patch(route('events.registrations.bib.update', [$event, $second]), ['bib_number' => '0009'])
-            ->assertSessionHasErrors('bib_number');
-        $this->patch(route('events.registrations.bib.update', [$event, $second]), ['bib_number' => '12'])
-            ->assertSessionHasErrors('bib_number');
+        $this->assertFalse(Route::has('events.registrations.bib.update'));
+        $this->assertFalse(Route::has('events.registrations.bib.generate'));
+
+        $this->patch('/kejuaraan/'.$event->id.'/atlet/'.$registration->id.'/bib', ['bib_number' => '0009'])
+            ->assertNotFound();
+        $this->post('/kejuaraan/'.$event->id.'/atlet/bib/generate')
+            ->assertNotFound();
+
+        $this->assertSame('0001', app(AssignBibNumber::class)->assign($registration));
+        $this->assertSame('0001', $registration->fresh()->bib_number);
+
+        $this->get(route('events.registrations.index', $event))
+            ->assertOk()
+            ->assertSee('0001')
+            ->assertDontSee('Generate ulang BIB')
+            ->assertDontSee('Simpan BIB');
     }
 
     private function createRegistration(

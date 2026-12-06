@@ -174,10 +174,6 @@
                 <a class="account-edit-link event-roster-group-toggle" href="{{ route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['group' => $groupByCategory ? '0' : '1'])) }}">
                     {{ $groupByCategory ? 'Tampilkan sebagai satu tabel' : 'Kelompokkan per KU' }}
                 </a>
-                <form class="event-bib-generate-form" method="POST" action="{{ route('events.registrations.bib.generate', $event) }}" data-confirm="Susun ulang BIB semua atlet yang sudah disetujui? Nomor lama akan diganti.">
-                    @csrf
-                    <button class="account-edit-link" type="submit">Generate ulang BIB <span aria-hidden="true">↻</span></button>
-                </form>
             @endif
 
             <form method="GET" action="{{ route('events.registrations.index', $event) }}" class="event-roster-filters">
@@ -324,18 +320,7 @@
                                     || $registration->cancellation_status === 'pending',
                             ])>
                                 <td data-label="No." class="event-roster-number">{{ $registrations->firstItem() + $loop->index }}</td>
-                                <td data-label="BIB" class="event-roster-bib-cell">
-                                    @if ($canManage)
-                                        <form class="event-bib-form" method="POST" action="{{ route('events.registrations.bib.update', [$event, $registration]) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input name="bib_number" value="{{ $registration->bib_number }}" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="0000" aria-label="Nomor BIB {{ $registration->participant_name }}" required>
-                                            <button type="submit" title="Simpan BIB">Simpan</button>
-                                        </form>
-                                    @else
-                                        {{ $registration->bib_number ?: '—' }}
-                                    @endif
-                                </td>
+                                <td data-label="BIB" class="event-roster-bib-cell">{{ $registration->bib_number ?: '—' }}</td>
                                 {{-- Baris nama hanya memuat nama lengkap. Nama
                                      panggilan dan email punya kolomnya sendiri;
                                      nama klub sudah diwakili kolom Klub. --}}
