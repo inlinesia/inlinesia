@@ -5,6 +5,10 @@
 @section('body-class', 'auth-page public-roster-page')
 
 @section('content')
+@php
+    $hasRaceMatrix = $raceColumns !== [];
+    $publicRosterColumnSpan = 5 + max(1, count($raceColumns));
+@endphp
 <main class="profile-page event-registration-management">
     <header class="event-registration-heading">
         <div>
@@ -134,26 +138,26 @@
             // Saat dicetak ke A4 daftar dirapatkan ke kolom inti, karena
             // keenam belas kolom sekaligus tidak akan muat di satu lembar.
             $rosterColumns = [
-                ['key' => 'nomor', 'label' => 'No.', 'sortable' => false, 'printable' => true],
+                ['key' => 'nomor', 'label' => 'No.', 'sortable' => true, 'printable' => true],
                 ['key' => 'bib', 'label' => 'BIB', 'sortable' => true, 'printable' => true],
-                ['key' => 'nama', 'label' => 'Nama', 'sortable' => true, 'printable' => true],
-                ['key' => 'panggilan', 'label' => 'Nama panggilan', 'sortable' => false, 'printable' => true],
-                ['key' => 'email', 'label' => 'Email', 'sortable' => false, 'printable' => false],
-                ['key' => 'identitas', 'label' => 'NIK / paspor', 'sortable' => false, 'printable' => false],
+                ['key' => 'nama', 'label' => 'Nama lengkap', 'sortable' => true, 'printable' => true],
+                ['key' => 'panggilan', 'label' => 'Nama panggilan', 'sortable' => true, 'printable' => true],
+                ['key' => 'email', 'label' => 'Email', 'sortable' => true, 'printable' => false],
+                ['key' => 'identitas', 'label' => 'NIK / paspor', 'sortable' => true, 'printable' => false],
                 ['key' => 'lahir', 'label' => 'Tanggal lahir', 'sortable' => true, 'printable' => false],
                 ['key' => 'gender', 'label' => 'Gender', 'sortable' => true, 'printable' => false],
-                ['key' => 'domisili', 'label' => 'Asal daerah', 'sortable' => false, 'printable' => false],
+                ['key' => 'domisili', 'label' => 'Asal daerah', 'sortable' => true, 'printable' => false],
                 ['key' => 'kontak', 'label' => 'Kontak', 'sortable' => true, 'printable' => false],
-                ['key' => 'wali', 'label' => 'Wali', 'sortable' => false, 'printable' => false],
+                ['key' => 'wali', 'label' => 'Wali', 'sortable' => true, 'printable' => false],
                 ['key' => 'klub', 'label' => 'Klub', 'sortable' => true, 'printable' => true],
                 ['key' => 'kategori', 'label' => 'KU (Kelompok Usia)', 'sortable' => true, 'printable' => true],
-                ['key' => 'mata-lomba', 'label' => 'Mata lomba', 'sortable' => false, 'printable' => true],
+                ['key' => 'mata-lomba', 'label' => 'Mata lomba', 'sortable' => true, 'printable' => true],
                 ['key' => 'tahun', 'label' => 'Tahun lahir', 'sortable' => true, 'printable' => false],
                 ['key' => 'pembayaran', 'label' => 'Pembayaran', 'sortable' => true, 'printable' => false],
                 ['key' => 'status', 'label' => 'Status', 'sortable' => true, 'printable' => true],
-                ['key' => 'biaya', 'label' => 'Biaya', 'sortable' => false, 'printable' => true],
+                ['key' => 'biaya', 'label' => 'Biaya', 'sortable' => true, 'printable' => true],
             ];
-            $rosterQuery = collect(request()->query())->except(['page', 'event'])->all();
+            $rosterColumnSpan = count($rosterColumns) + max(1, count($raceColumns));
             $hasRosterFilter = collect($filters)->contains(fn ($value) => $value !== '');
             // Kategori yang benar-benar muncul di halaman ini, supaya tombol
             // aktif/nonaktif hanya mencantumkan kategori yang bisa dikendalikan.
@@ -288,26 +292,59 @@
                                     $sortTitle = 'Urutkan '.$column['label'].' '.($nextDirection === 'asc' ? 'naik' : 'turun');
                                     $sortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $column['key'], 'direction' => $nextDirection]));
                                 @endphp
-                                <th scope="col" @class(['event-print-optional' => ! $column['printable']]) @if ($column['sortable']) aria-sort="{{ $ariaSort }}" @endif>
-                                    @if ($column['sortable'])
+                                @if ($column['key'] === 'mata-lomba' && $hasRaceMatrix)
+                                    <th scope="colgroup" colspan="{{ count($raceColumns) }}" class="event-roster-race-group-header" aria-sort="{{ $ariaSort }}">
                                         <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
                                             <span>{{ $column['label'] }}</span>
+                                            <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
                                         </a>
-                                    @else
-                                        <span class="event-roster-column-label">{{ $column['label'] }}</span>
-                                    @endif
-                                </th>
+                                    </th>
+                                @else
+                                    <th scope="col" rowspan="{{ $hasRaceMatrix ? 2 : 1 }}" @class(['event-print-optional' => ! $column['printable']]) @if ($column['sortable']) aria-sort="{{ $ariaSort }}" @endif>
+                                        @if ($column['sortable'])
+                                            <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
+                                                <span>{{ $column['label'] }}</span>
+                                                <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                                            </a>
+                                        @else
+                                            <span class="event-roster-column-label">{{ $column['label'] }}</span>
+                                        @endif
+                                    </th>
+                                @endif
                             @endforeach
-                            <th scope="col" class="event-roster-actions-column">Aksi</th>
+                            <th scope="col" rowspan="{{ $hasRaceMatrix ? 2 : 1 }}" class="event-roster-actions-column">Aksi</th>
                         </tr>
+                        @if ($hasRaceMatrix)
+                            <tr class="event-roster-race-subheader">
+                                @foreach ($raceColumns as $race)
+                                    @php
+                                        $raceSortKey = 'race:'.$race;
+                                        $isActiveRaceSort = $sort['key'] === $raceSortKey;
+                                        $nextRaceDirection = $isActiveRaceSort && $sort['direction'] === 'asc' ? 'desc' : 'asc';
+                                        $raceSortTitle = 'Urutkan mata lomba '.$race.' '.($nextRaceDirection === 'asc' ? 'naik' : 'turun');
+                                        $raceSortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $raceSortKey, 'direction' => $nextRaceDirection]));
+                                    @endphp
+                                    <th scope="col" class="event-roster-race-column" aria-sort="{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                        <a class="event-roster-sort event-roster-race-sort {{ $isActiveRaceSort ? 'is-active' : '' }}" href="{{ $raceSortUrl }}" title="{{ $raceSortTitle }}" aria-label="{{ $raceSortTitle }}">
+                                            <span class="event-roster-race-label">{{ $race }}</span>
+                                            <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                                        </a>
+                                    </th>
+                                @endforeach
+                            </tr>
+                        @endif
                     </thead>
                     <tbody>
-                        @php($previousCategory = null)
+                        @php
+                            $previousCategory = null;
+                        @endphp
                         @forelse ($registrations as $registration)
                             @if ($groupByCategory && $registration->category !== $previousCategory)
-                                @php($previousCategory = $registration->category)
+                                @php
+                                    $previousCategory = $registration->category;
+                                @endphp
                                 <tr class="event-roster-group-row" data-category="{{ $registration->category }}">
-                                    <th scope="colgroup" colspan="{{ count($rosterColumns) + 1 }}">
+                                    <th scope="colgroup" colspan="{{ $rosterColumnSpan }}">
                                         {{ $registration->category ?: 'Belum memiliki KU' }}
                                         <span class="event-roster-group-meta">
                                             {{ $registrations->getCollection()->where('category', $registration->category)->count() }} peserta di halaman ini
@@ -324,7 +361,7 @@
                                 {{-- Baris nama hanya memuat nama lengkap. Nama
                                      panggilan dan email punya kolomnya sendiri;
                                      nama klub sudah diwakili kolom Klub. --}}
-                                <th scope="row" data-label="Nama">
+                                <th scope="row" data-label="Nama lengkap">
                                     <span class="event-roster-name">
                                         <strong>{{ $registration->participant_name }}</strong>
                                     </span>
@@ -357,7 +394,30 @@
                                 <td data-label="Wali" class="event-print-optional">{{ $registration->guardian_name ?: '—' }}</td>
                                 <td data-label="Klub">{{ $registration->club_name ?: 'Mandiri' }}</td>
                                 <td data-label="KU (Kelompok Usia)">{{ $registration->category ?: '—' }}</td>
-                                <td data-label="Mata lomba">{{ implode(', ', $registration->races) }}</td>
+                                @if ($raceColumns !== [])
+                                    @foreach ($raceColumns as $race)
+                                        @php
+                                            $followsRace = in_array($race, $registration->races ?? [], true);
+                                        @endphp
+                                        <td
+                                            data-label="Mata lomba: {{ $race }}"
+                                            data-race="{{ $race }}"
+                                            data-checked="{{ $followsRace ? 'true' : 'false' }}"
+                                            class="event-roster-race-cell"
+                                        >
+                                            <input
+                                                class="event-roster-race-check"
+                                                type="checkbox"
+                                                disabled
+                                                @checked($followsRace)
+                                                aria-label="{{ $registration->participant_name }} {{ $followsRace ? 'mengikuti' : 'tidak mengikuti' }} {{ $race }}"
+                                                title="{{ $race }}: {{ $followsRace ? 'diikuti' : 'tidak diikuti' }}"
+                                            >
+                                        </td>
+                                    @endforeach
+                                @else
+                                    <td data-label="Mata lomba">—</td>
+                                @endif
                                 <td data-label="Tahun lahir" class="event-print-optional">{{ $registration->birth_year }}</td>
                                 <td data-label="Pembayaran" class="event-roster-payment-cell event-print-optional">
                                     <span class="event-payment-status payment-{{ $registration->payment_status }}">
@@ -445,7 +505,9 @@
                                             <form method="POST" action="{{ route('events.registrations.payment.confirm', [$event, $registration]) }}">
                                                 @csrf
                                                 @if (($registration->fee_total ?? 0) > 0)
-                                                    @php($choice = $pricingChoices[$registration->id] ?? null)
+                                                    @php
+                                                        $choice = $pricingChoices[$registration->id] ?? null;
+                                                    @endphp
                                                     @if ($choice && $choice['locked'] !== null && $choice['current'] !== null)
                                                         <label class="event-payment-amount-field">
                                                             <span>Harga yang dipakai</span>
@@ -505,7 +567,7 @@
                             </tr>
                         @empty
                             <tr class="event-roster-empty-row">
-                                <td colspan="{{ count($rosterColumns) + 1 }}">
+                                <td colspan="{{ $rosterColumnSpan }}">
                                     <div class="guest-dashboard-empty event-registration-empty">
                                         <strong>Belum ada atlet yang terdaftar.</strong>
                                         <p>Pendaftaran atlet akan muncul di sini setelah peserta mengirimkan formulir.</p>
@@ -539,6 +601,11 @@
                  gender. Kolom pembayaran tidak ikut disaring karena tidak
                  ditampilkan kepada mereka. --}}
             <form method="GET" action="{{ route('events.registrations.index', $event) }}" class="event-roster-filters no-print">
+                @if ($sort['key'] !== 'nama' || $sort['direction'] !== 'asc')
+                    <input type="hidden" name="sort" value="{{ $sort['key'] }}">
+                    <input type="hidden" name="direction" value="{{ $sort['direction'] }}">
+                @endif
+
                 <label class="event-roster-filter event-roster-filter-search">
                     <span>Cari peserta</span>
                     <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Nama atlet atau klub" autocomplete="off">
@@ -582,25 +649,76 @@
                     @endif
                 </div>
             </form>
+            @php
+                $publicRosterColumns = [
+                    ['key' => 'bib', 'label' => 'BIB'],
+                    ['key' => 'nama', 'label' => 'Nama lengkap'],
+                    ['key' => 'gender', 'label' => 'Gender'],
+                    ['key' => 'kategori', 'label' => 'KU (Kelompok Usia)'],
+                    ['key' => 'mata-lomba', 'label' => 'Mata lomba'],
+                    ['key' => 'klub', 'label' => 'Klub'],
+                ];
+            @endphp
             <div class="event-roster-table-wrap">
                 <table class="event-roster-table event-roster-table-readonly">
                     <thead>
                         <tr>
-                            <th scope="col">BIB</th>
-                            <th scope="col">Nama</th>
-                            <th scope="col">Gender</th>
-                            <th scope="col">KU (Kelompok Usia)</th>
-                            <th scope="col">Mata lomba</th>
-                            <th scope="col">Klub</th>
+                            @foreach ($publicRosterColumns as $column)
+                                @php
+                                    $isActiveSort = $sort['key'] === $column['key'];
+                                    $ariaSort = $isActiveSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none';
+                                    $nextDirection = $isActiveSort && $sort['direction'] === 'asc' ? 'desc' : 'asc';
+                                    $sortTitle = 'Urutkan '.$column['label'].' '.($nextDirection === 'asc' ? 'naik' : 'turun');
+                                    $sortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $column['key'], 'direction' => $nextDirection]));
+                                @endphp
+                                @if ($column['key'] === 'mata-lomba' && $hasRaceMatrix)
+                                    <th scope="colgroup" colspan="{{ count($raceColumns) }}" class="event-roster-race-group-header" aria-sort="{{ $ariaSort }}">
+                                        <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
+                                            <span>{{ $column['label'] }}</span>
+                                            <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                                        </a>
+                                    </th>
+                                @else
+                                    <th scope="col" rowspan="{{ $hasRaceMatrix ? 2 : 1 }}" aria-sort="{{ $ariaSort }}">
+                                        <a class="event-roster-sort {{ $isActiveSort ? 'is-active' : '' }}" href="{{ $sortUrl }}" title="{{ $sortTitle }}" aria-label="{{ $sortTitle }}">
+                                            <span>{{ $column['label'] }}</span>
+                                            <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                                        </a>
+                                    </th>
+                                @endif
+                            @endforeach
                         </tr>
+                        @if ($hasRaceMatrix)
+                            <tr class="event-roster-race-subheader">
+                                @foreach ($raceColumns as $race)
+                                    @php
+                                        $raceSortKey = 'race:'.$race;
+                                        $isActiveRaceSort = $sort['key'] === $raceSortKey;
+                                        $nextRaceDirection = $isActiveRaceSort && $sort['direction'] === 'asc' ? 'desc' : 'asc';
+                                        $raceSortTitle = 'Urutkan mata lomba '.$race.' '.($nextRaceDirection === 'asc' ? 'naik' : 'turun');
+                                        $raceSortUrl = route('events.registrations.index', array_merge(['event' => $event], $rosterQuery, ['sort' => $raceSortKey, 'direction' => $nextRaceDirection]));
+                                    @endphp
+                                    <th scope="col" class="event-roster-race-column" aria-sort="{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                        <a class="event-roster-sort event-roster-race-sort {{ $isActiveRaceSort ? 'is-active' : '' }}" href="{{ $raceSortUrl }}" title="{{ $raceSortTitle }}" aria-label="{{ $raceSortTitle }}">
+                                            <span class="event-roster-race-label">{{ $race }}</span>
+                                            <span class="event-roster-sort-mark" aria-hidden="true">{{ $isActiveRaceSort ? ($sort['direction'] === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                                        </a>
+                                    </th>
+                                @endforeach
+                            </tr>
+                        @endif
                     </thead>
                     <tbody>
-                        @php($previousCategory = null)
+                        @php
+                            $previousCategory = null;
+                        @endphp
                         @foreach ($registrations as $registration)
                             @if ($groupByCategory && $registration->category !== $previousCategory)
-                                @php($previousCategory = $registration->category)
+                                @php
+                                    $previousCategory = $registration->category;
+                                @endphp
                                 <tr class="event-roster-group-row">
-                                    <th scope="colgroup" colspan="6">
+                                    <th scope="colgroup" colspan="{{ $publicRosterColumnSpan }}">
                                         {{ $registration->category ?: 'Belum memiliki KU' }}
                                         <span class="event-roster-group-meta">
                                             {{ $registrations->getCollection()->where('category', $registration->category)->count() }} peserta di halaman ini
@@ -610,10 +728,33 @@
                             @endif
                             <tr>
                                 <td data-label="BIB">{{ $registration->bib_number ?: '—' }}</td>
-                                <th scope="row" data-label="Nama">{{ $registration->participant_name }}</th>
+                                <th scope="row" data-label="Nama lengkap">{{ $registration->participant_name }}</th>
                                 <td data-label="Gender">{{ $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—') }}</td>
                                 <td data-label="KU (Kelompok Usia)">{{ $registration->category }}</td>
-                                <td data-label="Mata lomba">{{ implode(', ', $registration->races) }}</td>
+                                @if ($raceColumns !== [])
+                                    @foreach ($raceColumns as $race)
+                                        @php
+                                            $followsRace = in_array($race, $registration->races ?? [], true);
+                                        @endphp
+                                        <td
+                                            data-label="Mata lomba: {{ $race }}"
+                                            data-race="{{ $race }}"
+                                            data-checked="{{ $followsRace ? 'true' : 'false' }}"
+                                            class="event-roster-race-cell"
+                                        >
+                                            <input
+                                                class="event-roster-race-check"
+                                                type="checkbox"
+                                                disabled
+                                                @checked($followsRace)
+                                                aria-label="{{ $registration->participant_name }} {{ $followsRace ? 'mengikuti' : 'tidak mengikuti' }} {{ $race }}"
+                                                title="{{ $race }}: {{ $followsRace ? 'diikuti' : 'tidak diikuti' }}"
+                                            >
+                                        </td>
+                                    @endforeach
+                                @else
+                                    <td data-label="Mata lomba">—</td>
+                                @endif
                                 <td data-label="Klub">{{ $registration->club_name ?: 'Mandiri' }}</td>
                             </tr>
                         @endforeach

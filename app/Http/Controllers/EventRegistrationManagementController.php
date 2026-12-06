@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateEventRegistrationRequest;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\EventRegistrationFinancialEntry;
+use App\Models\User;
 use App\Notifications\CancellationRequestedNotification;
 use App\Services\AssignBibNumber;
 use App\Services\AssignRegistrationCategories;
@@ -14,6 +15,8 @@ use App\Services\ReconcileRegistrationFee;
 use App\Services\RegistrationIdentity;
 use App\Services\ResolveEventRegistrationCategory;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,16 +35,38 @@ class EventRegistrationManagementController extends Controller
      * langsung ke orderBy().
      */
     private const ROSTER_SORTABLE_COLUMNS = [
+        'nomor' => 'id',
         'bib' => 'bib_number',
         'nama' => 'participant_name',
-        'kategori' => 'category',
-        'tahun' => 'birth_year',
+        'panggilan' => 'nickname',
+        'email' => 'email',
+        'identitas' => 'nik',
         'lahir' => 'date_of_birth',
         'gender' => 'gender',
+        'domisili' => 'address',
         'kontak' => 'whatsapp',
+        'wali' => 'guardian_name',
         'klub' => 'club_name',
+        'kategori' => 'category',
+        'mata-lomba' => 'races',
+        'tahun' => 'birth_year',
         'pembayaran' => 'payment_status',
         'status' => 'status',
+        'biaya' => 'fee_total',
+    ];
+
+    /**
+     * Kolom yang boleh diurutkan peserta pada roster publik. Kolom pribadi
+     * seperti email, NIK, alamat, dan wali tidak boleh dipakai untuk menebak
+     * urutan data yang tidak ditampilkan.
+     */
+    private const PUBLIC_ROSTER_SORTABLE_COLUMNS = [
+        'bib',
+        'nama',
+        'gender',
+        'kategori',
+        'mata-lomba',
+        'klub',
     ];
 
     /**
@@ -60,13 +85,15 @@ class EventRegistrationManagementController extends Controller
         $categoryBreakdown = [];
         $paidWithoutCategory = 0;
         $filterOptions = [];
+        $raceColumns = $this->rosterRaceColumns($event);
+        $rosterQuery = collect($request->query())->except(['page', 'event'])->all();
 
         if ($canManage) {
             $filters = $this->rosterFilters($request);
-            $sort = $this->rosterSort($request);
+            $sort = $this->rosterSort($request, array_keys(self::ROSTER_SORTABLE_COLUMNS), $raceColumns);
             $groupByCategory = $request->boolean('group', '1');
 
-            $registrations = $event->registrations()
+            $registrationsQuery = $event->registrations()
                 ->with(['user:id,name,email', 'financialEntries'])
                 ->when($filters['q'] !== '', function ($query) use ($filters): void {
                     $term = '%'.$filters['q'].'%';
@@ -88,14 +115,20 @@ class EventRegistrationManagementController extends Controller
                 ->when($filters['birth_year'] !== '', fn ($query) => $query->where('birth_year', (int) $filters['birth_year']))
                 ->when($filters['gender'] !== '', fn ($query) => $query->where('gender', $filters['gender']))
                 ->when($filters['payment'] !== '', fn ($query) => $query->where('payment_status', $filters['payment']))
-                ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
-                // Pengelompokan menuntut urutan kategori, jadi urut kategori
-                // ditulis lebih dulu dan pilihan sort hanya berlaku di dalam
-                // masing-masing kategori.
-                ->when($groupByCategory, fn ($query) => $query
+                ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']));
+
+            // Pengelompokan menuntut urutan kategori, jadi urut kategori
+            // ditulis lebih dulu dan pilihan sort hanya berlaku di dalam
+            // masing-masing kategori.
+            if ($groupByCategory) {
+                $registrationsQuery
                     ->orderByRaw('category IS NULL')
-                    ->orderBy('category'))
-                ->orderBy($sort['column'], $sort['direction'])
+                    ->orderBy('category');
+            }
+
+            $this->applyRosterSort($registrationsQuery, $sort);
+
+            $registrations = $registrationsQuery
                 ->orderBy('id')
                 ->paginate(self::ROSTER_PER_PAGE)
                 ->withQueryString();
@@ -146,12 +179,12 @@ class EventRegistrationManagementController extends Controller
                 'payment' => '',
                 'status' => '',
             ];
-            $sort = ['key' => 'nama', 'column' => 'participant_name', 'direction' => 'asc'];
+            $sort = $this->rosterSort($request, self::PUBLIC_ROSTER_SORTABLE_COLUMNS, $raceColumns);
             $groupByCategory = true;
 
             // Pencarian dibatasi pada nama dan klub supaya data pribadi
             // tidak bisa ditebak lewat kotak cari.
-            $registrations = $event->registrations()
+            $registrationsQuery = $event->registrations()
                 ->where('payment_status', 'paid')
                 ->where(function ($query): void {
                     $query->whereNull('cancellation_status')
@@ -172,8 +205,12 @@ class EventRegistrationManagementController extends Controller
                 // fee_total tidak ikut dipilih: biaya bukan konsumsi peserta.
                 ->select(['id', 'event_id', 'participant_name', 'club_name', 'category', 'races', 'gender', 'bib_number'])
                 ->orderByRaw('category IS NULL')
-                ->orderBy('category')
-                ->orderBy('participant_name')
+                ->orderBy('category');
+
+            $this->applyRosterSort($registrationsQuery, $sort);
+
+            $registrations = $registrationsQuery
+                ->orderBy('id')
                 ->paginate(self::ROSTER_PER_PAGE)
                 ->withQueryString();
 
@@ -199,6 +236,8 @@ class EventRegistrationManagementController extends Controller
             'filterOptions' => $filterOptions,
             'sort' => $sort,
             'groupByCategory' => $groupByCategory,
+            'raceColumns' => $raceColumns,
+            'rosterQuery' => $rosterQuery,
             'pricingChoices' => $this->paymentPricingChoices($event, $registrations),
         ]);
     }
@@ -298,20 +337,87 @@ class EventRegistrationManagementController extends Controller
     }
 
     /**
-     * @return array{key: string, column: string, direction: string}
+     * @param  list<string>  $allowedKeys
+     * @param  list<string>  $raceColumns
+     * @return array{key: string, column: string, race: ?string, direction: string}
      */
-    private function rosterSort(Request $request): array
+    private function rosterSort(Request $request, array $allowedKeys, array $raceColumns): array
     {
         $key = (string) $request->query('sort', 'nama');
-        if (! array_key_exists($key, self::ROSTER_SORTABLE_COLUMNS)) {
+        $race = null;
+
+        if (str_starts_with($key, 'race:')) {
+            $race = substr($key, 5);
+
+            if (! in_array($race, $raceColumns, true)) {
+                $key = 'nama';
+                $race = null;
+            }
+        } elseif (! array_key_exists($key, self::ROSTER_SORTABLE_COLUMNS) || ! in_array($key, $allowedKeys, true)) {
             $key = 'nama';
         }
 
         return [
             'key' => $key,
-            'column' => self::ROSTER_SORTABLE_COLUMNS[$key],
+            'column' => $race === null ? self::ROSTER_SORTABLE_COLUMNS[$key] : 'races',
+            'race' => $race,
             'direction' => strtolower((string) $request->query('direction', 'asc')) === 'desc' ? 'desc' : 'asc',
         ];
+    }
+
+    /**
+     * Semua mata lomba yang perlu tampil sebagai kolom centang. Urutan event
+     * dipertahankan, lalu ditambah mata lomba lain yang sudah dipilih atlet.
+     *
+     * @return list<string>
+     */
+    private function rosterRaceColumns(Event $event): array
+    {
+        $registrationRaces = $event->registrations()
+            ->pluck('races')
+            ->flatMap(function ($races): array {
+                if (is_string($races)) {
+                    $races = json_decode($races, true);
+                }
+
+                return is_array($races) ? $races : [];
+            });
+
+        return collect($event->races ?? [])
+            ->merge($registrationRaces)
+            ->filter(fn ($race): bool => is_string($race) && trim($race) !== '')
+            ->map(fn (string $race): string => trim($race))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array{key: string, column: string, race: ?string, direction: string}  $sort
+     */
+    private function applyRosterSort(Builder|Relation $query, array $sort): void
+    {
+        if ($sort['race'] !== null) {
+            $query->orderByRaw(
+                'races LIKE ? '.$sort['direction'],
+                ['%"'.$sort['race'].'"%'],
+            );
+
+            return;
+        }
+
+        if ($sort['key'] === 'email') {
+            $query->orderBy(
+                User::query()
+                    ->select('email')
+                    ->whereColumn('users.id', 'event_registrations.user_id'),
+                $sort['direction'],
+            );
+
+            return;
+        }
+
+        $query->orderBy($sort['column'], $sort['direction']);
     }
 
     /**

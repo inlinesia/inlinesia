@@ -1023,6 +1023,80 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSeeInOrder(['Atlet Bravo', 'Atlet Alpha']);
     }
 
+    public function test_every_roster_header_can_be_sorted_and_race_columns_use_checkboxes(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Bravo', '3201010101100033');
+        $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Alpha', '3201010101100044');
+
+        $this->actingAs($owner);
+
+        foreach ([
+            'nomor', 'bib', 'nama', 'panggilan', 'email', 'identitas', 'lahir',
+            'gender', 'domisili', 'kontak', 'wali', 'klub', 'kategori',
+            'mata-lomba', 'tahun', 'pembayaran', 'status', 'biaya',
+            'race:Classic Slalom', 'race:Speed Slalom',
+        ] as $sortKey) {
+            $this->get(route('events.registrations.index', [
+                'event' => $event,
+                'sort' => $sortKey,
+                'direction' => 'asc',
+            ]))->assertOk();
+        }
+
+        $this->get(route('events.registrations.index', $event))
+            ->assertOk()
+            ->assertSee('Nama lengkap')
+            ->assertSee('event-roster-race-label', false)
+            ->assertSee('data-race="Classic Slalom"', false)
+            ->assertSee('data-race="Speed Slalom"', false)
+            ->assertSee('Atlet Bravo mengikuti Classic Slalom', false)
+            ->assertSee('Atlet Bravo tidak mengikuti Speed Slalom', false);
+    }
+
+    public function test_released_roster_can_be_sorted_by_bib_and_race_for_participants(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $viewer = User::factory()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner);
+        $slower = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Bravo', '3201010101100055');
+        $faster = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Alpha', '3201010101100066');
+
+        $slower->update([
+            'payment_status' => 'paid',
+            'bib_number' => '0002',
+            'races' => ['Classic Slalom'],
+        ]);
+        $faster->update([
+            'payment_status' => 'paid',
+            'bib_number' => '0001',
+            'races' => ['Speed Slalom'],
+        ]);
+        $event->update(['participants_published' => true]);
+
+        $this->actingAs($viewer);
+
+        $this->get(route('events.registrations.index', [
+            'event' => $event,
+            'sort' => 'bib',
+            'direction' => 'asc',
+        ]))
+            ->assertOk()
+            ->assertSee('Nama lengkap')
+            ->assertSeeInOrder(['Atlet Alpha', 'Atlet Bravo']);
+
+        $this->get(route('events.registrations.index', [
+            'event' => $event,
+            'sort' => 'race:Speed Slalom',
+            'direction' => 'desc',
+        ]))
+            ->assertOk()
+            ->assertSeeInOrder(['Atlet Alpha', 'Atlet Bravo'])
+            ->assertSee('Atlet Alpha mengikuti Speed Slalom', false)
+            ->assertSee('Atlet Bravo tidak mengikuti Speed Slalom', false);
+    }
+
     public function test_participant_can_update_an_unpaid_registration_and_must_resubmit_payment_proof(): void
     {
         Storage::fake('local');

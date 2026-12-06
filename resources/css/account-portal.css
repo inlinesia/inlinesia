@@ -561,13 +561,22 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-roster-category-toggles small { color: #9a9b97; font-size: 9px; }
 .event-roster-category-off { display: none !important; }
 .event-roster-table-wrap { overflow-x: auto; }
-.event-roster-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.event-roster-table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 10px; table-layout: auto; }
 .event-roster-table thead th { padding: 6px 12px; border-bottom: 1px solid #eae7df; color: #9a9b97; font-size: 8px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; text-align: left; white-space: nowrap; }
 .event-roster-column-label { display: inline-block; }
 .event-roster-sort { display: inline-flex; align-items: center; gap: 5px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .event-roster-sort:hover,
 .event-roster-sort.is-active { color: #a75c43; }
 .event-roster-sort-mark { font-size: 9px; line-height: 1; }
+/* Kolom mata lomba dipecah per nomor lomba. Judulnya ditulis vertikal
+   supaya tabel tetap ramping, lalu sel di bawahnya memakai centang. */
+.event-roster-race-group-header { text-align: center !important; }
+.event-roster-table thead th.event-roster-race-column { width: 1%; padding: 4px 6px; text-align: center; vertical-align: bottom; }
+.event-roster-race-sort { flex-direction: column; align-items: center; gap: 5px; }
+.event-roster-race-label { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; letter-spacing: .2px; }
+.event-roster-table .event-roster-race-cell { width: 1%; padding-right: 6px; padding-left: 6px; text-align: center; }
+.event-roster-race-check { width: 14px; height: 14px; margin: 0; accent-color: #346749; cursor: default; }
+.event-roster-race-check:disabled { opacity: 1; }
 .event-roster-table tbody th,
 .event-roster-table tbody td {
     padding: 5px 12px;
@@ -594,7 +603,7 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-roster-group-toggle { align-self: center; }
 .event-roster-table tbody tr.event-roster-row-requested { background: #fff9f3; box-shadow: inset 3px 0 #c97950; }
 .event-roster-table tbody tr.event-roster-row-requested:hover { background: #fff3e9; }
-.event-roster-table tbody th { min-width: 220px; }
+.event-roster-table tbody th { min-width: 0; }
 .event-roster-table tbody th strong { color: #303943; font-size: 11px; font-weight: 700; }
 .event-roster-table tbody th small { color: #858680; font-size: 9px; }
 /* Kolom pembayaran memuat input nominal dan catatan tenggat, jadi butuh
@@ -603,7 +612,7 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .event-roster-table .event-roster-payment-cell .event-payment-amount-hint,
 .event-roster-table .event-roster-payment-cell .event-payment-lock-hint { white-space: normal; }
 .event-roster-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.event-roster-name strong { flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-roster-name strong { flex: 0 0 auto; max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap; }
 .event-roster-name small { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Daftar panjang dicetak per 50 baris, jadi baris dirapatkan supaya muat di
    satu lembar kertas dan kolom pribadi tetap terbaca. */
@@ -844,6 +853,7 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
        kertasnya tidak terikat A4. */
     .event-print-optional { display: none; }
     .event-roster-table-wrap { overflow: visible; }
+    body:not(.event-roster-export) .event-roster-table { width: 100%; min-width: 0; }
 
     body:not(.event-roster-export) .event-roster-table tbody th,
     body:not(.event-roster-export) .event-roster-table tbody td { white-space: normal; }
