@@ -315,7 +315,7 @@
                                 <td data-label="Asal daerah" class="event-print-optional">{{ $registration->address ?: '—' }}</td>
                                 <td data-label="Kontak" class="event-roster-contact-cell event-print-optional">
                                     @if ($registration->whatsapp)
-                                        <a class="event-roster-wa-link" href="https://wa.me/{{ preg_replace('/\D+/', '', preg_replace('/^0/', '62', $registration->whatsapp)) }}" target="_blank" rel="noopener">
+                                        <a class="event-roster-contact-link" href="https://wa.me/{{ preg_replace('/\D+/', '', preg_replace('/^0/', '62', $registration->whatsapp)) }}" target="_blank" rel="noopener">
                                             {{ $registration->whatsapp }}
                                         </a>
                                     @else
@@ -351,13 +351,13 @@
                                 @endif
                                 <td data-label="Tahun lahir" class="event-print-optional">{{ $registration->birth_year }}</td>
                                 <td data-label="Pembayaran" class="event-roster-payment-cell event-print-optional">
-                                    <span class="event-payment-status payment-{{ $registration->payment_status }}">
+                                    <strong class="event-roster-payment-state {{ $registration->payment_status === 'paid' ? 'is-paid' : 'is-unpaid' }}">
                                         {{ match ($registration->payment_status) {
                                             'pending' => 'Menunggu konfirmasi',
                                             'paid' => $event->is_free ? 'Dikonfirmasi' : 'Terbayar',
                                             default => 'Belum bayar',
                                         } }}
-                                    </span>
+                                    </strong>
                                     @if ($registration->payment_channel)
                                         <small>{{ ucfirst($registration->payment_channel) }}</small>
                                     @endif

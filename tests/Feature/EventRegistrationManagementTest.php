@@ -125,8 +125,12 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSee('Wali', false)
             ->assertSee('Wali Pribadi')
             ->assertSee('Jalan Pribadi Nomor 7')
-            // Kontak menjadi tombol yang mengarah langsung ke WhatsApp.
+            // Kontak berupa teks tautan WhatsApp tanpa kotak pembungkus,
+            // dan status pembayaran berupa teks tebal tanpa pill.
             ->assertSee('https://wa.me/6281234567890', false)
+            ->assertSee('class="event-roster-contact-link"', false)
+            ->assertSee('event-roster-payment-state is-paid', false)
+            ->assertDontSee('event-payment-status payment-paid', false)
             ->assertSee('<span>Kontak</span>', false)
             ->assertSee('Cetak A4')
             ->assertSee(route('events.registrations.export', $event));
