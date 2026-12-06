@@ -107,7 +107,7 @@ document.querySelectorAll('[data-race-format-card]').forEach((card) => {
         if (semiInput instanceof HTMLInputElement) semiInput.value = String(values.semi);
         if (finalistsInput instanceof HTMLInputElement) finalistsInput.value = String(values.finalists);
         if (groupingHint) {
-            groupingHint.textContent = `Angka dihitung dari ${entrants} peserta yang masuk: ${values.runners} anak per babak, ${values.groupSize} atlet per grup, ${values.finalists} peserta final.`;
+            groupingHint.textContent = `Angka dihitung terpisah per gender: ${values.runners} anak per babak, ${values.groupSize} atlet per grup, ${values.finalists} peserta final untuk kelompok terbesar.`;
         }
     };
 

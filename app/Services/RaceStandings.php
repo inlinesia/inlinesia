@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\EventCategoryRaceSetting;
 use App\Models\EventRaceEntry;
+use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
 use App\Models\EventRegistration;
 
@@ -30,7 +31,7 @@ class RaceStandings
                 $query->whereNull('cancellation_status')
                     ->orWhere('cancellation_status', '!=', 'approved');
             })
-            ->with(['registration:id,event_id,participant_name,nickname,club_name,category,bib_number', 'heat:id,stage,number,label'])
+            ->with(['registration:id,event_id,participant_name,nickname,club_name,category,bib_number', 'heat:id,stage,number,label,gender'])
             ->get();
 
         if ($entries->isEmpty()) {
@@ -59,10 +60,19 @@ class RaceStandings
 
             $places = $finished->pluck('place')->filter(fn ($place): bool => $place !== null)->map(fn ($place): int => (int) $place);
 
+            // Babak menentukan gender peserta ini. Satu peserta tidak mungkin
+            // berpindah gender, jadi cukup ambil gender babaknya yang unik.
+            $heatGenders = $registrationEntries
+                ->map(fn (EventRaceEntry $entry): string => (string) $entry->heat?->gender)
+                ->unique();
+            $gender = $heatGenders->count() === 1 ? (string) $heatGenders->first() : '';
+
             $rows[] = [
                 'registration' => $registration,
                 'name' => $registration->participant_name,
                 'club' => trim((string) $registration->club_name) ?: 'Tanpa klub',
+                'gender' => $gender,
+                'gender_label' => EventRaceGroup::genderLabelFor($gender),
                 'heats_entered' => $registrationEntries->count(),
                 'heats_finished' => $finished->count(),
                 'wins' => $places->filter(fn (int $place): bool => $place === 1)->count(),
@@ -87,7 +97,37 @@ class RaceStandings
             ];
         }
 
-        return $this->rank($rows, $setting);
+        return $this->rankByGender($rows, $setting);
+    }
+
+    /**
+     * Peringkat dihitung di dalam gender masing-masing. Tanpa ini, juara
+     * putri bisa tampil sebagai "Juara 5" karena digabung dengan putra.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function rankByGender(array $rows, EventCategoryRaceSetting $setting): array
+    {
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $grouped[(string) ($row['gender'] ?? '')][] = $row;
+        }
+
+        uksort(
+            $grouped,
+            fn (string $a, string $b): int => EventRaceGroup::genderOrderFor($a)
+                <=> EventRaceGroup::genderOrderFor($b)
+        );
+
+        $ranked = [];
+
+        foreach ($grouped as $genderRows) {
+            $ranked = array_merge($ranked, $this->rank($genderRows, $setting));
+        }
+
+        return $ranked;
     }
 
     /**

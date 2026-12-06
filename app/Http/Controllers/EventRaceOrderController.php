@@ -73,6 +73,7 @@ class EventRaceOrderController extends Controller
         return $groups
             ->sortBy(fn (EventRaceGroup $group): array => [
                 array_search($group->stage, $ladder, true) ?: count($ladder),
+                $group->genderSortOrder(),
                 (int) $group->number,
             ])
             ->values();

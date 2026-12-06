@@ -38,6 +38,7 @@ class EventRaceEntry extends Model
         'event_registration_id',
         'category',
         'race',
+        'gender',
         'lane',
         'status',
         'place',

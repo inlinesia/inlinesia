@@ -28,10 +28,17 @@ class EventRaceGroup extends Model
         self::DONE => 'Selesai',
     ];
 
+    public const GENDERS = [
+        'male' => 'Putra',
+        'female' => 'Putri',
+        'unknown' => 'Tanpa gender',
+    ];
+
     protected $fillable = [
         'event_id',
         'category',
         'race',
+        'gender',
         'stage',
         'number',
         'started_at',
@@ -89,14 +96,55 @@ class EventRaceGroup extends Model
         return self::STATUSES[$this->status()] ?? ucfirst((string) $this->status());
     }
 
-    /** Label yang dipakai di halaman urutan lomba dan hari lomba. */
+    /**
+     * Label yang dipakai di halaman urutan lomba dan hari lomba.
+     * Gender ikut ditulis supaya "Grup 1" putra dan "Grup 1" putri tidak
+     * tertukar saat keduanya disusun pada KU dan mata lomba yang sama.
+     */
     public function label(): string
     {
-        return 'Grup '.$this->number;
+        $label = 'Grup '.$this->number;
+
+        return (string) $this->gender === ''
+            ? $label
+            : $label.' · '.$this->genderLabel();
     }
 
     public function stageLabel(): string
     {
         return EventRaceHeat::STAGES[$this->stage] ?? ucfirst((string) $this->stage);
+    }
+
+    public function genderLabel(): string
+    {
+        return self::genderLabelFor($this->gender);
+    }
+
+    /**
+     * Nama gender untuk tampilan. Nilai kosong berarti KU campuran.
+     */
+    public static function genderLabelFor(?string $gender): string
+    {
+        $gender = (string) $gender;
+
+        return $gender === '' ? 'Campuran' : (self::GENDERS[$gender] ?? ucfirst($gender));
+    }
+
+    /**
+     * Urutan tampil: campuran lebih dulu, lalu putra, putri, tanpa gender.
+     */
+    public function genderSortOrder(): int
+    {
+        return self::genderOrderFor($this->gender);
+    }
+
+    public static function genderOrderFor(?string $gender): int
+    {
+        return match ((string) $gender) {
+            '' => 0,
+            'male' => 1,
+            'female' => 2,
+            default => 3,
+        };
     }
 }

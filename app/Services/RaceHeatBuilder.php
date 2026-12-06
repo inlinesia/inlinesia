@@ -72,10 +72,11 @@ class RaceHeatBuilder
             return ['created' => 0, 'heats' => 0, 'groups' => 0, 'warnings' => ['Belum ada peserta yang diterima pada kategori dan mata lomba ini.']];
         }
 
-        $perHeat = max(1, $setting->effectiveRunnersPerHeat($entrants->count()));
-        $perGroup = max($perHeat, $setting->effectiveAthletesPerGroup($entrants->count()));
+        // KU campuran memang boleh mempertemukan putra dan putri. KU lain
+        // disusun per gender supaya atlet putra dan putri tidak satu babak.
+        $cohorts = $this->genderCohorts($entrants, $event->categoryAllowsMixedGender($setting->category));
 
-        return DB::transaction(function () use ($event, $setting, $entrants, $perHeat, $perGroup): array {
+        return DB::transaction(function () use ($event, $setting, $cohorts): array {
             if ($this->heatsQuery($event, $setting)->with('entries')->get()->contains(fn (EventRaceHeat $heat): bool => $heat->hasResults())) {
                 return ['created' => 0, 'heats' => 0, 'groups' => 0, 'warnings' => ['Ada hasil yang sudah tersimpan. Reset susunan dulu sebelum menyusun ulang.']];
             }
@@ -83,59 +84,81 @@ class RaceHeatBuilder
             $this->resetArrangement($event, $setting);
 
             $warnings = [];
-            $batches = $setting->opponent_scope === 'same_club'
-                ? $this->byClub($entrants, $warnings, $perHeat)
-                : $this->balanced($entrants, $perHeat, $setting->opponent_scope === 'cross_club', $warnings);
-
             $created = 0;
             $heatNumber = 0;
             $groupNumber = 0;
 
-            foreach ($this->chunkRacesIntoGroups($batches, $perGroup) as $heatBatch) {
-                $group = EventRaceGroup::create([
-                    'event_id' => $event->id,
-                    'category' => $setting->category,
-                    'race' => $setting->race,
-                    'stage' => 'heat',
-                    'number' => ++$groupNumber,
-                ]);
+            foreach ($cohorts as $gender => $rows) {
+                $entrantCount = $rows->count();
+                $perHeat = max(1, $setting->effectiveRunnersPerHeat($entrantCount));
+                $perGroup = max($perHeat, $setting->effectiveAthletesPerGroup($entrantCount));
 
-                foreach ($heatBatch as $rows) {
-                    $heat = EventRaceHeat::create([
+                $cohortWarnings = [];
+                $batches = $setting->opponent_scope === 'same_club'
+                    ? $this->byClub($rows, $cohortWarnings, $perHeat)
+                    : $this->balanced($rows, $perHeat, $setting->opponent_scope === 'cross_club', $cohortWarnings);
+
+                $genderLabel = EventRaceGroup::genderLabelFor($gender);
+                foreach ($cohortWarnings as $warning) {
+                    $warnings[] = count($cohorts) > 1 ? '['.$genderLabel.'] '.$warning : $warning;
+                }
+
+                $localHeatNumber = 0;
+                $localGroupNumber = 0;
+
+                foreach ($this->chunkRacesIntoGroups($batches, $perGroup) as $heatBatch) {
+                    $group = EventRaceGroup::create([
                         'event_id' => $event->id,
-                        'event_race_group_id' => $group->id,
                         'category' => $setting->category,
                         'race' => $setting->race,
+                        'gender' => $gender,
                         'stage' => 'heat',
-                        'number' => ++$heatNumber,
-                        'label' => 'Babak '.$heatNumber,
-                        'status' => 'draft',
-                        'lanes_count' => count($rows),
+                        'number' => ++$localGroupNumber,
                     ]);
 
-                    foreach (array_values($rows) as $index => $registration) {
-                        EventRaceEntry::create([
-                            'event_race_heat_id' => $heat->id,
+                    foreach ($heatBatch as $heatRows) {
+                        $heat = EventRaceHeat::create([
                             'event_id' => $event->id,
-                            'event_registration_id' => $registration->id,
+                            'event_race_group_id' => $group->id,
                             'category' => $setting->category,
                             'race' => $setting->race,
-                            'lane' => $index + 1,
-                            'status' => EventRaceEntry::STATUS_PENDING,
+                            'gender' => $gender,
+                            'stage' => 'heat',
+                            'number' => ++$localHeatNumber,
+                            'label' => 'Babak '.$localHeatNumber,
+                            'status' => 'draft',
+                            'lanes_count' => count($heatRows),
                         ]);
-                        $created++;
+
+                        foreach (array_values($heatRows) as $index => $registration) {
+                            EventRaceEntry::create([
+                                'event_race_heat_id' => $heat->id,
+                                'event_id' => $event->id,
+                                'event_registration_id' => $registration->id,
+                                'category' => $setting->category,
+                                'race' => $setting->race,
+                                'gender' => $this->normalizeGender($registration->gender),
+                                'lane' => $index + 1,
+                                'status' => EventRaceEntry::STATUS_PENDING,
+                            ]);
+                            $created++;
+                        }
                     }
                 }
+
+                $heatNumber += $localHeatNumber;
+                $groupNumber += $localGroupNumber;
             }
 
             // Tahap berikutnya belum bisa diisi nama karena belum tahu siapa
-            // yang lolos. Grup kosongnya tetap dibuat supaya peserta bisa
-            // melihat rencana tangga babaknya sebelum hari lomba.
+            // yang lolos. Satu grup penanda per tahap dipakai bersama semua
+            // gender; grup peserta yang sebenarnya dibuat saat tahap disusun.
             foreach (array_slice($setting->stageLadder(), 1) as $stage) {
                 EventRaceGroup::create([
                     'event_id' => $event->id,
                     'category' => $setting->category,
                     'race' => $setting->race,
+                    'gender' => '',
                     'stage' => $stage,
                     'number' => 1,
                 ]);
@@ -182,13 +205,51 @@ class RaceHeatBuilder
             return ['created' => 0, 'heats' => 0, 'warnings' => ['Format tahap yang dipilih tidak punya babak sebelum '.$targetStage.'.']];
         }
 
-        $finishers = $this->finishers($event, $setting->category, $setting->race, $previousStage);
+        $genders = $this->gendersForStage($event, $setting, $previousStage);
+
+        if ($genders === []) {
+            return ['created' => 0, 'heats' => 0, 'warnings' => ['Belum ada peserta yang finis untuk menyusun tahap berikutnya.']];
+        }
+
+        $created = 0;
+        $heats = 0;
+        $warnings = [];
+
+        foreach ($genders as $gender) {
+            $result = $this->advanceCohort($event, $setting, $targetStage, $previousStage, $gender);
+            $created += $result['created'];
+            $heats += $result['heats'];
+
+            $genderLabel = EventRaceGroup::genderLabelFor($gender);
+            foreach ($result['warnings'] as $warning) {
+                $warnings[] = count($genders) > 1 ? '['.$genderLabel.'] '.$warning : $warning;
+            }
+        }
+
+        return ['created' => $created, 'heats' => $heats, 'warnings' => $warnings];
+    }
+
+    /**
+     * Susun satu tahap untuk satu gender saja. Dengan begitu putra dan putri
+     * punya tangga babak sendiri walaupun berada pada KU dan mata lomba yang
+     * sama; KU campuran tetap memakai satu kelompok gabungan.
+     *
+     * @return array{created:int, heats:int, warnings:string[]}
+     */
+    private function advanceCohort(
+        Event $event,
+        EventCategoryRaceSetting $setting,
+        string $targetStage,
+        string $previousStage,
+        string $gender,
+    ): array {
+        $finishers = $this->finishers($event, $setting->category, $setting->race, $previousStage, $gender);
 
         if (count($finishers) < 2) {
             return ['created' => 0, 'heats' => 0, 'warnings' => ['Belum cukup peserta yang finis untuk menyusun tahap berikutnya.']];
         }
 
-        $fieldSize = $this->fieldSizeFor($event, $setting, $targetStage);
+        $fieldSize = $this->fieldSizeFor($event, $setting, $targetStage, $gender);
 
         if ($fieldSize < 2) {
             return ['created' => 0, 'heats' => 0, 'warnings' => ['Jumlah peserta untuk tahap ini minimal dua orang. Atur jumlahnya di pengaturan perlombaan.']];
@@ -212,14 +273,25 @@ class RaceHeatBuilder
         $created = 0;
         $number = 0;
 
-        DB::transaction(function () use ($event, $setting, $targetStage, $groups, &$created, &$number): void {
-            $this->heatsQuery($event, $setting)
+        DB::transaction(function () use ($event, $setting, $targetStage, $gender, $groups, &$created, &$number): void {
+            $this->heatsQueryForGender($event, $setting, $gender)
                 ->where('stage', $targetStage)
                 ->delete();
 
+            // Grup penanda awal tidak punya gender. Saat tahap ini disusun
+            // untuk gender tertentu, penanda itu tidak dipakai lagi supaya
+            // halaman hari lomba tidak menampilkan tombol susun ganda.
+            if ($gender !== '') {
+                $this->groupsQueryForGender($event, $setting, '')
+                    ->where('stage', $targetStage)
+                    ->whereDoesntHave('heats')
+                    ->delete();
+            }
+
             // Grup penanda untuk tahap ini sudah dibuat saat urutan lomba
-            // disusun; kalau belum ada (data lama), buat sekarang.
-            $group = $this->groupsQuery($event, $setting)
+            // disusun tanpa gender; grup peserta yang sebenarnya dibuat per
+            // gender di sini.
+            $group = $this->groupsQueryForGender($event, $setting, $gender)
                 ->where('stage', $targetStage)
                 ->orderBy('number')
                 ->first()
@@ -227,6 +299,7 @@ class RaceHeatBuilder
                     'event_id' => $event->id,
                     'category' => $setting->category,
                     'race' => $setting->race,
+                    'gender' => $gender,
                     'stage' => $targetStage,
                     'number' => 1,
                 ]);
@@ -241,6 +314,7 @@ class RaceHeatBuilder
                     'event_race_group_id' => $group->id,
                     'category' => $setting->category,
                     'race' => $setting->race,
+                    'gender' => $gender,
                     'stage' => $targetStage,
                     'number' => $number,
                     'label' => $stageLabel.' '.$number,
@@ -255,6 +329,7 @@ class RaceHeatBuilder
                         'event_registration_id' => $registration->id,
                         'category' => $setting->category,
                         'race' => $setting->race,
+                        'gender' => $this->normalizeGender($registration->gender),
                         'lane' => $index + 1,
                         'status' => EventRaceEntry::STATUS_PENDING,
                     ]);
@@ -291,7 +366,7 @@ class RaceHeatBuilder
                 ->where('category', $entry->category)
                 ->where('race', $entry->race)
                 ->whereIn('status', [EventRaceEntry::STATUS_PENDING, EventRaceEntry::STATUS_POSTPONED])
-                ->whereHas('heat', fn ($query) => $query->where('stage', $heat->stage))
+                ->whereHas('heat', fn ($query) => $query->where('stage', $heat->stage)->where('gender', $heat->gender))
                 ->with(['heat:id,event_race_group_id,stage,number', 'heat.group:id,number'])
                 ->get()
                 ->sortBy(fn (EventRaceEntry $row): array => [
@@ -426,24 +501,92 @@ class RaceHeatBuilder
     }
 
     /**
+     * Kelompokkan peserta per gender. KU campuran memakai satu kelompok
+     * kosong supaya putra dan putri tetap boleh berada di babak yang sama.
+     *
+     * @param  Collection<int, EventRegistration>  $entrants
+     * @return array<string, Collection<int, EventRegistration>>
+     */
+    private function genderCohorts(Collection $entrants, bool $mixed): array
+    {
+        if ($mixed) {
+            return ['' => $entrants->values()];
+        }
+
+        $cohorts = [];
+
+        foreach ($entrants as $registration) {
+            $gender = $this->normalizeGender($registration->gender);
+            $cohorts[$gender] ??= collect();
+            $cohorts[$gender]->push($registration);
+        }
+
+        uksort($cohorts, fn (string $a, string $b): int => $this->genderSortOrder($a) <=> $this->genderSortOrder($b));
+
+        return $cohorts;
+    }
+
+    /**
+     * Gender yang sudah punya babak pada tahap sebelumnya. KU campuran
+     * selalu dianggap satu kelompok agar perilaku lamanya tidak berubah.
+     *
+     * @return array<int, string>
+     */
+    private function gendersForStage(Event $event, EventCategoryRaceSetting $setting, string $stage): array
+    {
+        if ($event->categoryAllowsMixedGender($setting->category)) {
+            return [''];
+        }
+
+        $genders = $this->heatsQuery($event, $setting)
+            ->where('stage', $stage)
+            ->distinct()
+            ->pluck('gender')
+            ->map(fn ($gender): string => (string) $gender)
+            ->unique()
+            ->values()
+            ->all();
+
+        usort($genders, fn (string $a, string $b): int => $this->genderSortOrder($a) <=> $this->genderSortOrder($b));
+
+        return $genders;
+    }
+
+    private function normalizeGender(mixed $gender): string
+    {
+        return in_array($gender, ['male', 'female'], true) ? (string) $gender : 'unknown';
+    }
+
+    private function genderSortOrder(string $gender): int
+    {
+        return match ($gender) {
+            '' => 0,
+            'male' => 1,
+            'female' => 2,
+            default => 3,
+        };
+    }
+
+    /**
      * Berapa orang yang diangkut ke satu tahap.
      *
      * Babak penyisihan menampung seluruh yang lolos dari babak grup, sedangkan
-     * semifinal dan final dibatasi jumlah kursinya masing-masing.
+     * semifinal dan final dibatasi jumlah kursinya masing-masing. Hitungannya
+     * per gender supaya putra dan putri tidak berebut kursi yang sama.
      */
-    private function fieldSizeFor(Event $event, EventCategoryRaceSetting $setting, string $targetStage): int
+    private function fieldSizeFor(Event $event, EventCategoryRaceSetting $setting, string $targetStage, string $gender): int
     {
         return match ($targetStage) {
             'qualification' => (int) $setting->qualify_count
-                * max(1, $this->stageHeatCount($event, $setting, 'heat')),
+                * max(1, $this->stageHeatCount($event, $setting, 'heat', $gender)),
             'semi_final' => (int) $setting->semi_finalists,
             default => (int) $setting->finalists,
         };
     }
 
-    private function stageHeatCount(Event $event, EventCategoryRaceSetting $setting, string $stage): int
+    private function stageHeatCount(Event $event, EventCategoryRaceSetting $setting, string $stage, string $gender): int
     {
-        return $this->heatsQuery($event, $setting)
+        return $this->heatsQueryForGender($event, $setting, $gender)
             ->where('stage', $stage)
             ->count();
     }
@@ -455,6 +598,11 @@ class RaceHeatBuilder
             ->where('race', $setting->race);
     }
 
+    private function heatsQueryForGender(Event $event, EventCategoryRaceSetting $setting, string $gender): HasMany
+    {
+        return $this->heatsQuery($event, $setting)->where('gender', $gender);
+    }
+
     private function groupsQuery(Event $event, EventCategoryRaceSetting $setting): HasMany
     {
         return $event->raceGroups()
@@ -462,20 +610,32 @@ class RaceHeatBuilder
             ->where('race', $setting->race);
     }
 
+    private function groupsQueryForGender(Event $event, EventCategoryRaceSetting $setting, string $gender): HasMany
+    {
+        return $this->groupsQuery($event, $setting)->where('gender', $gender);
+    }
+
     /**
      * Semua entry yang finis pada satu tahap, diurutkan oleh aturan penilaian
      * kategori: untuk mode poin, jumlah poin turun; untuk mode kualifikasi,
-     * jumlah poin posisi naik.
+     * jumlah poin posisi naik. Bila gender diisi, hanya babak gender itu yang
+     * diambil supaya peserta putra tidak lolos ke final putri.
      *
      * @return array<int, EventRegistration>
      */
-    public function finishers(Event $event, string $category, string $race, string $stage): array
+    public function finishers(Event $event, string $category, string $race, string $stage, ?string $gender = null): array
     {
         $entries = $event->raceEntries()
             ->where('category', $category)
             ->where('race', $race)
             ->where('status', EventRaceEntry::STATUS_FINISHED)
-            ->whereHas('heat', fn ($query) => $query->where('stage', $stage))
+            ->whereHas('heat', function ($query) use ($stage, $gender): void {
+                $query->where('stage', $stage);
+
+                if ($gender !== null) {
+                    $query->where('gender', $gender);
+                }
+            })
             ->whereHas('registration', function ($query): void {
                 $query->whereNull('cancellation_status')
                     ->orWhere('cancellation_status', '!=', 'approved');

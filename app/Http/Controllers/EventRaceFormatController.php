@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\EventCategoryRaceSetting;
 use App\Models\EventRaceGroup;
+use App\Models\EventRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -77,34 +78,92 @@ class EventRaceFormatController extends Controller
             'race' => $race,
         ]);
 
-        $entrants = $event->registrations()
+        $entrantRows = $event->registrations()
             ->where('category', $category)
             ->when($race !== '', fn ($query) => $query->whereJsonContains('races', $race))
             ->where('status', 'approved')
             // Harus sama dengan syarat RaceHeatBuilder::entrantsFor(),
             // kalau tidak pratinjau jumlah grup dan babak akan menyesatkan.
             ->when(! $event->is_free, fn ($query) => $query->where('payment_status', 'paid'))
-            ->count();
+            ->get(['id', 'gender']);
+
+        $entrants = $entrantRows->count();
+        $cohorts = $this->cohorts($event, $category, $entrantRows);
 
         $arranged = $this->arrangedGroups($groups->get($this->identity($category, $race), collect()), $setting);
 
-        $perHeat = $setting->effectiveRunnersPerHeat($entrants);
-        $perGroup = $setting->effectiveAthletesPerGroup($entrants);
+        $projectedHeats = 0;
+        $projectedGroups = 0;
+
+        foreach ($cohorts as &$cohort) {
+            $perHeat = $setting->effectiveRunnersPerHeat($cohort['entrants']);
+            $perGroup = $setting->effectiveAthletesPerGroup($cohort['entrants']);
+
+            $cohort['projected_heats'] = $perHeat > 0 ? (int) ceil($cohort['entrants'] / $perHeat) : 0;
+            $cohort['projected_groups'] = $perGroup > 0 ? (int) ceil($cohort['entrants'] / $perGroup) : 0;
+            $cohort['auto'] = $setting->autoGrouping($cohort['entrants']);
+
+            $projectedHeats += $cohort['projected_heats'];
+            $projectedGroups += $cohort['projected_groups'];
+        }
+        unset($cohort);
 
         return [
             'category' => $category,
             'race' => $race,
             'setting' => $setting,
             'entrants' => $entrants,
+            'cohorts' => $cohorts,
             'heat_count' => $arranged->sum(fn (EventRaceGroup $group): int => $group->heats->count()),
             'group_count' => $arranged->filter(fn (EventRaceGroup $group): bool => $group->heats->isNotEmpty())->count(),
-            'projected_heats' => $perHeat > 0 ? (int) ceil($entrants / $perHeat) : 0,
-            'projected_groups' => $perGroup > 0 ? (int) ceil($entrants / $perGroup) : 0,
+            'projected_heats' => $projectedHeats,
+            'projected_groups' => $projectedGroups,
             'groups' => $arranged,
             // Pratinjau angka mode otomatis; aturannya sama dengan yang
             // dipakai RaceHeatBuilder saat babak benar-benar disusun.
-            'auto' => $setting->autoGrouping($entrants),
+            'auto' => $cohorts[0]['auto'] ?? $setting->autoGrouping($entrants),
         ];
+    }
+
+    /**
+     * Kelompok peserta per gender untuk pratinjau di kartu pengaturan.
+     * KU campuran tetap satu kelompok; KU lain dipisah putra/putri.
+     *
+     * @param  Collection<int, EventRegistration>  $registrations
+     * @return array<int, array{gender:string, label:string, entrants:int, projected_heats?:int, projected_groups?:int, auto?:array<string, int>}>
+     */
+    private function cohorts(Event $event, string $category, Collection $registrations): array
+    {
+        if ($event->categoryAllowsMixedGender($category)) {
+            return [[
+                'gender' => '',
+                'label' => 'Campuran',
+                'entrants' => $registrations->count(),
+            ]];
+        }
+
+        $cohorts = [];
+
+        foreach ($registrations as $registration) {
+            $gender = in_array($registration->gender, ['male', 'female'], true)
+                ? (string) $registration->gender
+                : 'unknown';
+
+            $cohorts[$gender] ??= [
+                'gender' => $gender,
+                'label' => EventRaceGroup::genderLabelFor($gender),
+                'entrants' => 0,
+            ];
+            $cohorts[$gender]['entrants']++;
+        }
+
+        uasort(
+            $cohorts,
+            fn (array $a, array $b): int => EventRaceGroup::genderOrderFor($a['gender'])
+                <=> EventRaceGroup::genderOrderFor($b['gender'])
+        );
+
+        return array_values($cohorts);
     }
 
     /**
@@ -122,6 +181,7 @@ class EventRaceFormatController extends Controller
         return $groups
             ->sortBy(fn (EventRaceGroup $group): array => [
                 array_search($group->stage, $ladder, true) ?: count($ladder),
+                $group->genderSortOrder(),
                 (int) $group->number,
             ])
             ->values();

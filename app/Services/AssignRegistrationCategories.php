@@ -186,10 +186,7 @@ class AssignRegistrationCategories
      */
     private function addToGroups(array &$summary, Event $event, EventRegistration $registration, string $categoryName): void
     {
-        $genderGroup = (string) ($event->categoryRule($categoryName)['gender_group'] ?? '');
-        $campuran = $genderGroup === 'mixed'
-            || str_contains(strtolower($categoryName), 'campuran')
-            || str_contains(strtolower($categoryName), 'mixed');
+        $campuran = $event->categoryAllowsMixedGender($categoryName);
 
         $gender = $registration->gender !== '' ? $registration->gender : null;
         $groupGender = $campuran ? null : $gender;

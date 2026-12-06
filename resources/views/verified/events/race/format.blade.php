@@ -10,7 +10,7 @@
     <section class="event-form-heading">
         <div>
             <div class="account-eyebrow">{{ $isAdmin ? 'PENGELOLAAN ADMIN' : 'PENGATURAN PENGELOLA' }}</div>
-            <h1>Atur grup</h1>
+            <h1>Atur Grup/Babak</h1>
             <p class="page-subtitle">{{ $event->name }} · Aturan ini dipakai saat membuat babak dan menghitung pemenang.</p>
         </div>
         <div class="event-form-heading-links">
@@ -73,8 +73,10 @@
                         <h2>Cara satu KU dan mata lomba dilombakan</h2>
                         <p>
                             Tiap mata lomba punya aturan sendiri, karena jumlah peserta dan cara
-                            membagi babaknya bisa berbeda. Tombol “Terapkan ke mata lomba yang sama”
-                            menyalin aturan satu kartu ke KU lain yang memakai mata lomba serupa.
+                            membagi babaknya bisa berbeda. Peserta otomatis dipisah per KU, mata lomba,
+                            dan gender; khusus KU campuran, putra dan putri boleh berada di babak yang sama.
+                            Tombol “Terapkan ke mata lomba yang sama” menyalin aturan satu kartu ke KU lain
+                            yang memakai mata lomba serupa.
                         </p>
                     </div>
                 </div>
@@ -84,7 +86,7 @@
                         @php($setting = $card['setting'])
                         <fieldset class="race-format-card" data-race-format-card
                             data-category="{{ $card['category'] }}" data-race="{{ $card['race'] }}"
-                            data-entrants="{{ $card['entrants'] }}"
+                            data-entrants="{{ collect($card['cohorts'])->max('entrants') ?? $card['entrants'] }}"
                             data-scoring="{{ $setting->scoring_system }}" data-stages="{{ $setting->stages }}"
                             data-champion-count="{{ $setting->champion_count ?? 3 }}">
                             <input type="hidden" name="race_settings[{{ $index }}][category]" value="{{ $card['category'] }}">
@@ -94,6 +96,9 @@
                                 {{ $card['category'] }} · {{ $card['race'] }}
                                 <span class="race-format-card-meta">
                                     {{ $card['entrants'] }} peserta masuk
+                                    @if (! empty($card['cohorts']))
+                                        · {{ collect($card['cohorts'])->map(fn (array $cohort): string => $cohort['label'].' '.$cohort['entrants'])->implode(' · ') }}
+                                    @endif
                                     @if ($card['group_count'] > 0)
                                         · {{ $card['group_count'] }} grup · {{ $card['heat_count'] }} babak sudah disusun
                                     @elseif ($card['projected_groups'] > 0)
@@ -117,11 +122,11 @@
                                     </div>
                                     <small class="field-hint" data-race-grouping-hint>
                                         @if (($setting->grouping_mode ?? 'manual') === 'auto')
-                                            Angka di bawah dihitung dari {{ $card['entrants'] }} peserta yang masuk:
-                                            {{ $card['auto']['runners_per_heat'] }} anak per babak.
+                                            Angka di bawah dihitung terpisah untuk tiap gender dari
+                                            {{ $card['entrants'] }} peserta yang masuk.
                                         @else
                                             Semua angka di bawah diisi sendiri. Pilih “Otomatis” supaya sistem
-                                            menghitungnya dari jumlah peserta yang benar-benar masuk.
+                                            menghitungnya dari jumlah peserta tiap gender yang benar-benar masuk.
                                         @endif
                                     </small>
                                 </div>

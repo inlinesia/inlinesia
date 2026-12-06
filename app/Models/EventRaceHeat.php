@@ -26,6 +26,7 @@ class EventRaceHeat extends Model
         'event_race_group_id',
         'category',
         'race',
+        'gender',
         'stage',
         'number',
         'label',

@@ -283,8 +283,24 @@ class EventRaceDayController extends Controller
                     ->with('entries.registration:id,participant_name,club_name,category'),
             ])
             ->get()
+            ->reject(function (EventRaceGroup $group) use ($event, $setting): bool {
+                // Penanda tahap lama tidak perlu tampil kalau tahap itu sudah
+                // punya grup peserta yang sebenarnya.
+                if ($group->heats->isNotEmpty() || (string) $group->gender !== '') {
+                    return false;
+                }
+
+                return $event->raceGroups()
+                    ->where('category', $setting->category)
+                    ->where('race', $setting->race)
+                    ->where('stage', $group->stage)
+                    ->where('gender', '!=', '')
+                    ->whereHas('heats')
+                    ->exists();
+            })
             ->sortBy(fn (EventRaceGroup $group): array => [
                 array_search($group->stage, $ladder, true) ?: count($ladder),
+                $group->genderSortOrder(),
                 (int) $group->number,
             ])
             ->values();
@@ -298,7 +314,9 @@ class EventRaceDayController extends Controller
      */
     private function stageMeta(Event $event, EventCategoryRaceSetting $setting): array
     {
-        $heatCount = max(1, $this->heatQuery($event, $setting->category, $setting->race)->where('stage', 'heat')->count());
+        $heatQuery = $this->heatQuery($event, $setting->category, $setting->race);
+        $heatCount = max(1, (clone $heatQuery)->where('stage', 'heat')->count());
+        $genderCount = max(1, (clone $heatQuery)->where('stage', 'heat')->distinct()->count('gender'));
 
         $meta = [];
 
@@ -307,9 +325,10 @@ class EventRaceDayController extends Controller
                 'stage' => $stage,
                 'label' => EventRaceHeat::STAGES[$stage] ?? $stage,
                 'seats' => match ($stage) {
+                    // Jumlah babak awal sudah mencakup semua gender.
                     'qualification' => (int) $setting->qualify_count * $heatCount,
-                    'semi_final' => (int) $setting->semi_finalists,
-                    default => (int) $setting->finalists,
+                    'semi_final' => (int) $setting->semi_finalists * $genderCount,
+                    default => (int) $setting->finalists * $genderCount,
                 },
                 'previous' => $setting->stageBefore($stage),
                 'progress' => $this->standings->stageProgress($event, $setting->category, $setting->race, $stage),

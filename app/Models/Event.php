@@ -385,6 +385,24 @@ class Event extends Model
     }
 
     /**
+     * KU campuran boleh mempertemukan putra dan putri dalam satu babak.
+     * KU satu gender tetap dipisah per gender meskipun data lamanya berisi
+     * dua gender sekaligus.
+     */
+    public function categoryAllowsMixedGender(string $category): bool
+    {
+        $rule = $this->categoryRule($category) ?? [];
+
+        if (($rule['gender_group'] ?? null) === 'mixed') {
+            return true;
+        }
+
+        $normalized = strtolower($category);
+
+        return str_contains($normalized, 'campuran') || str_contains($normalized, 'mixed');
+    }
+
+    /**
      * Cakupan jenis kelamin yang memakai kuota sebuah kategori.
      *
      * Nilai "both" menghitung seluruh atlet, sedangkan "female"/"male" hanya

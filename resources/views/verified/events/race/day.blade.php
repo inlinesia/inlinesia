@@ -204,6 +204,7 @@
                         <tr>
                             <th scope="col">#</th>
                             <th scope="col">Atlet</th>
+                            <th scope="col">Gender</th>
                             <th scope="col">Klub</th>
                             <th scope="col" class="race-numeric">Babak</th>
                             <th scope="col" class="race-numeric">Menang</th>
@@ -217,6 +218,7 @@
                             <tr class="{{ $row['is_champion'] ? 'is-champion' : '' }}">
                                 <td class="race-numeric">{{ $row['rank'] }}</td>
                                 <td data-label="Atlet"><strong>{{ $row['name'] }}</strong></td>
+                                <td data-label="Gender">{{ $row['gender_label'] }}</td>
                                 <td data-label="Klub">{{ $row['club'] }}</td>
                                 <td data-label="Babak" class="race-numeric">{{ $row['heats_finished'] }}/{{ $row['heats_entered'] }}</td>
                                 <td data-label="Menang" class="race-numeric">{{ $row['wins'] }}</td>
