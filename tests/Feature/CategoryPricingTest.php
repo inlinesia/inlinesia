@@ -398,27 +398,6 @@ class CategoryPricingTest extends TestCase
         $this->assertSame(25000, $fresh->fee_breakdown['discount_total']);
     }
 
-    public function test_auto_assignment_stores_the_fee_for_mixed_race_selections(): void
-    {
-        [$owner, $event] = $this->createEventWithRules();
-        $this->pricingRules($event);
-        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']));
-        $registration->update([
-            'races' => ['Classic Slalom', 'Downhill'],
-            'payment_status' => 'paid',
-            'category' => null,
-        ]);
-
-        $this->actingAs($owner)
-            ->post(route('events.registrations.categories.assign', $event))
-            ->assertRedirect(route('events.registrations.index', $event));
-
-        $fresh = $registration->fresh();
-        $this->assertSame('Junior Putra', $fresh->category);
-        $this->assertSame(['Downhill'], $fresh->fee_breakdown['outside_races']);
-        $this->assertSame(129500, $fresh->fee_total);
-    }
-
     public function test_updating_participant_races_from_the_roster_recalculates_the_fee(): void
     {
         [$owner, $event] = $this->createEventWithRules();

@@ -44,76 +44,7 @@
     @endif
 
     @if ($canManage)
-        @if ($summary = session('category_summary'))
-            <div class="account-note event-category-summary" role="status">
-                <strong>Hasil pembagian KU</strong>
-                <ul>
-                    <li>{{ $summary['assigned'] }} peserta dipindahkan ke KU otomatis.</li>
-                    <li>{{ $summary['unchanged'] }} peserta sudah berada di KU yang benar.</li>
-                    <li>{{ $summary['awaiting_payment'] }} peserta masih menunggu pembayaran.</li>
-                    <li>{{ $summary['incomplete'] }} peserta datanya belum lengkap.</li>
-                    <li>{{ $summary['no_match'] }} peserta tidak cocok dengan aturan KU.</li>
-                </ul>
-                {{-- Kartu grup lawan: KU + mata lomba + gender sama (campuran = antar gender).
-                     Perlu diperbaiki? Edit kartu ini di resources/views/verified/events/participants/index.blade.php (bagian category_summary). --}}
-                @if (! empty($summary['groups']))
-                    <details class="event-category-summary-details">
-                        <summary>Lihat {{ count($summary['groups']) }} grup lawan (KU + mata lomba + gender)</summary>
-                        <ul>
-                            @foreach ($summary['groups'] as $group)
-                                <li>
-                                    <strong>{{ $group['category'] }}</strong>
-                                    · {{ $group['race'] }}
-                                    · {{ $group['campuran'] ? 'campuran' : ($group['gender'] === 'male' ? 'putra' : 'putri') }}
-                                    — {{ $group['count'] }} peserta:
-                                    {{ implode(', ', $group['names']) }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    </details>
-                @endif
-                @if ($summary['unassigned'])
-                    <details class="event-category-summary-details">
-                        <summary>Lihat {{ count($summary['unassigned']) }} peserta yang belum memiliki KU</summary>
-                        <ul>
-                            @foreach ($summary['unassigned'] as $row)
-                                <li>{{ $row['participant_name'] }} — {{ $row['reason'] }}</li>
-                            @endforeach
-                        </ul>
-                    </details>
-                @endif
-            </div>
-        @endif
-
-        <section class="event-category-assign" aria-label="Pembagian KU peserta">
-            <div class="event-category-assign-copy">
-                <span class="account-eyebrow">PEMBAGIAN KU</span>
-                <h2>Siapa masuk KU mana</h2>
-                <p>Aturan KU memakai tanggal lahir, gender, dan mata lomba yang dipilih atlet — sama persis seperti saat pembayaran dikonfirmasi satu per satu. Hanya peserta yang pembayarannya sudah terkonfirmasi yang ikut dibagi.</p>
-            </div>
-
-            @if ($categoryBreakdown)
-                <ul class="event-category-distribution" aria-label="Distribusi KU saat ini">
-                    @foreach ($categoryBreakdown as $categoryName => $total)
-                        <li>
-                            <strong>{{ $categoryName }}</strong>
-                            <span>{{ $total }} peserta</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-
-            <form method="POST" action="{{ route('events.registrations.categories.assign', $event) }}" class="event-category-assign-action">
-                @csrf
-                <button class="submission-approve" type="submit">Bagikan KU otomatis</button>
-            </form>
-
-            @if ($paidWithoutCategory > 0)
-                <p class="event-category-assign-warning" role="alert">
-                    {{ $paidWithoutCategory }} peserta sudah lunas tetapi belum memiliki KU. Tekan tombol di atas sebelum melepas daftar peserta ke publik.
-                </p>
-            @endif
-        </section>
+        @include('verified.events.participants.partials.race-order')
 
         @if ($event->submitted_by === auth()->id())
             <form method="POST" action="{{ route('events.registrations.publish', $event) }}" class="event-roster-publication">
@@ -589,6 +520,8 @@
             @include('verified.events.participants.ubah', ['event' => $event, 'registration' => $registration, 'isParticipant' => false])
         @endforeach
     @else
+        @include('verified.events.participants.partials.race-order')
+
         <section class="account-table-card event-roster-table-card event-public-roster" aria-label="Daftar peserta kejuaraan">
             <div class="account-table-heading">
                 <span class="account-eyebrow">DAFTAR PESERTA DIRILIS</span>

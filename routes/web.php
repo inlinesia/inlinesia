@@ -96,8 +96,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('events.registrations.export');
     Route::patch('/kejuaraan/{event}/atlet/publikasi', [EventRegistrationManagementController::class, 'publish'])
         ->name('events.registrations.publish');
-    Route::post('/kejuaraan/{event}/atlet/bagi-kategori', [EventRegistrationManagementController::class, 'assignCategories'])
-        ->name('events.registrations.categories.assign');
+    Route::put('/kejuaraan/{event}/atlet/urutan-lomba', [EventRegistrationManagementController::class, 'saveRaceOrder'])
+        ->name('events.registrations.race-order.update');
     Route::post('/kejuaraan/{event}/atlet/{registration}/perubahan/keputusan', [EventRegistrationManagementController::class, 'reviewParticipantChange'])
         ->scopeBindings()
         ->name('events.registrations.changes.review');

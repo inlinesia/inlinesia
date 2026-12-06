@@ -127,7 +127,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 
 <!-- AUTO:START -->
 
-### Rute (98)
+### Rute (103)
 
 | Method | URI | Nama | Aksi | Middleware |
 |---|---|---|---|---|
@@ -154,7 +154,14 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 | GET\|HEAD | `admin/pengaturan/tema` | `admin.settings.theme.edit` | `App\Http\Controllers\Admin\ThemeSettingController@edit` | web, auth, role:admin |
 | PATCH | `admin/pengaturan/tema` | `admin.settings.theme.update` | `App\Http\Controllers\Admin\ThemeSettingController@update` | web, auth, role:admin |
 | GET\|HEAD | `admin/sertifikat` | `admin.certificates.index` | `App\Http\Controllers\Admin\CertificateController@index` | web, auth, role:admin |
+| GET\|HEAD | `admin/sertifikat/canva/callback` | `admin.certificates.canva.callback` | `App\Http\Controllers\Admin\CanvaCertificateController@callback` | web, auth, role:admin |
+| GET\|HEAD | `admin/sertifikat/canva/connect` | `admin.certificates.canva.connect` | `App\Http\Controllers\Admin\CanvaCertificateController@connect` | web, auth, role:admin |
+| POST | `admin/sertifikat/canva/template` | `admin.certificates.canva.template` | `App\Http\Controllers\Admin\CanvaCertificateController@selectTemplate` | web, auth, role:admin |
+| GET\|HEAD | `admin/sertifikat/canva/templates` | `admin.certificates.canva.templates` | `App\Http\Controllers\Admin\CanvaCertificateController@templates` | web, auth, role:admin |
 | GET\|HEAD | `admin/sertifikat/cetak` | `admin.certificates.print` | `App\Http\Controllers\Admin\CertificateController@print` | web, auth, role:admin |
+| POST | `admin/sertifikat/cetak` | `admin.certificates.print.process` | `App\Http\Controllers\Admin\CertificateController@print` | web, auth, role:admin |
+| POST | `admin/sertifikat/latar` | `admin.certificates.backgrounds.store` | `App\Http\Controllers\Admin\CertificateBackgroundController@store` | web, auth, role:admin |
+| DELETE | `admin/sertifikat/latar/{certificateBackground}` | `admin.certificates.backgrounds.destroy` | `App\Http\Controllers\Admin\CertificateBackgroundController@destroy` | web, auth, role:admin |
 | GET\|HEAD | `admin/sponsor` | `admin.sponsors.index` | `App\Http\Controllers\Admin\SponsorController@index` | web, auth, role:admin |
 | POST | `admin/sponsor/{sponsor}/setujui` | `admin.sponsors.approve` | `App\Http\Controllers\Admin\SponsorController@approve` | web, auth, role:admin |
 | POST | `admin/sponsor/{sponsor}/tolak` | `admin.sponsors.reject` | `App\Http\Controllers\Admin\SponsorController@reject` | web, auth, role:admin |
@@ -196,12 +203,10 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 | GET\|HEAD | `email/verify/{id}/{hash}` | `verification.verify` | `App\Http\Controllers\Auth\EmailVerificationController@verify` | web, auth, signed, throttle:6,1 |
 | GET\|HEAD | `juara` | `champions.index` | `App\Http\Controllers\ChampionController@index` | web |
 | GET\|HEAD | `kejuaraan/{event}/atlet` | `events.registrations.index` | `App\Http\Controllers\EventRegistrationManagementController@index` | web, auth, event-access |
-| POST | `kejuaraan/{event}/atlet/bagi-kategori` | `events.registrations.categories.assign` | `App\Http\Controllers\EventRegistrationManagementController@assignCategories` | web, auth, event-access |
-| POST | `kejuaraan/{event}/atlet/bib/generate` | `events.registrations.bib.generate` | `App\Http\Controllers\EventRegistrationManagementController@generateBibs` | web, auth, event-access |
 | PATCH | `kejuaraan/{event}/atlet/publikasi` | `events.registrations.publish` | `App\Http\Controllers\EventRegistrationManagementController@publish` | web, auth, event-access |
 | GET\|HEAD | `kejuaraan/{event}/atlet/simpan` | `events.registrations.export` | `App\Http\Controllers\EventRegistrationManagementController@export` | web, auth, event-access |
+| PUT | `kejuaraan/{event}/atlet/urutan-lomba` | `events.registrations.race-order.update` | `App\Http\Controllers\EventRegistrationManagementController@saveRaceOrder` | web, auth, event-access |
 | PUT | `kejuaraan/{event}/atlet/{registration}` | `events.registrations.update` | `App\Http\Controllers\EventRegistrationManagementController@update` | web, auth, event-access |
-| PATCH | `kejuaraan/{event}/atlet/{registration}/bib` | `events.registrations.bib.update` | `App\Http\Controllers\EventRegistrationManagementController@updateBib` | web, auth, event-access |
 | GET\|HEAD | `kejuaraan/{event}/atlet/{registration}/bukti` | `events.registrations.proof` | `App\Http\Controllers\EventRegistrationManagementController@proof` | web, auth, event-access |
 | POST | `kejuaraan/{event}/atlet/{registration}/konfirmasi-pembayaran` | `events.registrations.payment.confirm` | `App\Http\Controllers\EventRegistrationManagementController@confirmPayment` | web, auth, event-access |
 | GET\|HEAD | `kejuaraan/{event}/atlet/{registration}/pembatalan/hubungi` | `events.registrations.cancellations.contact` | `App\Http\Controllers\EventRegistrationManagementController@contactCancellationRequester` | web, auth, event-access |
@@ -230,13 +235,16 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 | GET\|HEAD | `sponsor/web` | `sponsor.web.form` | `App\Http\Controllers\SponsorController@webForm` | web |
 | POST | `sponsor/web` | `sponsor.web.store` | `App\Http\Controllers\SponsorController@webStore` | web |
 
-### Lapisan aplikasi (app/) (67 file)
+### Lapisan aplikasi (app/) (74 file)
 
 - `app/Console/Commands/BackfillDirectory.php` — 50 baris — `BackfillDirectory` — method: `handle`
 - `app/Console/Commands/BootstrapPrimaryAdmin.php` — 73 baris — `BootstrapPrimaryAdmin` — method: `handle`
 - `app/Console/Commands/ReleaseClosedParticipantLists.php` — 48 baris — `ReleaseClosedParticipantLists` — method: `handle`
 - `app/Console/Commands/SimulateEventParticipants.php` — 325 baris — `SimulateEventParticipants` — method: `handle`
-- `app/Http/Controllers/Admin/CertificateController.php` — 140 baris — `CertificateController` — method: `index`, `print`
+- `app/Enums/CertificateTheme.php` — 50 baris — `CertificateTheme` — method: `label`, `description`, `defaults`
+- `app/Http/Controllers/Admin/CanvaCertificateController.php` — 175 baris — `CanvaCertificateController` — method: `connect`, `callback`, `templates`, `selectTemplate`
+- `app/Http/Controllers/Admin/CertificateBackgroundController.php` — 77 baris — `CertificateBackgroundController` — method: `store`, `destroy`
+- `app/Http/Controllers/Admin/CertificateController.php` — 219 baris — `CertificateController` — method: `index`, `print`
 - `app/Http/Controllers/Admin/DataManagementController.php` — 138 baris — `DataManagementController` — method: `backup`, `createBackup`, `restore`, `destroyBackup`, `delete`, `reviewDeletion`, `destroySelected`
 - `app/Http/Controllers/Admin/EventOwnershipController.php` — 46 baris — `EventOwnershipController` — method: `update`
 - `app/Http/Controllers/Admin/EventSubmissionController.php` — 107 baris — `EventSubmissionController` — method: `index`, `approve`, `reject`
@@ -252,12 +260,12 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Http/Controllers/EventCategoryController.php` — 691 baris — `EventCategoryController` — method: `edit`, `update`
 - `app/Http/Controllers/EventFinanceController.php` — 264 baris — `EventFinanceController` — method: `index`, `store`, `update`, `destroy`
 - `app/Http/Controllers/EventListingController.php` — 30 baris — `EventListingController` — method: `__invoke`
-- `app/Http/Controllers/EventRaceDayController.php` — 383 baris — `EventRaceDayController` — method: `show`, `buildHeats`, `resetHeats`, `prepareGroup`, `postpone`, `updateHeat`, `advance`
-- `app/Http/Controllers/EventRaceFormatController.php` — 312 baris — `EventRaceFormatController` — method: `index`, `update`, `release`, `unrelease`
-- `app/Http/Controllers/EventRaceOrderController.php` — 80 baris — `EventRaceOrderController` — method: `show`
+- `app/Http/Controllers/EventRaceDayController.php` — 410 baris — `EventRaceDayController` — method: `show`, `buildHeats`, `resetHeats`, `prepareGroup`, `postpone`, `updateHeat`, `advance`
+- `app/Http/Controllers/EventRaceFormatController.php` — 372 baris — `EventRaceFormatController` — method: `index`, `update`, `release`, `unrelease`
+- `app/Http/Controllers/EventRaceOrderController.php` — 104 baris — `EventRaceOrderController` — method: `show`
 - `app/Http/Controllers/EventRegistrationController.php` — 509 baris — `EventRegistrationController` — method: `create`, `store`, `updateOwn`, `updateRaces`, `destroyOwn`, `uploadProof`, `confirmViaWhatsapp`, `cancelViaWhatsapp`, …
-- `app/Http/Controllers/EventRegistrationManagementController.php` — 849 baris — `EventRegistrationManagementController` — method: `index`, `export`, `assignCategories`, `publish`, `update`, `confirmPayment`, `updateBib`, `generateBibs`, …
-- `app/Http/Controllers/GuestDashboardController.php` — 151 baris — `GuestDashboardController` — method: `__invoke`
+- `app/Http/Controllers/EventRegistrationManagementController.php` — 943 baris — `EventRegistrationManagementController` — method: `index`, `export`, `saveRaceOrder`, `publish`, `update`, `confirmPayment`, `reviewParticipantChange`, `reviewCancellation`, …
+- `app/Http/Controllers/GuestDashboardController.php` — 158 baris — `GuestDashboardController` — method: `__invoke`
 - `app/Http/Controllers/NikLookupController.php` — 44 baris — `NikLookupController` — method: `__invoke`
 - `app/Http/Controllers/ProfileController.php` — 43 baris — `ProfileController` — method: `show`, `update`
 - `app/Http/Controllers/PublicEventApplicationController.php` — 161 baris — `PublicEventApplicationController` — method: `form`, `store`, `update`, `destroy`, `toggleRegistration`
@@ -269,13 +277,15 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Http/Requests/SponsorWebRequest.php` — 49 baris — `SponsorWebRequest` — method: `authorize`, `rules`, `attributes`
 - `app/Http/Requests/UpdateEventRegistrationRequest.php` — 62 baris — `UpdateEventRegistrationRequest` — method: `authorize`, `rules`, `withValidator`, `attributes`
 - `app/Models/Athlete.php` — 97 baris — `Athlete` — method: `club`, `owner`, `canViewNik`, `maskedNik`, `scopeSearch`
+- `app/Models/CanvaConnection.php` — 37 baris — `CanvaConnection` — method: `shared`
+- `app/Models/CertificateBackground.php` — 19 baris — `CertificateBackground`
 - `app/Models/Club.php` — 52 baris — `Club` — method: `owner`, `athletes`, `isManagedBy`
-- `app/Models/Event.php` — 480 baris — `Event` — method: `submitter`, `reviewer`, `registrations`, `registrationFinancialEntries`, `financeTransactions`, `raceSettings`, `raceHeats`, `raceEntries`, …
+- `app/Models/Event.php` — 500 baris — `Event` — method: `submitter`, `reviewer`, `registrations`, `registrationFinancialEntries`, `financeTransactions`, `raceSettings`, `raceHeats`, `raceEntries`, …
 - `app/Models/EventCategoryRaceSetting.php` — 265 baris — `EventCategoryRaceSetting` — method: `event`, `usesPoints`, `stageLadder`, `stageBefore`, `stageAfter`, `hasQualificationRound`, `hasSemiFinal`, `hasFinal`, …
 - `app/Models/EventFinanceTransaction.php` — 83 baris — `EventFinanceTransaction` — method: `event`, `author`, `isIncome`, `categoryLabel`, `categoriesFor`
-- `app/Models/EventRaceEntry.php` — 128 baris — `EventRaceEntry` — method: `heat`, `registration`, `statusLabel`, `isAwaitingRace`, `parseTime`, `formatTime`
-- `app/Models/EventRaceGroup.php` — 102 baris — `EventRaceGroup` — method: `event`, `heats`, `isPrepared`, `status`, `statusLabel`, `label`, `stageLabel`
-- `app/Models/EventRaceHeat.php` — 85 baris — `EventRaceHeat` — method: `event`, `entries`, `group`, `stageLabel`, `statusLabel`, `hasResults`
+- `app/Models/EventRaceEntry.php` — 129 baris — `EventRaceEntry` — method: `heat`, `registration`, `statusLabel`, `isAwaitingRace`, `parseTime`, `formatTime`
+- `app/Models/EventRaceGroup.php` — 150 baris — `EventRaceGroup` — method: `event`, `heats`, `isPrepared`, `status`, `statusLabel`, `label`, `stageLabel`, `genderLabel`, …
+- `app/Models/EventRaceHeat.php` — 86 baris — `EventRaceHeat` — method: `event`, `entries`, `group`, `stageLabel`, `statusLabel`, `hasResults`
 - `app/Models/EventRegistration.php` — 163 baris — `EventRegistration` — method: `event`, `user`, `financialEntries`, `isForeignNational`, `maskedIdentity`, `identityHash`, `amountPaid`, `amountDue`
 - `app/Models/EventRegistrationFinancialEntry.php` — 42 baris — `EventRegistrationFinancialEntry` — method: `event`, `registration`, `recorder`
 - `app/Models/Sponsor.php` — 122 baris — `Sponsor` — method: `event`, `reviewer`, `scopeWeb`, `scopeForEvent`, `scopeApproved`, `scopeActive`, `isActive`, `priceLabel`
@@ -287,25 +297,28 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Providers/AppServiceProvider.php` — 89 baris — `AppServiceProvider` — method: `register`, `boot`
 - `app/Rules/NikMatchesIdentity.php` — 72 baris — `NikMatchesIdentity` — method: `validate`
 - `app/Services/AdminDataManagementService.php` — 714 baris — `AdminDataManagementService` — method: `catalogs`, `listBackups`, `createBackup`, `deleteBackup`, `deletionSnapshot`, `deleteSelected`, `restoreBackup`
-- `app/Services/AssignBibNumber.php` — 139 baris — `AssignBibNumber` — method: `assign`, `updateManual`, `regenerate`
-- `app/Services/AssignRegistrationCategories.php` — 249 baris — `AssignRegistrationCategories` — method: `assign`, `preview`
+- `app/Services/AssignBibNumber.php` — 55 baris — `AssignBibNumber` — method: `assign`
+- `app/Services/CanvaApiClient.php` — 182 baris — `CanvaApiClient` — method: `authorizationUrl`, `exchangeAuthorizationCode`, `brandTemplates`, `brandTemplateDataset`
+- `app/Services/CanvaApiException.php` — 7 baris — `CanvaApiException`
 - `app/Services/CategoryFeeCalculator.php` — 516 baris — `CategoryFeeCalculator` — method: `pricing`, `requiredRaces`, `breakdown`, `breakdownForPayment`, `ruleByName`, `sync`, `hasPricing`, `hasAnyPricing`, …
 - `app/Services/ChampionHistory.php` — 89 baris — `ChampionHistory` — method: `all`, `forget`
 - `app/Services/NikParser.php` — 249 baris — `NikParser` — method: `parse`, `suggestAddress`
 - `app/Services/PricingWaveResolver.php` — 174 baris — `PricingWaveResolver` — method: `activeFor`, `basePricingAppliesOn`, `baseRange`, `waves`, `hasWaves`, `apply`
-- `app/Services/RaceHeatBuilder.php` — 587 baris — `RaceHeatBuilder` — method: `entrantsFor`, `buildHeats`, `resetArrangement`, `hasResults`, `advance`, `postpone`, `syncHeatStatus`, `finishers`
-- `app/Services/RaceStandings.php` — 168 baris — `RaceStandings` — method: `forCategory`, `stageProgress`
+- `app/Services/RaceDaySchedule.php` — 197 baris — `RaceDaySchedule` — method: `key`, `entries`, `positions`, `save`
+- `app/Services/RaceHeatBuilder.php` — 747 baris — `RaceHeatBuilder` — method: `entrantsFor`, `buildHeats`, `resetArrangement`, `hasResults`, `advance`, `postpone`, `syncHeatStatus`, `finishers`
+- `app/Services/RaceStandings.php` — 208 baris — `RaceStandings` — method: `forCategory`, `stageProgress`
 - `app/Services/ReconcileRegistrationFee.php` — 80 baris — `ReconcileRegistrationFee` — method: `preserveHistoricalPayment`, `reconcile`
 - `app/Services/RegistrationIdentity.php` — 148 baris — `RegistrationIdentity` — method: `normalize`, `ensureNotDuplicate`, `fieldRules`, `assertComplete`
 - `app/Services/ResolveEventRegistrationCategory.php` — 78 baris — `ResolveEventRegistrationCategory` — method: `eligibleCategories`, `matchingCategory`, `bestMatch`
 - `app/Services/SyncRegistrationToDirectory.php` — 166 baris — `SyncRegistrationToDirectory` — method: `registrationChanged`, `syncRegistration`, `resolveClub`
 
-### View Blade (resources/views/) (51 file)
+### View Blade (resources/views/) (53 file)
 
 - `resources/views/admin/accounts/form.blade.php` — 86 baris
-- `resources/views/admin/accounts/index.blade.php` — 267 baris
-- `resources/views/admin/certificates/index.blade.php` — 170 baris
-- `resources/views/admin/certificates/print.blade.php` — 75 baris
+- `resources/views/admin/accounts/index.blade.php` — 264 baris
+- `resources/views/admin/certificates/canva-templates.blade.php` — 53 baris
+- `resources/views/admin/certificates/index.blade.php` — 541 baris
+- `resources/views/admin/certificates/print.blade.php` — 88 baris
 - `resources/views/admin/dashboard.blade.php` — 132 baris
 - `resources/views/admin/data/backup.blade.php` — 95 baris
 - `resources/views/admin/data/delete-confirmation.blade.php` — 50 baris
@@ -327,10 +340,10 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `resources/views/components/sidebar.blade.php` — 70 baris
 - `resources/views/components/topbar.blade.php` — 9 baris
 - `resources/views/components/user-badge.blade.php` — 18 baris
-- `resources/views/layouts/admin.blade.php` — 50 baris
+- `resources/views/layouts/admin.blade.php` — 51 baris
 - `resources/views/layouts/certificate.blade.php` — 16 baris
 - `resources/views/layouts/public.blade.php` — 66 baris
-- `resources/views/publik/beranda.blade.php` — 295 baris
+- `resources/views/publik/beranda.blade.php` — 290 baris
 - `resources/views/publik/direktori/atlet.blade.php` — 90 baris
 - `resources/views/publik/direktori/index.blade.php` — 155 baris
 - `resources/views/publik/direktori/klub-edit.blade.php` — 53 baris
@@ -341,42 +354,47 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `resources/views/publik/sponsor/event.blade.php` — 166 baris
 - `resources/views/publik/sponsor/web.blade.php` — 177 baris
 - `resources/views/vendor/pagination/ceria-compact.blade.php` — 17 baris
-- `resources/views/verified/dashboard.blade.php` — 470 baris
+- `resources/views/verified/dashboard.blade.php` — 467 baris
 - `resources/views/verified/events/categories.blade.php` — 585 baris
 - `resources/views/verified/events/finance/index.blade.php` — 301 baris
 - `resources/views/verified/events/participants/export.blade.php` — 175 baris
-- `resources/views/verified/events/participants/index.blade.php` — 646 baris
+- `resources/views/verified/events/participants/index.blade.php` — 703 baris
+- `resources/views/verified/events/participants/partials/race-order.blade.php` — 76 baris
 - `resources/views/verified/events/participants/ubah.blade.php` — 137 baris
 - `resources/views/verified/events/pendaftaran/daftar.blade.php` — 105 baris
 - `resources/views/verified/events/pengajuan/form.blade.php` — 238 baris
-- `resources/views/verified/events/race/day.blade.php` — 252 baris
-- `resources/views/verified/events/race/format.blade.php` — 370 baris
-- `resources/views/verified/events/race/order.blade.php` — 94 baris
+- `resources/views/verified/events/race/day.blade.php` — 257 baris
+- `resources/views/verified/events/race/format.blade.php` — 375 baris
+- `resources/views/verified/events/race/order.blade.php` — 117 baris
 - `resources/views/verified/events/race/partials/heat.blade.php` — 174 baris
 
-### Pengujian (tests/) (34 file)
+### Pengujian (tests/) (38 file)
 
-- `tests/Feature/AccountPortalTest.php` — 498 baris — `AccountPortalTest` — method: `test_guests_can_open_registration_and_login_pages`, `test_public_registration_creates_and_signs_in_a_non_admin_account`, `test_registration_sends_a_verification_email_and_the_signed_link_verifies_the_account`, `test_public_registration_cannot_select_admin_role`, `test_profile_form_uses_control_two_inputs_and_validation_states`, `test_users_can_login_update_their_profile_and_logout`, `test_primary_admin_email_is_fixed_in_profiles_and_when_saving_the_account`, `test_admin_can_edit_an_account_and_email_changes_require_reverification`, …
+- `tests/Feature/AccountPortalTest.php` — 519 baris — `AccountPortalTest` — method: `test_guests_can_open_registration_and_login_pages`, `test_public_registration_creates_and_signs_in_a_non_admin_account`, `test_registration_sends_a_verification_email_and_the_signed_link_verifies_the_account`, `test_public_registration_cannot_select_admin_role`, `test_profile_form_uses_control_two_inputs_and_validation_states`, `test_users_can_login_update_their_profile_and_logout`, `test_primary_admin_email_is_fixed_in_profiles_and_when_saving_the_account`, `test_admin_can_edit_an_account_and_email_changes_require_reverification`, …
+- `tests/Feature/Admin/CertificateBackgroundControllerTest.php` — 123 baris — `CertificateBackgroundControllerTest` — method: `test_admin_uploads_a_certificate_background_for_reuse`, `test_admin_cannot_upload_an_unsupported_background_file`, `test_admin_deletes_a_background_and_its_stored_file`, `test_non_admin_cannot_manage_certificate_backgrounds`, `test_certificate_page_displays_saved_backgrounds_for_selection`
 - `tests/Feature/AdminDashboardThemeTest.php` — 23 baris — `AdminDashboardThemeTest` — method: `test_admin_dashboard_hero_text_is_readable_in_ceria_theme`
 - `tests/Feature/AdminDataManagementTest.php` — 286 baris — `AdminDataManagementTest` — method: `test_guest_is_redirected_from_data_management_pages`, `test_non_admin_cannot_access_data_management_pages`, `test_admin_can_review_and_delete_a_selected_catalog`, `test_deletion_requires_a_fresh_review_when_catalog_contents_change`, `test_user_catalog_deletion_preserves_admin_accounts`, `test_selected_catalog_is_not_deleted_without_confirmation`, `test_admin_can_create_list_and_restore_a_server_backup`, `test_restore_rejects_a_tampered_server_backup_without_changing_data`, …
 - `tests/Feature/AdminEventFormTest.php` — 271 baris — `AdminEventFormTest` — method: `test_admin_submits_event_from_the_shared_dashboard_flow`, `test_event_submission_succeeds_when_admin_mail_notification_fails`, `test_admin_can_mark_an_event_as_free`, `test_admin_configures_categories_from_the_shared_dashboard`, `test_event_forms_ask_only_for_categories_and_races`, `test_age_groups_can_no_longer_be_submitted_from_the_event_form`, `test_legacy_admin_create_mode_does_not_open_an_admin_event_form`, `test_event_form_exposes_cancellation_policy_fields`, …
 - `tests/Feature/AdminEventManagementTest.php` — 149 baris — `AdminEventManagementTest` — method: `test_admin_reviews_submissions_in_notifications_and_manages_events_in_the_shared_dashboard`, `test_admin_can_approve_event_submission_without_500`, `test_admin_can_reject_event_submission`, `test_public_listing_hides_pending_events_and_management_actions_for_every_role`, `test_the_legacy_admin_event_management_endpoint_is_removed`, `test_admin_melihat_semua_atlet_pada_event_milik_pengelola_lain`
 - `tests/Feature/AdminSidebarTest.php` — 53 baris — `AdminSidebarTest` — method: `test_admin_sidebar_has_a_toggle_and_no_help_card`, `test_admin_sidebar_only_links_to_modules_that_exist`, `test_placeholder_admin_module_pages_have_been_removed`
-- `tests/Feature/CategoryPricingTest.php` — 1105 baris — `CategoryPricingTest` — method: `test_fee_calculator_applies_package_extra_races_outside_races_and_discount`, `test_wave_tariffs_charge_package_once_and_extras_per_race`, `test_fee_calculator_never_returns_a_negative_total`, `test_outside_obligation_category_charges_the_outside_fee_for_each_selected_race`, `test_organizer_can_store_required_races_and_pricing_per_category`, `test_organizer_can_save_separate_outside_obligation_category_and_fee`, `test_overlapping_categories_report_the_shared_birth_gender_and_race_details`, `test_category_form_builds_the_final_name_from_category_and_gender_dropdowns`, …
+- `tests/Feature/CanvaIntegrationTest.php` — 174 baris — `CanvaIntegrationTest` — method: `test_guest_cannot_open_canva_integration_routes`, `test_non_admin_cannot_open_canva_integration_routes`, `test_certificate_page_explains_missing_canva_configuration`, `test_admin_starts_canva_oauth_with_state_and_pkce`, `test_callback_exchanges_code_and_encrypts_shared_tokens`, `test_callback_rejects_an_invalid_state_without_calling_canva`, `test_admin_can_choose_a_canva_brand_template_with_autofill_fields`
+- `tests/Feature/CategoryPricingTest.php` — 1084 baris — `CategoryPricingTest` — method: `test_fee_calculator_applies_package_extra_races_outside_races_and_discount`, `test_wave_tariffs_charge_package_once_and_extras_per_race`, `test_fee_calculator_never_returns_a_negative_total`, `test_outside_obligation_category_charges_the_outside_fee_for_each_selected_race`, `test_organizer_can_store_required_races_and_pricing_per_category`, `test_organizer_can_save_separate_outside_obligation_category_and_fee`, `test_overlapping_categories_report_the_shared_birth_gender_and_race_details`, `test_category_form_builds_the_final_name_from_category_and_gender_dropdowns`, …
 - `tests/Feature/CategoryQuotaTest.php` — 416 baris — `CategoryQuotaTest` — method: `test_a_category_without_a_quota_is_never_full`, `test_only_paid_and_accepted_athletes_consume_a_quota_slot`, `test_quota_scope_can_count_only_female_only_male_or_both`, `test_single_gender_category_defaults_to_its_own_quota_scope`, `test_a_full_category_closes_itself_once_the_quota_is_reached`, `test_an_approved_cancellation_frees_the_slot_again`, `test_the_organizer_can_force_a_category_closed_without_setting_a_quota`, `test_the_organizer_can_reopen_a_full_category`, …
-- `tests/Feature/CertificatePrintTest.php` — 255 baris — `CertificatePrintTest` — method: `test_guest_is_redirected_to_login`, `test_non_admin_user_is_forbidden`, `test_admin_sees_only_approved_participants_and_not_sensitive_identity`, `test_filter_kategori_limits_shown_participants`, `test_filter_hanya_lunas_hides_unpaid_participants`, `test_invalid_event_id_is_rejected`, `test_print_renders_one_certificate_per_selected_participant`, `test_print_defaults_to_sertifikat_partisipasi_title`, …
+- `tests/Feature/CertificatePrintTest.php` — 355 baris — `CertificatePrintTest` — method: `test_guest_is_redirected_to_login`, `test_non_admin_user_is_forbidden`, `test_admin_sees_only_approved_participants_and_not_sensitive_identity`, `test_filter_kategori_limits_shown_participants`, `test_filter_hanya_lunas_hides_unpaid_participants`, `test_invalid_event_id_is_rejected`, `test_print_renders_one_certificate_per_selected_participant`, `test_print_uses_uploaded_pngs_and_independent_typography_settings`, …
+- `tests/Feature/CertificateThemeTest.php` — 122 baris — `CertificateThemeTest` — method: `test_pemilihan_tema_tampil_di_halaman_pilih_peserta`, `test_tema_yang_dipilih_diterapkan_ke_setiap_lembar_sertifikat`, `test_tema_default_adalah_klasik`, `test_tema_tidak_valid_ditolak`
 - `tests/Feature/ChampionHistoryTest.php` — 134 baris — `ChampionHistoryTest` — method: `test_halaman_juara_menampilkan_juara_dari_hasil_dan_menyembunyikan_data_sensitif`, `test_event_tanpa_hasil_tidak_tampil_di_histori`
 - `tests/Feature/DirectoryTest.php` — 561 baris — `DirectoryTest` — method: `test_the_public_dashboard_links_to_the_directory`, `test_a_guest_can_browse_the_club_list_and_search_by_club_name`, `test_the_participant_list_is_limited_to_the_club_owner_the_account_owner_and_admin`, `test_the_nik_is_hidden_from_everyone_except_the_owner_and_the_club_owner`, `test_an_event_registration_is_mirrored_into_the_directory`, `test_a_foreign_national_registration_is_mirrored_with_its_passport`, `test_a_club_can_be_registered_without_any_event_and_shows_its_contact`, `test_the_same_club_cannot_be_registered_twice`, …
 - `tests/Feature/EventApplicationTest.php` — 849 baris — `EventApplicationTest` — method: `test_event_applications_require_an_account_and_verified_email`, `test_complete_event_application_is_saved_as_pending_and_not_public`, `test_event_application_requires_a_valid_organizer_whatsapp_number`, `test_admin_approval_notifies_submitter_and_publishes_event`, `test_each_event_submission_is_shown_in_its_own_compact_card`, `test_admin_rejection_keeps_event_private_and_sends_feedback_to_applicant`, `test_participant_registration_requires_account_verification_and_saves_selected_races`, `test_event_manager_can_update_age_gender_and_race_rules_and_only_owner_can_change_them`, …
 - `tests/Feature/EventFinanceTest.php` — 388 baris — `EventFinanceTest` — method: `test_owner_of_an_approved_event_can_open_the_finance_page`, `test_admin_can_open_the_finance_page_for_any_event`, `test_user_without_the_event_is_forbidden`, `test_owner_cannot_finance_an_event_that_is_not_approved_yet`, `test_guest_is_redirected_to_login`, `test_registration_income_counts_only_confirmed_payments`, `test_registration_income_ignores_manual_notes`, `test_owner_can_store_an_expense`, …
 - `tests/Feature/EventListingTest.php` — 329 baris — `EventListingTest` — method: `test_public_listing_contains_only_approved_events_and_no_management_controls`, `test_verified_owner_manages_events_from_the_shared_dashboard_not_the_public_listing`, `test_unverified_user_is_prompted_to_verify_before_registering_or_applying`, `test_admin_uses_shared_dashboard_for_management_and_notifications_for_review_only`, `test_admin_can_transfer_an_admin_owned_event_to_a_verified_account`, `test_admin_can_assign_an_unowned_legacy_event_to_a_verified_account`, `test_admin_cannot_transfer_an_event_owned_by_a_non_admin_account`, `test_only_admin_can_transfer_event_ownership`, …
 - `tests/Feature/EventPaymentAccountTest.php` — 258 baris — `EventPaymentAccountTest` — method: `test_organizer_can_submit_an_event_with_a_payment_account`, `test_payment_account_is_optional`, `test_account_number_without_a_bank_name_is_rejected`, `test_account_number_with_letters_is_rejected`, `test_owner_can_change_the_payment_account_from_the_edit_form`, `test_clearing_the_payment_account_removes_it`, `test_registration_page_shows_the_payment_account_to_the_athlete`, `test_registration_page_hides_the_payment_account_for_free_events`, …
-- `tests/Feature/EventRaceFormatTest.php` — 1853 baris — `EventRaceFormatTest` — method: `test_owner_of_an_approved_event_can_open_the_format_page`, `test_admin_can_open_the_format_page_for_any_event`, `test_user_without_the_event_is_forbidden`, `test_owner_cannot_configure_an_event_that_is_not_approved_yet`, `test_guest_is_redirected_to_login`, `test_format_page_shows_usable_defaults_before_anything_is_saved`, `test_format_is_saved_per_category_and_race`, `test_saving_saves_every_category_in_one_submit`, …
-- `tests/Feature/EventRegistrationManagementTest.php` — 1740 baris — `EventRegistrationManagementTest` — method: `test_event_owner_can_update_athlete_data_and_confirm_payment_from_the_roster`, `test_admin_can_edit_a_released_roster_but_not_publish_it`, `test_the_managed_roster_shows_full_biodata_and_a_whatsapp_link`, `test_the_public_roster_stays_free_of_biodata_and_contact_details`, `test_the_public_roster_can_be_searched_by_name_or_club`, `test_the_released_roster_can_be_filtered_by_category_race_and_gender`, `test_the_fee_is_shown_only_to_the_event_manager`, `test_only_a_manager_gets_the_printable_category_toggles`, …
+- `tests/Feature/EventRaceFormatTest.php` — 1854 baris — `EventRaceFormatTest` — method: `test_owner_of_an_approved_event_can_open_the_format_page`, `test_admin_can_open_the_format_page_for_any_event`, `test_user_without_the_event_is_forbidden`, `test_owner_cannot_configure_an_event_that_is_not_approved_yet`, `test_guest_is_redirected_to_login`, `test_format_page_shows_usable_defaults_before_anything_is_saved`, `test_format_is_saved_per_category_and_race`, `test_saving_saves_every_category_in_one_submit`, …
+- `tests/Feature/EventRaceGenderGroupingTest.php` — 305 baris — `EventRaceGenderGroupingTest` — method: `test_grup_dan_babak_dipisah_per_gender_pada_ku_bukan_campuran`, `test_ku_campuran_tetap_boleh_mempertemukan_putra_dan_putri`, `test_final_dibuat_terpisah_untuk_putra_dan_putri`, `test_tunda_atlet_tidak_berpindah_ke_babak_gender_lain`, `test_peringkat_dihitung_ulang_di_dalam_gender_masing_masing`, `test_halaman_atur_grup_menampilkan_peserta_dan_grup_per_gender`
+- `tests/Feature/EventRegistrationManagementTest.php` — 1741 baris — `EventRegistrationManagementTest` — method: `test_event_owner_can_update_athlete_data_and_confirm_payment_from_the_roster`, `test_admin_can_edit_a_released_roster_but_not_publish_it`, `test_the_managed_roster_shows_full_biodata_and_a_whatsapp_link`, `test_the_public_roster_stays_free_of_biodata_and_contact_details`, `test_the_public_roster_can_be_searched_by_name_or_club`, `test_the_released_roster_can_be_filtered_by_category_race_and_gender`, `test_the_fee_is_shown_only_to_the_event_manager`, `test_only_a_manager_gets_the_printable_category_toggles`, …
 - `tests/Feature/EventSimulationSeederTest.php` — 79 baris — `EventSimulationSeederTest` — method: `test_seeder_creates_pending_event_with_login_ready_accounts`, `test_seeder_can_be_run_again_without_duplicating_data`, `test_purge_removes_simulation_but_keeps_real_accounts`
 - `tests/Feature/EventTierTest.php` — 176 baris — `EventTierTest` — method: `test_gratis_hanya_menyimpan_rincian_event_sederhana`, `test_gratis_tidak_membutuhkan_field_lengkap_event_berbayar`, `test_event_gratis_tampil_sebagai_iklan_tanpa_pendaftaran`, `test_halaman_kelola_ditolak_untuk_event_gratis`, `test_dasbor_pemilik_menawarkan_upgrade_dan_menyembunyikan_kelola`
 - `tests/Feature/ExampleTest.php` — 109 baris — `ExampleTest` — method: `test_the_public_homepage_highlights_available_event_platform_features`, `test_the_public_homepage_shows_the_event_empty_state_when_no_events_are_upcoming`, `test_the_public_event_listing_only_displays_approved_events`, `test_the_panitia_dashboard_remains_available_separately`
-- `tests/Feature/GuestDashboardTest.php` — 212 baris — `GuestDashboardTest` — method: `test_verified_user_can_open_their_dashboard_and_see_only_their_registrations`, `test_participant_can_update_races_directly_from_dashboard_table`, `test_paid_participant_cannot_update_races_from_table`, `test_registration_form_does_not_show_already_registered_athletes`, `test_unverified_user_is_prompted_to_verify_and_does_not_see_dashboard_button`, `test_individual_and_club_accounts_can_register_when_registration_is_open`, `test_dashboard_hides_registration_link_until_manager_opens_registration`
+- `tests/Feature/GuestDashboardTest.php` — 239 baris — `GuestDashboardTest` — method: `test_verified_user_can_open_their_dashboard_and_see_only_their_registrations`, `test_participant_can_update_races_directly_from_dashboard_table`, `test_paid_participant_cannot_update_races_from_table`, `test_registration_form_does_not_show_already_registered_athletes`, `test_unverified_user_is_prompted_to_verify_and_does_not_see_dashboard_button`, `test_individual_and_club_accounts_can_register_when_registration_is_open`, `test_dashboard_hides_registration_link_until_manager_opens_registration`, `test_peserta_lunas_melihat_daftar_dan_tombol_sponsor_muncul`
 - `tests/Feature/HomeAuthFormTest.php` — 54 baris — `HomeAuthFormTest` — method: `test_guest_sees_login_and_registration_forms_on_homepage`, `test_authenticated_user_does_not_see_homepage_auth_forms`, `test_failed_login_shows_the_error_in_the_homepage_form`
 - `tests/Feature/LicensePageTest.php` — 50 baris — `LicensePageTest` — method: `test_public_footer_menampilkan_copyright_damai_dan_tautan_lisensi`, `test_halaman_lisensi_dapat_dibuka_tanpa_login`, `test_halaman_lisensi_menampilkan_perbandingan_paket_event`
 - `tests/Feature/MergedFormPagesTest.php` — 158 baris — `MergedFormPagesTest` — method: `test_event_create_and_edit_render_the_same_view`, `test_admin_sees_the_same_shell_for_event_create_and_edit`, `test_event_edit_uses_the_unified_url_without_an_edit_suffix`, `test_account_create_and_edit_render_the_same_view`, `test_account_form_switches_only_by_mode`, `test_new_event_still_requires_a_future_start_date_and_deadline`
@@ -391,8 +409,9 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `tests/Unit/NikParserTest.php` — 90 baris — `NikParserTest` — method: `it_parses_male_nik_with_region_gender_and_birth_date`, `it_detects_female_nik_from_day_above_forty`, `it_reads_two_digit_year_as_1900s_for_values_above_forty_nine`, `it_rejects_nik_that_is_not_sixteen_digits`, `it_rejects_nik_with_unknown_region_code`, `it_rejects_nik_with_invalid_birth_month`, `it_builds_suggested_address_from_region_names`
 - `tests/Unit/PricingWaveTest.php` — 139 baris — `PricingWaveTest` — method: `it_selects_the_wave_matching_the_given_date`, `it_treats_wave_boundaries_as_inclusive`, `active_wave_overrides_only_the_fields_it_fills`, `pricing_falls_back_to_base_fee_outside_any_wave`, `breakdown_uses_the_wave_active_on_the_registration_date`, `a_rule_with_no_base_fee_but_a_wave_still_counts_as_priced`, `wave_summaries_flag_the_wave_active_on_the_given_date`
 
-### Database: migrasi, seeder, factory (39 file)
+### Database: migrasi, seeder, factory (44 file)
 
+- `database/factories/CertificateBackgroundFactory.php` — 26 baris — `CertificateBackgroundFactory` — method: `definition`
 - `database/factories/UserFactory.php` — 45 baris — `UserFactory` — method: `definition`, `unverified`
 - `database/migrations/0001_01_01_000000_create_users_table.php` — 49 baris — method: `up`, `down`
 - `database/migrations/0001_01_01_000001_create_cache_table.php` — 35 baris — method: `up`, `down`
@@ -427,6 +446,10 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `database/migrations/2026_11_27_123844_add_event_tier_and_short_description_to_events_table.php` — 23 baris — method: `up`, `down`
 - `database/migrations/2026_11_27_161502_create_sponsors_table.php` — 40 baris — method: `up`, `down`
 - `database/migrations/2026_11_30_084227_add_bib_to_event_registrations_table.php` — 25 baris — method: `up`, `down`
+- `database/migrations/2026_12_04_115551_create_canva_connections_table.php` — 35 baris — method: `up`, `down`
+- `database/migrations/2026_12_04_220435_create_certificate_backgrounds_table.php` — 30 baris — method: `up`, `down`
+- `database/migrations/2026_12_06_210432_add_gender_to_event_race_tables.php` — 191 baris — method: `up`, `down`
+- `database/migrations/2026_12_06_223824_add_race_order_to_events_table.php` — 30 baris — method: `up`, `down`
 - `database/seeders/DatabaseSeeder.php` — 25 baris — `DatabaseSeeder` — method: `run`
 - `database/seeders/DemoEventRegistrationSeeder.php` — 540 baris — `DemoEventRegistrationSeeder` — method: `run`
 - `database/seeders/EventFinanceSeeder.php` — 68 baris — `EventFinanceSeeder` — method: `run`
@@ -448,11 +471,11 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `config/preview-events.php` — 40 baris
 - `config/primary-admin.php` — 5 baris
 - `config/queue.php` — 129 baris
-- `config/services.php` — 38 baris
+- `config/services.php` — 53 baris
 - `config/session.php` — 233 baris
 - `config/user-roles.php` — 8 baris
 - `routes/console.php` — 8 baris
-- `routes/web.php` — 260 baris
+- `routes/web.php` — 265 baris
 - `scripts/fetch-wilayah-data.php` — 99 baris
 - `scripts/generate-peta-proyek.php` — 220 baris
 - `scripts/inspect-dev-data.php` — 30 baris

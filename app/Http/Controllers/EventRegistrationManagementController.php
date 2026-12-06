@@ -9,8 +9,8 @@ use App\Models\EventRegistrationFinancialEntry;
 use App\Models\User;
 use App\Notifications\CancellationRequestedNotification;
 use App\Services\AssignBibNumber;
-use App\Services\AssignRegistrationCategories;
 use App\Services\CategoryFeeCalculator;
+use App\Services\RaceDaySchedule;
 use App\Services\ReconcileRegistrationFee;
 use App\Services\RegistrationIdentity;
 use App\Services\ResolveEventRegistrationCategory;
@@ -77,15 +77,15 @@ class EventRegistrationManagementController extends Controller
      */
     private const ROSTER_PER_PAGE = 50;
 
-    public function index(Request $request, Event $event): View
+    public function index(Request $request, Event $event, RaceDaySchedule $raceDaySchedule): View
     {
         $this->abortUnlessRosterIsReadable($request, $event);
         $canManage = $this->canManage($request, $event);
 
-        $categoryBreakdown = [];
         $paidWithoutCategory = 0;
         $filterOptions = [];
         $raceColumns = $this->rosterRaceColumns($event);
+        $raceOrder = $raceDaySchedule->entries($event);
         $rosterQuery = collect($request->query())->except(['page', 'event'])->all();
 
         if ($canManage) {
@@ -132,15 +132,6 @@ class EventRegistrationManagementController extends Controller
                 ->orderBy('id')
                 ->paginate(self::ROSTER_PER_PAGE)
                 ->withQueryString();
-
-            $categoryBreakdown = $event->registrations()
-                ->whereNotNull('category')
-                ->selectRaw('category, count(*) as total')
-                ->groupBy('category')
-                ->pluck('total', 'category')
-                ->all();
-
-            arsort($categoryBreakdown);
 
             $paidWithoutCategory = $event->registrations()
                 ->where('payment_status', 'paid')
@@ -230,7 +221,7 @@ class EventRegistrationManagementController extends Controller
             'event' => $event,
             'registrations' => $registrations,
             'canManage' => $canManage,
-            'categoryBreakdown' => $categoryBreakdown,
+            'raceOrder' => $raceOrder,
             'paidWithoutCategory' => $paidWithoutCategory,
             'filters' => $filters,
             'filterOptions' => $filterOptions,
@@ -426,32 +417,68 @@ class EventRegistrationManagementController extends Controller
      * Dipakai pengelola sebelum melepas daftar peserta ke publik, supaya
      * tidak ada peserta yang tayang tanpa kategori.
      */
-    public function assignCategories(Request $request, Event $event): RedirectResponse
+    /**
+     * Simpan urutan blok KU + gender + mata lomba sebagai jadwal hari lomba.
+     * Blok paling atas dilombakan lebih dulu.
+     */
+    public function saveRaceOrder(Request $request, Event $event, RaceDaySchedule $raceDaySchedule): RedirectResponse
     {
         abort_unless($this->canManage($request, $event), 403);
-        abort_unless($event->status === 'approved', 409, 'Kategori peserta hanya dapat dibagikan untuk event yang disetujui.');
-        // Event yang hanya punya nama kategori (category_rules kosong) tidak boleh
-        // membuat halaman ini gagal 409; pembagian otomatis memang tidak akan
-        // mencocokkan apa pun dan dilaporkan lewat ringkasan, bukan error.
+        abort_unless($event->status === 'approved', 409, 'Urutan perlombaan hanya dapat disimpan untuk event yang disetujui.');
 
-        $summary = app(AssignRegistrationCategories::class)->assign($event);
+        $validated = $request->validate([
+            'order' => ['required', 'array', 'min:1'],
+            'order.*.category' => ['required', 'string', 'max:120'],
+            'order.*.gender' => ['present', 'nullable', 'string', Rule::in(['male', 'female', ''])],
+            'order.*.race' => ['present', 'nullable', 'string', 'max:120'],
+        ]);
 
-        $status = $summary['assigned'] > 0
-            ? "{$summary['assigned']} peserta berhasil dipindahkan ke kategori otomatis."
-            : 'Semua peserta yang memenuhi syarat sudah berada di kategori yang benar.';
+        $entries = collect($raceDaySchedule->entries($event))->keyBy('key');
+        $seen = [];
+        $order = [];
 
-        $unassigned = $summary['awaiting_payment'] + $summary['incomplete'] + $summary['no_match'];
-        if ($unassigned > 0) {
-            $status .= " {$unassigned} peserta belum dapat dikategorikan.";
+        foreach (array_values($validated['order']) as $item) {
+            $gender = (string) ($item['gender'] ?? '');
+            $race = (string) ($item['race'] ?? '');
+            $key = RaceDaySchedule::key($item['category'], $gender, $race);
+
+            if (! $entries->has($key)) {
+                throw ValidationException::withMessages([
+                    'order' => 'Daftar urutan berisi blok yang tidak lagi tersedia. Muat ulang halaman lalu coba lagi.',
+                ]);
+            }
+
+            if (isset($seen[$key])) {
+                throw ValidationException::withMessages([
+                    'order' => 'Ada blok yang muncul lebih dari sekali di daftar urutan.',
+                ]);
+            }
+
+            $seen[$key] = true;
+            $order[] = [
+                'category' => $item['category'],
+                'gender' => $gender,
+                'race' => $race,
+            ];
         }
-        if (empty($event->category_rules)) {
-            $status .= ' Pengelola kejuaraan belum mengatur aturan kategori peserta; atur kategori dulu agar pembagian KU otomatis bisa mencocokkan.';
+
+        // Peserta yang baru masuk setelah halaman dibuka tetap ikut tersimpan
+        // di bagian akhir, bukan hilang dari jadwal.
+        foreach ($entries as $key => $entry) {
+            if (! isset($seen[$key])) {
+                $order[] = [
+                    'category' => $entry['category'],
+                    'gender' => $entry['gender'],
+                    'race' => $entry['race'],
+                ];
+            }
         }
+
+        $raceDaySchedule->save($event, $order);
 
         return redirect()
             ->route('events.registrations.index', $event)
-            ->with('status', $status)
-            ->with('category_summary', $summary);
+            ->with('status', 'Urutan perlombaan tersimpan.');
     }
 
     public function publish(Request $request, Event $event): RedirectResponse

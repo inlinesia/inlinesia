@@ -1748,3 +1748,84 @@ if (eventTierInputs.length > 0) {
     applyEventTier();
 }
 
+// Urutan perlombaan: geser blok KU + gender + mata lomba, atau pakai tombol
+// naik/turun untuk layar sentuh dan keyboard. Urutan input tersembunyi ikut
+// berpindah bersama barisnya, jadi server menerima urutan yang terlihat.
+(() => {
+    const list = document.querySelector('[data-race-order-list]');
+    if (!(list instanceof HTMLElement) || list.dataset.sortable !== 'true') return;
+
+    let dragged = null;
+
+    const items = () => Array.from(list.querySelectorAll('[data-race-order-item]'));
+
+    const refreshPositions = () => {
+        const rows = items();
+
+        rows.forEach((item, index) => {
+            const position = item.querySelector('[data-race-order-position]');
+            if (position) position.textContent = `${index + 1}.`;
+
+            item.querySelectorAll('[data-race-order-move]').forEach((button) => {
+                if (!(button instanceof HTMLButtonElement)) return;
+                button.disabled = button.dataset.raceOrderMove === 'up'
+                    ? index === 0
+                    : index === rows.length - 1;
+            });
+        });
+    };
+
+    list.addEventListener('dragstart', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const item = event.target.closest('[data-race-order-item]');
+        if (!(item instanceof HTMLElement)) return;
+
+        dragged = item;
+        item.classList.add('is-dragging');
+        if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', item.dataset.raceOrderKey ?? '');
+        }
+    });
+
+    list.addEventListener('dragover', (event) => {
+        if (!dragged) return;
+        event.preventDefault();
+
+        if (!(event.target instanceof Element)) return;
+        const target = event.target.closest('[data-race-order-item]');
+        if (!(target instanceof HTMLElement) || target === dragged) return;
+
+        const rect = target.getBoundingClientRect();
+        const after = event.clientY > rect.top + rect.height / 2;
+        list.insertBefore(dragged, after ? target.nextElementSibling : target);
+    });
+
+    list.addEventListener('drop', (event) => event.preventDefault());
+
+    list.addEventListener('dragend', () => {
+        if (dragged) dragged.classList.remove('is-dragging');
+        dragged = null;
+        refreshPositions();
+    });
+
+    list.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('[data-race-order-move]');
+        if (!(button instanceof HTMLButtonElement)) return;
+
+        const item = button.closest('[data-race-order-item]');
+        if (!(item instanceof HTMLElement)) return;
+
+        if (button.dataset.raceOrderMove === 'up' && item.previousElementSibling) {
+            list.insertBefore(item, item.previousElementSibling);
+        } else if (button.dataset.raceOrderMove === 'down' && item.nextElementSibling) {
+            list.insertBefore(item.nextElementSibling, item);
+        }
+
+        refreshPositions();
+    });
+
+    refreshPositions();
+})();
+

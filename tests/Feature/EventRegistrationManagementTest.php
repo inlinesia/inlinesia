@@ -7,7 +7,6 @@ use App\Models\EventRegistration;
 use App\Models\User;
 use App\Notifications\CancellationRequestedNotification;
 use App\Services\AssignBibNumber;
-use App\Services\AssignRegistrationCategories;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -846,136 +845,128 @@ class EventRegistrationManagementTest extends TestCase
         ]);
     }
 
-    public function test_owner_can_assign_categories_to_every_paid_participant_in_one_click(): void
+    public function test_race_order_card_lists_paid_participants_by_ku_gender_and_race(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner);
+        $this->addPaidRaceRegistration($event, 'Atlet Putra', 'Junior Putra', 'male', ['Classic Slalom', 'Speed Slalom'], '3201010101100001');
+        $this->addPaidRaceRegistration($event, 'Atlet Putra Dua', 'Junior Putra', 'male', ['Classic Slalom'], '3201010101100007');
+        $this->addPaidRaceRegistration($event, 'Atlet Putri', 'Junior Putri', 'female', ['Classic Slalom'], '3201014101100002');
 
-        $male = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Putra');
-        $female = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Putri', '3201010101100009');
-        $awaitingPayment = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Belum Bayar', '3201010101100010');
-
-        $male->update(['payment_status' => 'paid']);
-        $female->update(['payment_status' => 'paid', 'gender' => 'female']);
-
-        $this->actingAs($owner)
+        $response = $this->actingAs($owner)
             ->get(route('events.registrations.index', $event))
             ->assertOk()
-            ->assertSee('Bagikan KU otomatis')
-            ->assertSee(route('events.registrations.categories.assign', $event), false);
+            ->assertSee('Urutan perlombaan')
+            ->assertSee('data-race-order-category="Junior Putra"', false)
+            ->assertSee('data-race-order-gender="male"', false)
+            ->assertSee('data-race-order-race="Classic Slalom"', false)
+            ->assertSee('Simpan')
+            ->assertDontSee('Bagikan KU otomatis')
+            ->assertDontSee('Siapa masuk KU mana');
+
+        preg_match_all('/data-race-order-count="(\d+)"/', $response->getContent(), $matches);
+        $this->assertSame(['2', '1', '1'], $matches[1]);
+
+        $this->assertFalse(Route::has('events.registrations.categories.assign'));
+    }
+
+    public function test_owner_can_save_race_order_and_the_public_schedule_follows_it(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $this->addPaidRaceRegistration($event, 'Atlet Putra', 'Junior Putra', 'male', ['Classic Slalom', 'Speed Slalom'], '3201010101100003');
+        $this->addPaidRaceRegistration($event, 'Atlet Putri', 'Junior Putri', 'female', ['Classic Slalom'], '3201014101100004');
+
+        $order = [
+            ['category' => 'Junior Putri', 'gender' => 'female', 'race' => 'Classic Slalom'],
+            ['category' => 'Junior Putra', 'gender' => 'male', 'race' => 'Speed Slalom'],
+            ['category' => 'Junior Putra', 'gender' => 'male', 'race' => 'Classic Slalom'],
+        ];
 
         $this->actingAs($owner)
-            ->from(route('events.registrations.index', $event))
-            ->post(route('events.registrations.categories.assign', $event))
+            ->put(route('events.registrations.race-order.update', $event), ['order' => $order])
             ->assertRedirect(route('events.registrations.index', $event))
-            ->assertSessionHas('status')
-            ->assertSessionHas('category_summary');
+            ->assertSessionHas('status', 'Urutan perlombaan tersimpan.');
 
-        $this->assertDatabaseHas('event_registrations', [
-            'id' => $male->id,
-            'category' => 'Junior Putra',
-        ]);
-        $this->assertDatabaseHas('event_registrations', [
-            'id' => $female->id,
-            'category' => 'Junior Putri',
-        ]);
-
-        // Peserta yang pembayarannya belum terkonfirmasi tidak boleh ikut
-        // diberi kategori, sama seperti aturan saat pendaftaran disimpan.
-        $this->assertDatabaseHas('event_registrations', [
-            'id' => $awaitingPayment->id,
-            'category' => null,
-        ]);
-    }
-
-    public function test_category_assignment_reports_participants_that_cannot_be_categorised(): void
-    {
-        $owner = User::factory()->create(['role' => 'club_manager']);
-        $event = $this->createEvent($owner);
-
-        $incomplete = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Tanpa Mata Lomba', '3201010101100011');
-        $incomplete->update(['payment_status' => 'paid', 'races' => []]);
-
-        $noMatch = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Terlalu Tua', $this->nikFor('male', '2000-01-01', 12));
-        $noMatch->update(['payment_status' => 'paid', 'date_of_birth' => '2000-01-01']);
+        $this->assertSame($order, $event->fresh()->race_order);
 
         $this->actingAs($owner)
-            ->from(route('events.registrations.index', $event))
-            ->post(route('events.registrations.categories.assign', $event))
-            ->assertRedirect(route('events.registrations.index', $event))
-            ->assertSessionHas('status');
-
-        $summary = session('category_summary');
-
-        $this->assertSame(1, $summary['incomplete']);
-        $this->assertSame(1, $summary['no_match']);
-        $this->assertSame(0, $summary['assigned']);
-        $this->assertCount(2, $summary['unassigned']);
-        $this->assertSame(
-            ['Atlet Tanpa Mata Lomba', 'Atlet Terlalu Tua'],
-            array_column($summary['unassigned'], 'participant_name')
-        );
-
-        $this->assertDatabaseHas('event_registrations', ['id' => $incomplete->id, 'category' => null]);
-        $this->assertDatabaseHas('event_registrations', ['id' => $noMatch->id, 'category' => null]);
+            ->get(route('events.race.order', $event))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Jadwal urutan perlombaan',
+                'Junior Putri',
+                'Classic Slalom',
+                'Junior Putra',
+                'Speed Slalom',
+            ]);
     }
 
-    public function test_category_assignment_moves_participants_when_the_category_rules_change(): void
+    public function test_race_order_is_read_only_for_participants_while_admin_can_save(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
+        $participant = User::factory()->create(['role' => 'individual']);
+        $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->createEvent($owner);
-        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']));
-        $registration->update(['payment_status' => 'paid', 'category' => 'Junior Putri']);
+        $event->update(['participants_published' => true]);
+        $this->addPaidRaceRegistration($event, 'Atlet Putra', 'Junior Putra', 'male', ['Classic Slalom'], '3201010101100005');
 
-        $rules = $event->category_rules;
-        $rules[0]['name'] = 'Junior Putri';
-        $rules[0]['genders'] = ['female'];
-        $rules[1]['name'] = 'Putar Dewasa';
-        $rules[1]['genders'] = ['male'];
-        $event->update(['category_rules' => $rules]);
+        $order = [['category' => 'Junior Putra', 'gender' => 'male', 'race' => 'Classic Slalom']];
 
-        $this->actingAs($owner)
-            ->post(route('events.registrations.categories.assign', $event))
-            ->assertRedirect(route('events.registrations.index', $event));
+        $this->actingAs($participant)
+            ->get(route('events.registrations.index', $event))
+            ->assertOk()
+            ->assertSee('Urutan perlombaan')
+            ->assertSee('Read-only')
+            ->assertSee('data-sortable="false"', false)
+            ->assertDontSee('data-sortable="true"', false)
+            ->assertDontSee(route('events.registrations.race-order.update', $event), false);
 
-        $this->assertDatabaseHas('event_registrations', [
-            'id' => $registration->id,
-            'category' => 'Putar Dewasa',
-        ]);
-    }
-
-    public function test_category_assignment_is_forbidden_for_accounts_that_do_not_manage_the_event(): void
-    {
-        $owner = User::factory()->create(['role' => 'club_manager']);
-        $other = User::factory()->create(['role' => 'club_manager']);
-        $event = $this->createEvent($owner);
-        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']));
-        $registration->update(['payment_status' => 'paid']);
-
-        $this->actingAs($other)
-            ->post(route('events.registrations.categories.assign', $event))
+        $this->actingAs($participant)
+            ->put(route('events.registrations.race-order.update', $event), ['order' => $order])
             ->assertForbidden();
 
-        // Admin boleh membagi kategori karena turut mengatur peserta.
-        $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->post(route('events.registrations.categories.assign', $event))
+        $this->actingAs($admin)
+            ->put(route('events.registrations.race-order.update', $event), ['order' => $order])
             ->assertRedirect(route('events.registrations.index', $event));
 
-        $this->assertDatabaseHas('event_registrations', [
-            'id' => $registration->id,
-            'category' => 'Junior Putra',
-        ]);
+        $this->assertSame($order, $event->fresh()->race_order);
     }
 
-    public function test_category_assignment_is_blocked_for_unapproved_events(): void
+    public function test_race_order_keeps_an_entry_without_gender_or_race(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner);
-        $event->update(['status' => 'pending']);
+        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']));
+        $registration->update([
+            'payment_status' => 'paid',
+            'category' => 'Junior Putra',
+            'gender' => '',
+            'races' => [],
+        ]);
+
+        $order = [['category' => 'Junior Putra', 'gender' => '', 'race' => '']];
 
         $this->actingAs($owner)
-            ->post(route('events.registrations.categories.assign', $event))
-            ->assertStatus(409);
+            ->put(route('events.registrations.race-order.update', $event), ['order' => $order])
+            ->assertRedirect(route('events.registrations.index', $event));
+
+        $this->assertSame($order, $event->fresh()->race_order);
+    }
+
+    public function test_race_order_rejects_blocks_that_are_not_in_the_current_schedule(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $this->addPaidRaceRegistration($event, 'Atlet Putra', 'Junior Putra', 'male', ['Classic Slalom'], '3201010101100006');
+
+        $this->actingAs($owner)
+            ->put(route('events.registrations.race-order.update', $event), [
+                'order' => [['category' => 'KU Fiktif', 'gender' => 'male', 'race' => 'Classic Slalom']],
+            ])
+            ->assertSessionHasErrors('order');
+
+        $this->assertNull($event->fresh()->race_order);
     }
 
     public function test_roster_can_be_filtered_by_column(): void
@@ -1582,106 +1573,21 @@ class EventRegistrationManagementTest extends TestCase
         $this->assertStringNotContainsString('→', $html);
     }
 
-    public function test_assign_categories_groups_participants_by_ku_race_and_gender(): void
-    {
-        $owner = User::factory()->create(['role' => 'club_manager']);
-        $event = $this->createGroupingEvent($owner, 'Junior', 'male');
-
-        $this->addPaidRegistration($event, 'Atlet Putra A', 'male', '3201010101100001');
-        $this->addPaidRegistration($event, 'Atlet Putra B', 'male', '3201010101100002');
-        $this->addPaidRegistration($event, 'Atlet Putri C', 'female', '3201014101100003');
-
-        $summary = app(AssignRegistrationCategories::class)->preview($event->refresh());
-
-        // KU sama + mata lomba sama + gender sama = satu grup lawan; gender dipisah
-        // kalau kategori BUKAN campuran.
-        $this->assertCount(2, $summary['groups']);
-
-        $maleGroup = collect($summary['groups'])->firstWhere('gender', 'male');
-        $femaleGroup = collect($summary['groups'])->firstWhere('gender', 'female');
-
-        $this->assertSame(['Atlet Putra A', 'Atlet Putra B'], $maleGroup['names']);
-        $this->assertFalse($maleGroup['campuran']);
-        $this->assertSame(2, $maleGroup['count']);
-        $this->assertSame('Junior', $maleGroup['category']);
-        $this->assertSame('Classic Slalom', $maleGroup['race']);
-        $this->assertSame(['Atlet Putri C'], $femaleGroup['names']);
-        $this->assertSame(1, $femaleGroup['count']);
-    }
-
-    public function test_assign_categories_campuran_allows_opponents_across_gender(): void
-    {
-        $owner = User::factory()->create(['role' => 'club_manager']);
-        $event = $this->createGroupingEvent($owner, 'Campuran', 'mixed');
-
-        $this->addPaidRegistration($event, 'Atlet Putra A', 'male', '3201010101100001');
-        $this->addPaidRegistration($event, 'Atlet Putri C', 'female', '3201014101100003');
-
-        $summary = app(AssignRegistrationCategories::class)->preview($event->refresh());
-
-        // Campuran: gender tidak memisah; nama dalam 1 grup = lawan antar gender.
-        $this->assertCount(1, $summary['groups']);
-        $this->assertTrue($summary['groups'][0]['campuran']);
-        $this->assertNull($summary['groups'][0]['gender']);
-        $this->assertSame(2, $summary['groups'][0]['count']);
-        $this->assertSame(['Atlet Putra A', 'Atlet Putri C'], $summary['groups'][0]['names']);
-    }
-
-    public function test_assign_categories_does_not_fail_409_when_category_rules_are_empty(): void
-    {
-        $owner = User::factory()->create(['role' => 'club_manager']);
-        $event = $this->createEvent($owner);
-        $event->update(['category_rules' => []]);
-        $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), 'Atlet Tanpa Aturan');
-        $registration->update(['payment_status' => 'paid']);
-
-        $this->actingAs($owner)
-            ->from(route('events.registrations.index', $event))
-            ->post(route('events.registrations.categories.assign', $event))
-            ->assertRedirect(route('events.registrations.index', $event))
-            ->assertSessionHas('status')
-            ->assertSessionHas('category_summary');
-
-        // Tidak ada 409; kategori tidak diubah karena tidak ada aturan yang cocok.
-        $this->assertDatabaseHas('event_registrations', [
-            'id' => $registration->id,
-            'payment_status' => 'paid',
-        ]);
-    }
-
-    private function createGroupingEvent(User $owner, string $category, string $genderGroup): Event
-    {
-        $startDate = today()->addMonth();
-
-        return Event::create([
-            'submitted_by' => $owner->id,
-            'name' => 'Kejuaraan Grup '.$category,
-            'start_date' => $startDate->format('Y-m-d'),
-            'end_date' => $startDate->copy()->addDay()->format('Y-m-d'),
-            'venue' => 'GOR Tulungagung',
-            'venue_address' => 'Tulungagung',
-            'organizer_whatsapp' => '081111111111',
-            'scale' => 'Kabupaten',
-            'categories' => [$category],
-            'category_rules' => [[
-                'name' => $category,
-                'birth_date_from' => '2010-01-01',
-                'birth_date_to' => '2020-12-31',
-                'genders' => ['male', 'female'],
-                'gender_group' => $genderGroup,
-                'races' => ['Classic Slalom'],
-            ]],
-            'races' => ['Classic Slalom'],
-            'schedule' => ['Final'],
-            'status' => 'approved',
-            'registration_open' => true,
-        ]);
-    }
-
-    private function addPaidRegistration(Event $event, string $name, string $gender, string $nik): EventRegistration
-    {
+    private function addPaidRaceRegistration(
+        Event $event,
+        string $name,
+        string $category,
+        string $gender,
+        array $races,
+        string $nik,
+    ): EventRegistration {
         $registration = $this->createRegistration($event, User::factory()->create(['role' => 'individual']), $name, $nik);
-        $registration->update(['payment_status' => 'paid', 'gender' => $gender, 'races' => ['Classic Slalom']]);
+        $registration->update([
+            'payment_status' => 'paid',
+            'category' => $category,
+            'gender' => $gender,
+            'races' => $races,
+        ]);
 
         return $registration->refresh();
     }

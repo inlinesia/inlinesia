@@ -27,6 +27,29 @@
         <span class="race-badge is-running">Sedang berlangsung</span> sedang dilombakan sekarang.
     </p>
 
+    @if ($schedule !== [])
+        <section class="race-order-schedule" aria-label="Jadwal urutan perlombaan">
+            <div class="form-section-heading">
+                <span class="form-step">01</span>
+                <div>
+                    <h2>Jadwal urutan perlombaan</h2>
+                    <p>Paling atas dilombakan lebih dulu, lalu turun sampai yang terakhir.</p>
+                </div>
+            </div>
+            <ol class="race-order-schedule-list">
+                @foreach ($schedule as $item)
+                    <li>
+                        <span class="race-order-schedule-number">{{ $loop->iteration }}</span>
+                        <strong>{{ $item['category'] }}</strong>
+                        <span>{{ $item['gender_label'] }}</span>
+                        <span>{{ $item['race_label'] }}</span>
+                        <small>{{ $item['count'] }} peserta</small>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+
     @if ($sections->isEmpty())
         <div class="listing-empty-state">
             <span aria-hidden="true">🏁</span>

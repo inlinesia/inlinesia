@@ -8,6 +8,7 @@ use App\Models\EventRaceEntry;
 use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
 use App\Services\ChampionHistory;
+use App\Services\RaceDaySchedule;
 use App\Services\RaceHeatBuilder;
 use App\Services\RaceStandings;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ class EventRaceDayController extends Controller
     public function __construct(
         private readonly RaceHeatBuilder $heats,
         private readonly RaceStandings $standings,
+        private readonly RaceDaySchedule $schedule,
     ) {}
 
     /**
@@ -274,6 +276,7 @@ class EventRaceDayController extends Controller
     private function groupsFor(Event $event, EventCategoryRaceSetting $setting): Collection
     {
         $ladder = $setting->stageLadder();
+        $positions = $this->schedule->positions($event);
 
         return $event->raceGroups()
             ->where('category', $setting->category)
@@ -298,11 +301,16 @@ class EventRaceDayController extends Controller
                     ->whereHas('heats')
                     ->exists();
             })
-            ->sortBy(fn (EventRaceGroup $group): array => [
-                array_search($group->stage, $ladder, true) ?: count($ladder),
-                $group->genderSortOrder(),
-                (int) $group->number,
-            ])
+            ->sortBy(function (EventRaceGroup $group) use ($ladder, $positions): array {
+                $position = $positions[RaceDaySchedule::key($group->category, $group->gender, $group->race)] ?? null;
+
+                return [
+                    $position ?? PHP_INT_MAX,
+                    $position === null ? $group->genderSortOrder() : 0,
+                    array_search($group->stage, $ladder, true) ?: count($ladder),
+                    (int) $group->number,
+                ];
+            })
             ->values();
     }
 

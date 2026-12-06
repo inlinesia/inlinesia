@@ -48,6 +48,7 @@ class Event extends Model
         'payment_account_holder',
         'force_majeure',
         'schedule',
+        'race_order',
         'status',
         'decision_note',
         'reviewed_by',
@@ -70,6 +71,7 @@ class Event extends Model
             'participants_published' => 'boolean',
             'participants_published_at' => 'datetime',
             'schedule' => 'array',
+            'race_order' => 'array',
         ];
     }
 
