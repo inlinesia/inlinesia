@@ -916,12 +916,6 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSee('data-race-order-gender="male"', false)
             ->assertSee('data-race-order-race="Classic Slalom"', false)
             ->assertSee('Simpan')
-            ->assertSee(e(route('owner.events.race.scheme', [
-                'event' => $event,
-                'kategori' => 'Junior Putra',
-                'mata_lomba' => 'Classic Slalom',
-                'gender' => 'male',
-            ])), false)
             ->assertDontSee('Bagikan KU otomatis')
             ->assertDontSee('Siapa masuk KU mana');
 

@@ -19,7 +19,6 @@ use App\Http\Controllers\EventFinanceController;
 use App\Http\Controllers\EventListingController;
 use App\Http\Controllers\EventRaceDayController;
 use App\Http\Controllers\EventRaceOrderController;
-use App\Http\Controllers\EventRaceSchemeController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\EventRegistrationManagementController;
 use App\Http\Controllers\GuestDashboardController;
@@ -118,12 +117,6 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('owner.events.finance.update');
     Route::delete('/dasbor-peserta/kejuaraan/{event}/keuangan/{transaction}', [EventFinanceController::class, 'destroy'])
         ->name('owner.events.finance.destroy');
-    // Kategori dikirim lewat query string (?kategori=) karena nama kategori
-    // bebas berisi spasi dan simbol sehingga tidak aman dipakai sebagai segmen URL.
-    Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/skema', [EventRaceSchemeController::class, 'show'])
-        ->name('owner.events.race.scheme');
-    Route::put('/dasbor-peserta/kejuaraan/{event}/perlombaan/skema', [EventRaceSchemeController::class, 'update'])
-        ->name('owner.events.race.scheme.update');
     Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/hari', [EventRaceDayController::class, 'show'])
         ->name('owner.events.race.day');
     Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/babak', [EventRaceDayController::class, 'buildHeats'])
