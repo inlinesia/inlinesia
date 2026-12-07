@@ -626,6 +626,160 @@
     color: #f5f5f4;
 }
 
+/* ------------------------ SKEMA GRUP & BABAK SATU BARIS ------------------- */
+
+.race-scheme-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin: 0 0 20px;
+}
+
+.race-scheme-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 13px;
+    border: 1px solid var(--race-line);
+    border-radius: 10px;
+    background: var(--race-chip);
+}
+
+.race-scheme-summary-item small {
+    color: #b3b6bd;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+}
+
+.race-scheme-summary-item strong {
+    color: #f5f5f4;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.race-scheme-board {
+    margin: 0 0 22px;
+    padding: 15px;
+    border: 1px solid var(--race-line);
+    border-radius: 12px;
+    background: var(--race-chip);
+}
+
+.race-scheme-board-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.race-scheme-board-heading h2 {
+    margin: 6px 0 4px;
+    color: #f5f5f4;
+    font-size: 18px;
+}
+
+.race-scheme-board-heading p {
+    margin: 0;
+    color: #b3b6bd;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.race-scheme-gender {
+    flex: none;
+    padding: 5px 10px;
+    border: 1px solid var(--race-line);
+    border-radius: 9999px;
+    color: #f5f5f4;
+    background: rgba(0, 0, 0, .14);
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.race-scheme-flow {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.race-scheme-stage {
+    flex: 0 0 190px;
+    padding: 11px;
+    border: 1px solid var(--race-line);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .14);
+}
+
+.race-scheme-stage.is-champion {
+    border-color: rgba(243, 220, 176, .45);
+    background: rgba(243, 220, 176, .06);
+}
+
+.race-scheme-stage-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.race-scheme-stage-heading h3 {
+    margin: 0;
+    color: #f5f5f4;
+    font-size: 12px;
+}
+
+.race-scheme-stage-heading small {
+    color: #b3b6bd;
+    font-size: 9px;
+}
+
+.race-scheme-slots {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 9px;
+}
+
+.race-scheme-slot {
+    padding: 5px 7px;
+    border: 1px dashed var(--race-line);
+    border-radius: 6px;
+    color: #d4d6da;
+    font-size: 9px;
+    text-align: center;
+}
+
+.race-scheme-slot.is-empty,
+.race-scheme-slot.is-more {
+    color: #b3b6bd;
+    font-style: italic;
+}
+
+.race-scheme-stage p {
+    margin: 0;
+    color: #b3b6bd;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.race-scheme-arrow {
+    display: grid;
+    flex: 0 0 18px;
+    place-items: center;
+    color: #b3b6bd;
+    font-size: 17px;
+}
+
+@media (max-width: 720px) {
+    .race-scheme-board-heading {
+        flex-direction: column;
+    }
+}
+
 /* --------------------------- HALAMAN URUTAN LOMBA ------------------------- */
 
 .race-order-schedule {

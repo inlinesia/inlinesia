@@ -916,6 +916,12 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSee('data-race-order-gender="male"', false)
             ->assertSee('data-race-order-race="Classic Slalom"', false)
             ->assertSee('Simpan')
+            ->assertSee(e(route('owner.events.race.scheme', [
+                'event' => $event,
+                'kategori' => 'Junior Putra',
+                'mata_lomba' => 'Classic Slalom',
+                'gender' => 'male',
+            ])), false)
             ->assertDontSee('Bagikan KU otomatis')
             ->assertDontSee('Siapa masuk KU mana');
 
@@ -975,6 +981,7 @@ class EventRegistrationManagementTest extends TestCase
             ->assertSee('Read-only')
             ->assertSee('data-sortable="false"', false)
             ->assertDontSee('data-sortable="true"', false)
+            ->assertDontSee('Atur Grup/Babak')
             ->assertDontSee(route('events.registrations.race-order.update', $event), false);
 
         $this->actingAs($participant)

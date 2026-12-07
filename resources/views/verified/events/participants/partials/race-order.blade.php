@@ -42,6 +42,13 @@
                     <span class="race-order-count">{{ $item['count'] }} peserta</span>
 
                     @if ($canManage)
+                        @if ($item['race'] !== '')
+                            <a
+                                class="race-order-scheme-link"
+                                draggable="false"
+                                href="{{ route('owner.events.race.scheme', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race'], 'gender' => $item['gender']]) }}"
+                            >Atur Grup/Babak</a>
+                        @endif
                         <span class="race-order-controls">
                             <button type="button" data-race-order-move="up" aria-label="Naikkan {{ $item['category'] }} {{ $item['gender_label'] }} {{ $item['race_label'] }}">↑</button>
                             <button type="button" data-race-order-move="down" aria-label="Turunkan {{ $item['category'] }} {{ $item['gender_label'] }} {{ $item['race_label'] }}">↓</button>
