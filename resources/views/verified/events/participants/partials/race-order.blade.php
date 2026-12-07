@@ -46,8 +46,8 @@
                             <a
                                 class="race-order-scheme-link"
                                 draggable="false"
-                                href="{{ route('owner.events.race.scheme', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race'], 'gender' => $item['gender']]) }}"
-                            >Atur Grup/Babak</a>
+                                href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race']]) }}"
+                            >Bagan Turnamen</a>
                         @endif
                         <span class="race-order-controls">
                             <button type="button" data-race-order-move="up" aria-label="Naikkan {{ $item['category'] }} {{ $item['gender_label'] }} {{ $item['race_label'] }}">↑</button>
