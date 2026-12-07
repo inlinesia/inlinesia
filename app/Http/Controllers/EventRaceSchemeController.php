@@ -32,7 +32,15 @@ class EventRaceSchemeController extends Controller
         $race = $this->selectedRace($request, $races);
         $gender = $this->selectedGender($request);
         $setting = $event->raceSettingFor($category, $race);
-        $entrantCount = $this->entrantQuery($event, $category, $race, $gender)->count();
+        $entrantQuery = $this->entrantQuery($event, $category, $race, $gender);
+        $entrantCount = $entrantQuery->count();
+        $participantNames = (clone $entrantQuery)
+            ->get(['participant_name'])
+            ->map(fn ($registration): string => trim((string) $registration->participant_name))
+            ->filter()
+            ->values()
+            ->all();
+        usort($participantNames, fn (string $a, string $b): int => strnatcasecmp($a, $b));
 
         return view('verified.events.race.scheme', [
             'isAdmin' => $isAdmin,
@@ -45,6 +53,7 @@ class EventRaceSchemeController extends Controller
             'genderLabel' => $this->genderLabel($gender),
             'setting' => $setting,
             'entrantCount' => $entrantCount,
+            'participantNames' => $participantNames,
             'scheme' => $this->scheme($setting, $entrantCount),
             'hideSidebar' => true,
         ]);
@@ -98,7 +107,7 @@ class EventRaceSchemeController extends Controller
             ]);
         }
 
-        $usesSemiFinal = in_array($validated['stages'], ['semi_final', 'qualification_round'], true);
+        $usesSemiFinal = in_array($validated['stages'], ['perempatfinal', 'semi_final', 'qualification_round'], true);
         if ($usesSemiFinal && (int) ($validated['semi_finalists'] ?? 0) < 2) {
             throw ValidationException::withMessages([
                 'semi_finalists' => 'Peserta semifinal minimal dua orang.',
@@ -177,6 +186,11 @@ class EventRaceSchemeController extends Controller
                     $seats = (int) $setting->qualify_count * max(1, $heatCount);
                     $prefix = 'Penyisihan';
                     $detail = $setting->qualify_count.' orang lolos per babak · ±'.$seats.' kursi dari '.$heatCount.' babak';
+                    break;
+                case 'perempatfinal':
+                    $seats = (int) $setting->finalists;
+                    $prefix = 'Perempatfinal';
+                    $detail = $seats.' kursi perempat final dari hasil penyisihan.';
                     break;
                 case 'semi_final':
                     $seats = (int) $setting->semi_finalists;

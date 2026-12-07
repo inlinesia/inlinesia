@@ -939,7 +939,7 @@ class EventRaceFormatTest extends TestCase
 
         $this->assertSame(2, substr_count($response->getContent(), 'Juara 1'));
         $response->assertDontSee('name="stage"');
-        $response->assertSee('Langsung menang tanpa final', false);
+        $response->assertSee('Juara', false);
     }
 
     public function test_qualification_round_adds_a_stage_between_the_heat_and_the_semi_final(): void
@@ -962,7 +962,7 @@ class EventRaceFormatTest extends TestCase
         $response = $this->actingAs($owner)
             ->get(route('owner.events.race.day', ['event' => $event, 'kategori' => 'Junior']))
             ->assertOk()
-            ->assertSee('Babak penyisihan')
+            ->assertSee('Penyisihan')
             ->assertSee('Semifinal');
 
         // Penyisihan menampung seluruh yang lolos dari babak grup (1 × 3).

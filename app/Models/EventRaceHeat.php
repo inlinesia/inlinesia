@@ -10,7 +10,8 @@ class EventRaceHeat extends Model
 {
     public const STAGES = [
         'heat' => 'Babak heats',
-        'qualification' => 'Babak penyisihan',
+        'qualification' => 'Penyisihan',
+        'perempatfinal' => 'Perempat final',
         'semi_final' => 'Semifinal',
         'final' => 'Final',
     ];

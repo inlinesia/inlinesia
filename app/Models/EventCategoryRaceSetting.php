@@ -23,21 +23,24 @@ class EventCategoryRaceSetting extends Model
      * - no_final:            grup saja, juara diumumkan per babak
      */
     public const STAGES = [
-        'qualification_round' => 'Babak penyisihan',
-        'semi_final' => 'Ada semifinal',
-        'direct_final' => 'Langsung ke final',
-        'no_final' => 'Langsung menang tanpa final',
+        'qualification_round' => 'Penyisihan',
+        'perempatfinal' => 'Perempat final',
+        'semi_final' => 'Semifinal',
+        'direct_final' => 'Final',
+        'no_final' => 'Juara',
     ];
 
     public const STAGE_HINTS = [
-        'qualification_round' => 'Tangga paling panjang: babak awal → penyisihan → semifinal → final.',
+        'qualification_round' => 'Babak awal → penyisihan → semifinal → final.',
+        'perempatfinal' => 'Babak awal → perempat final → semifinal → final.',
         'semi_final' => 'Babak awal → semifinal → final.',
-        'direct_final' => 'Babak awal → final langsung, tanpa semifinal.',
-        'no_final' => 'Babak awal saja. Tiap babak mengumumkan juara 1, 2, 3 sendiri, jadi anak yang pesertanya sedikit tetap mendapat medali.',
+        'direct_final' => 'Babak awal/penyisihan → final langsung.',
+        'no_final' => 'Babak awal saja. Juara diumumkan.',
     ];
 
     public const STAGE_LADDERS = [
         'qualification_round' => ['heat', 'qualification', 'semi_final', 'final'],
+        'perempatfinal' => ['heat', 'perempatfinal', 'semi_final', 'final'],
         'semi_final' => ['heat', 'semi_final', 'final'],
         'direct_final' => ['heat', 'final'],
         'no_final' => ['heat'],

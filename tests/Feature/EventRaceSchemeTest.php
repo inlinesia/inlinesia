@@ -38,7 +38,7 @@ class EventRaceSchemeTest extends TestCase
             ->assertOk()
             ->assertViewIs('verified.events.race.scheme')
             ->assertSeeText('Atur Grup & Babak')
-            ->assertSee('DENAH SISTEM GUGUR')
+            ->assertSee('bagan')
             ->assertSee('Peserta per babak')
             ->assertSee('Semifinal')
             ->assertSee('Final')
@@ -134,6 +134,49 @@ class EventRaceSchemeTest extends TestCase
             'status' => 'approved',
             'registration_open' => true,
         ]);
+    }
+
+    public function test_direct_final_bagan_renders_penyisihan_groups_and_final_slots(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+        $event->raceSettings()->create($this->settingAttributes([
+            'runners_per_heat' => 5,
+            'athletes_per_group' => 15,
+            'qualify_count' => 2,
+            'stages' => 'direct_final',
+            'finalists' => 6,
+            'champion_count' => 3,
+        ]));
+
+        for ($i = 1; $i <= 15; $i++) {
+            $registration = $this->makeEntrant($event, 'male');
+            $registration->update(['participant_name' => (string) $i]);
+        }
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.scheme', [
+                'event' => $event,
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'gender' => 'male',
+            ]))
+            ->assertOk()
+            ->assertSee('bagan')
+            ->assertSee('Penyisihan')
+            ->assertSee('Final')
+            ->assertSee('Grup 1')
+            ->assertSee('Grup 2')
+            ->assertSee('Grup 3')
+            ->assertSee('15 peserta · 3 grup · 5 per grup')
+            ->assertSee('6 kotak · 2 lolos per grup')
+            ->assertSee('3 juara teratas')
+            ->assertSee('Final 6')
+            ->assertDontSee('Final 7');
+
+        foreach (range(1, 15) as $participant) {
+            $response->assertSee((string) $participant);
+        }
     }
 
     private function makeEntrant(Event $event, string $gender): EventRegistration

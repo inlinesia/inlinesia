@@ -44,62 +44,136 @@
         <span class="race-scheme-summary-item"><small>Juara</small><strong>{{ $setting->champion_count }}</strong></span>
     </section>
 
-    <section class="race-scheme-board" aria-label="Denah sistem gugur">
+    <section class="race-scheme-board" aria-label="Bagan">
         <div class="race-scheme-board-heading">
             <div>
-                <span class="account-eyebrow">DENAH SISTEM GUGUR</span>
+                <span class="account-eyebrow">bagan</span>
                 <h2>Alur dari grup sampai juara</h2>
                 <p>Skema ini mengikuti setting yang tersimpan dan jumlah peserta yang masuk pada baris ini.</p>
             </div>
             <span class="race-scheme-gender">{{ $genderLabel }}</span>
         </div>
 
-        @php
-            $maxSeats = max(1, (int) collect($scheme['stages'])->max('seats'));
-        @endphp
+        @if ($setting->stages === 'direct_final')
+            @php
+                $stageData = collect($scheme['stages']);
+                $heatStage = $stageData->firstWhere('key', 'heat');
+                $finalStage = $stageData->firstWhere('key', 'final');
+                $championStage = $stageData->firstWhere('key', 'champion');
 
-        <div class="race-scheme-chart" aria-label="Bagan perkembangan sistem gugur">
-            @foreach ($scheme['stages'] as $stageIndex => $stage)
-                @php
-                    $stageSeats = (int) $stage['seats'];
-                    $progress = (int) round(min(100, max(0, ($stageSeats / $maxSeats) * 100)));
-                    $stageNumber = str_pad((string) ($stageIndex + 1), 2, '0', STR_PAD_LEFT);
-                @endphp
+                $leftCount = (int) ($heatStage['seats'] ?? 0);
+                $groupSize = max(1, (int) $setting->effectiveRunnersPerHeat(max(1, $leftCount)));
+                $groupCount = (int) ($scheme['heat_count'] ?? ceil(max(1, $leftCount) / $groupSize));
+                $finalCount = (int) ($finalStage['seats'] ?? 0);
+                $championCount = (int) ($championStage['seats'] ?? 0);
 
-                <article class="race-scheme-stage race-scheme-chart-stage is-{{ $stage['key'] }}">
-                    <header class="race-scheme-stage-heading">
-                        <span class="form-step">{{ $stageNumber }}</span>
-                        <div>
-                            <h3>{{ $stage['label'] }}</h3>
-                            <small>{{ $stage['seats'] }} orang · {{ $stage['boxes'] }} blok</small>
-                        </div>
+                $participantNames = $participantNames ?? [];
+                if ($participantNames === []) {
+                    for ($i = 1; $i <= $leftCount; $i++) {
+                        $participantNames[] = (string) $i;
+                    }
+                }
+                $participantNames = array_slice($participantNames, 0, max(0, $leftCount));
+                $participantGroups = array_chunk($participantNames, $groupSize);
+            @endphp
+
+            <div class="bagan-direct-final" aria-label="Bagan penyisihan final">
+                <div class="bagan-column bagan-penyisihan">
+                    <header>
+                        <h3>Penyisihan</h3>
+                        <small>{{ $leftCount }} peserta · {{ $groupCount }} grup · {{ $groupSize }} per grup</small>
                     </header>
 
-                    <div class="race-scheme-progress" aria-hidden="true">
-                        <span style="width: {{ $progress }}%"></span>
-                    </div>
+                    @forelse ($participantGroups as $groupIndex => $group)
+                        <article class="bagan-group">
+                            <h4>Grup {{ $groupIndex + 1 }}</h4>
+                            @foreach ($group as $participant)
+                                <span class="bagan-slot">{{ $participant }}</span>
+                            @endforeach
+                        </article>
+                    @empty
+                        <span class="race-scheme-slot is-empty">Belum ada peserta</span>
+                    @endforelse
+                </div>
 
-                    <div class="race-scheme-slots">
-                        @if ($stage['boxes'] === 0)
-                            <span class="race-scheme-slot is-empty">Belum ada peserta</span>
-                        @else
-                            @for ($slot = 1; $slot <= min($stage['boxes'], 8); $slot++)
-                                <span class="race-scheme-slot">{{ $stage['prefix'] }} {{ $slot }}</span>
-                            @endfor
-                            @if ($stage['boxes'] > 8)
-                                <span class="race-scheme-slot is-more">+{{ $stage['boxes'] - 8 }} lainnya</span>
+                <div class="bagan-connector" aria-hidden="true">→</div>
+
+                <div class="bagan-column bagan-final">
+                    <header>
+                        <h3>Final</h3>
+                        <small>{{ $finalCount }} kotak · {{ $setting->qualify_count }} lolos per grup</small>
+                    </header>
+
+                    @if ($finalCount === 0)
+                        <span class="race-scheme-slot is-empty">Belum ada peserta</span>
+                    @else
+                        @for ($slot = 1; $slot <= $finalCount; $slot++)
+                            <span class="bagan-slot">Final {{ $slot }}</span>
+                        @endfor
+                    @endif
+                </div>
+
+                <div class="bagan-connector" aria-hidden="true">→</div>
+
+                <div class="bagan-column bagan-output">
+                    <header>
+                        <h3>Hasil</h3>
+                        <small>{{ $championCount }} juara teratas</small>
+                    </header>
+
+                    @for ($slot = 1; $slot <= max(1, $championCount); $slot++)
+                        <span class="bagan-slot is-champion">{{ $slot <= $championCount ? 'Juara '.$slot : '—' }}</span>
+                    @endfor
+                </div>
+            </div>
+        @else
+            @php
+                $maxSeats = max(1, (int) collect($scheme['stages'])->max('seats'));
+            @endphp
+
+            <div class="race-scheme-chart" aria-label="Bagan perkembangan sistem gugur">
+                @foreach ($scheme['stages'] as $stageIndex => $stage)
+                    @php
+                        $stageSeats = (int) $stage['seats'];
+                        $progress = (int) round(min(100, max(0, ($stageSeats / $maxSeats) * 100)));
+                        $stageNumber = str_pad((string) ($stageIndex + 1), 2, '0', STR_PAD_LEFT);
+                    @endphp
+
+                    <article class="race-scheme-stage race-scheme-chart-stage is-{{ $stage['key'] }}">
+                        <header class="race-scheme-stage-heading">
+                            <span class="form-step">{{ $stageNumber }}</span>
+                            <div>
+                                <h3>{{ $stage['label'] }}</h3>
+                                <small>{{ $stage['seats'] }} orang · {{ $stage['boxes'] }} blok</small>
+                            </div>
+                        </header>
+
+                        <div class="race-scheme-progress" aria-hidden="true">
+                            <span style="width: {{ $progress }}%"></span>
+                        </div>
+
+                        <div class="race-scheme-slots">
+                            @if ($stage['boxes'] === 0)
+                                <span class="race-scheme-slot is-empty">Belum ada peserta</span>
+                            @else
+                                @for ($slot = 1; $slot <= min($stage['boxes'], 8); $slot++)
+                                    <span class="race-scheme-slot">{{ $stage['prefix'] }} {{ $slot }}</span>
+                                @endfor
+                                @if ($stage['boxes'] > 8)
+                                    <span class="race-scheme-slot is-more">+{{ $stage['boxes'] - 8 }} lainnya</span>
+                                @endif
                             @endif
-                        @endif
-                    </div>
+                        </div>
 
-                    <p>{{ $stage['detail'] }}</p>
-                </article>
+                        <p>{{ $stage['detail'] }}</p>
+                    </article>
 
-                @unless ($loop->last)
-                    <div class="race-scheme-arrow" aria-hidden="true">→</div>
-                @endunless
-            @endforeach
-        </div>
+                    @unless ($loop->last)
+                        <div class="race-scheme-arrow" aria-hidden="true">→</div>
+                    @endunless
+                @endforeach
+            </div>
+        @endif
     </section>
 
     <form class="event-form race-scheme-form" method="POST" action="{{ route('owner.events.race.scheme.update', $event) }}">

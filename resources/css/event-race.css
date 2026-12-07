@@ -800,6 +800,86 @@
     font-size: 17px;
 }
 
+.bagan-direct-final {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.4fr) 22px minmax(180px, .9fr) 22px minmax(150px, .7fr);
+    gap: 8px;
+    align-items: start;
+}
+
+.bagan-column {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid var(--race-line);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .14);
+}
+
+.bagan-column header {
+    margin-bottom: 4px;
+}
+
+.bagan-column h3 {
+    margin: 0;
+    color: #f5f5f4;
+    font-size: 12px;
+}
+
+.bagan-column h4 {
+    margin: 3px 0;
+    color: #d4d6da;
+    font-size: 9px;
+}
+
+.bagan-column small {
+    color: #b3b6bd;
+    font-size: 9px;
+}
+
+.bagan-group {
+    padding: 7px;
+    border: 1px solid var(--race-line);
+    border-radius: 8px;
+    background: rgba(245, 245, 244, .03);
+}
+
+.bagan-slot {
+    display: block;
+    padding: 5px 7px;
+    border: 1px dashed var(--race-line);
+    border-radius: 6px;
+    color: #d4d6da;
+    font-size: 9px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.bagan-slot + .bagan-slot {
+    margin-top: 4px;
+}
+
+.bagan-slot.is-champion,
+.bagan-output .bagan-slot {
+    border-style: solid;
+    color: #f3dcb0;
+    background: rgba(243, 220, 176, .06);
+}
+
+.bagan-connector {
+    display: grid;
+    place-items: center;
+    min-height: 34px;
+    color: #b3b6bd;
+}
+
+@media (max-width: 720px) {
+    .bagan-direct-final {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 720px) {
     .race-scheme-board-heading {
         flex-direction: column;
