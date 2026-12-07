@@ -15,6 +15,7 @@
         </div>
         <div class="event-form-heading-links">
             <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba →</a>
+            <a class="form-back-link" href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race]) }}">Bagan turnamen →</a>
         </div>
     </section>
 
