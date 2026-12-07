@@ -17,15 +17,18 @@
 
     .tournament-bracket {
         display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
         align-items: stretch;
         min-width: max-content;
-        gap: 0;
+        gap: 24px;
     }
 
     .bracket-round {
         display: flex;
         flex-direction: column;
         width: 170px;
+        flex-shrink: 0;
     }
 
     .bracket-round-title {
