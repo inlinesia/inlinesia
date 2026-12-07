@@ -54,16 +54,30 @@
             <span class="race-scheme-gender">{{ $genderLabel }}</span>
         </div>
 
-        <div class="race-scheme-flow">
+        @php
+            $maxSeats = max(1, (int) collect($scheme['stages'])->max('seats'));
+        @endphp
+
+        <div class="race-scheme-chart" aria-label="Bagan perkembangan sistem gugur">
             @foreach ($scheme['stages'] as $stageIndex => $stage)
-                <article class="race-scheme-stage is-{{ $stage['key'] }}">
+                @php
+                    $stageSeats = (int) $stage['seats'];
+                    $progress = (int) round(min(100, max(0, ($stageSeats / $maxSeats) * 100)));
+                    $stageNumber = str_pad((string) ($stageIndex + 1), 2, '0', STR_PAD_LEFT);
+                @endphp
+
+                <article class="race-scheme-stage race-scheme-chart-stage is-{{ $stage['key'] }}">
                     <header class="race-scheme-stage-heading">
-                        <span class="form-step">{{ str_pad((string) ($stageIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                        <span class="form-step">{{ $stageNumber }}</span>
                         <div>
                             <h3>{{ $stage['label'] }}</h3>
-                            <small>{{ $stage['seats'] }} orang</small>
+                            <small>{{ $stage['seats'] }} orang · {{ $stage['boxes'] }} blok</small>
                         </div>
                     </header>
+
+                    <div class="race-scheme-progress" aria-hidden="true">
+                        <span style="width: {{ $progress }}%"></span>
+                    </div>
 
                     <div class="race-scheme-slots">
                         @if ($stage['boxes'] === 0)
