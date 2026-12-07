@@ -44,7 +44,11 @@ class EventRaceSchemeTest extends TestCase
             ->assertSee('Final')
             ->assertSee('Juara')
             ->assertSee('Putra')
-            ->assertSee('2 peserta');
+            ->assertSee('Grup 1')
+            ->assertSee('Atlet Skema')
+            ->assertSee('Semifinal 4')
+            ->assertSee('Final 8')
+            ->assertSee('Juara 3');
     }
 
     public function test_owner_can_save_group_and_stage_settings_from_the_scheme_page(): void

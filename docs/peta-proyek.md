@@ -260,7 +260,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Http/Controllers/EventListingController.php` — 30 baris — `EventListingController` — method: `__invoke`
 - `app/Http/Controllers/EventRaceDayController.php` — 410 baris — `EventRaceDayController` — method: `show`, `buildHeats`, `resetHeats`, `prepareGroup`, `postpone`, `updateHeat`, `advance`
 - `app/Http/Controllers/EventRaceOrderController.php` — 104 baris — `EventRaceOrderController` — method: `show`
-- `app/Http/Controllers/EventRaceSchemeController.php` — 302 baris — `EventRaceSchemeController` — method: `show`, `update`
+- `app/Http/Controllers/EventRaceSchemeController.php` — 316 baris — `EventRaceSchemeController` — method: `show`, `update`
 - `app/Http/Controllers/EventRegistrationController.php` — 509 baris — `EventRegistrationController` — method: `create`, `store`, `updateOwn`, `updateRaces`, `destroyOwn`, `uploadProof`, `confirmViaWhatsapp`, `cancelViaWhatsapp`, …
 - `app/Http/Controllers/EventRegistrationManagementController.php` — 944 baris — `EventRegistrationManagementController` — method: `index`, `export`, `saveRaceOrder`, `publish`, `update`, `confirmPayment`, `reviewParticipantChange`, `reviewCancellation`, …
 - `app/Http/Controllers/GuestDashboardController.php` — 158 baris — `GuestDashboardController` — method: `__invoke`
@@ -279,11 +279,11 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Models/CertificateBackground.php` — 19 baris — `CertificateBackground`
 - `app/Models/Club.php` — 52 baris — `Club` — method: `owner`, `athletes`, `isManagedBy`
 - `app/Models/Event.php` — 500 baris — `Event` — method: `submitter`, `reviewer`, `registrations`, `registrationFinancialEntries`, `financeTransactions`, `raceSettings`, `raceHeats`, `raceEntries`, …
-- `app/Models/EventCategoryRaceSetting.php` — 265 baris — `EventCategoryRaceSetting` — method: `event`, `usesPoints`, `stageLadder`, `stageBefore`, `stageAfter`, `hasQualificationRound`, `hasSemiFinal`, `hasFinal`, …
+- `app/Models/EventCategoryRaceSetting.php` — 268 baris — `EventCategoryRaceSetting` — method: `event`, `usesPoints`, `stageLadder`, `stageBefore`, `stageAfter`, `hasQualificationRound`, `hasSemiFinal`, `hasFinal`, …
 - `app/Models/EventFinanceTransaction.php` — 83 baris — `EventFinanceTransaction` — method: `event`, `author`, `isIncome`, `categoryLabel`, `categoriesFor`
 - `app/Models/EventRaceEntry.php` — 129 baris — `EventRaceEntry` — method: `heat`, `registration`, `statusLabel`, `isAwaitingRace`, `parseTime`, `formatTime`
 - `app/Models/EventRaceGroup.php` — 150 baris — `EventRaceGroup` — method: `event`, `heats`, `isPrepared`, `status`, `statusLabel`, `label`, `stageLabel`, `genderLabel`, …
-- `app/Models/EventRaceHeat.php` — 86 baris — `EventRaceHeat` — method: `event`, `entries`, `group`, `stageLabel`, `statusLabel`, `hasResults`
+- `app/Models/EventRaceHeat.php` — 87 baris — `EventRaceHeat` — method: `event`, `entries`, `group`, `stageLabel`, `statusLabel`, `hasResults`
 - `app/Models/EventRegistration.php` — 163 baris — `EventRegistration` — method: `event`, `user`, `financialEntries`, `isForeignNational`, `maskedIdentity`, `identityHash`, `amountPaid`, `amountDue`
 - `app/Models/EventRegistrationFinancialEntry.php` — 42 baris — `EventRegistrationFinancialEntry` — method: `event`, `registration`, `recorder`
 - `app/Models/Sponsor.php` — 122 baris — `Sponsor` — method: `event`, `reviewer`, `scopeWeb`, `scopeForEvent`, `scopeApproved`, `scopeActive`, `isActive`, `priceLabel`
@@ -365,7 +365,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `resources/views/verified/events/race/day.blade.php` — 253 baris
 - `resources/views/verified/events/race/order.blade.php` — 117 baris
 - `resources/views/verified/events/race/partials/heat.blade.php` — 174 baris
-- `resources/views/verified/events/race/scheme.blade.php` — 198 baris
+- `resources/views/verified/events/race/scheme.blade.php` — 409 baris
 
 ### Pengujian (tests/) (39 file)
 
@@ -389,7 +389,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `tests/Feature/EventPaymentAccountTest.php` — 258 baris — `EventPaymentAccountTest` — method: `test_organizer_can_submit_an_event_with_a_payment_account`, `test_payment_account_is_optional`, `test_account_number_without_a_bank_name_is_rejected`, `test_account_number_with_letters_is_rejected`, `test_owner_can_change_the_payment_account_from_the_edit_form`, `test_clearing_the_payment_account_removes_it`, `test_registration_page_shows_the_payment_account_to_the_athlete`, `test_registration_page_hides_the_payment_account_for_free_events`, …
 - `tests/Feature/EventRaceFormatTest.php` — 1392 baris — `EventRaceFormatTest` — method: `test_heats_are_split_by_the_configured_group_size`, `test_heats_only_use_approved_and_paid_entrants`, `test_unpaid_entrants_are_allowed_when_the_event_is_free`, `test_cross_club_rule_keeps_at_least_two_clubs_in_every_heat`, `test_same_club_rule_never_mixes_two_clubs_in_one_heat`, `test_heats_are_not_split_across_categories`, `test_rebuilding_heats_is_refused_once_results_exist`, `test_building_heats_reports_when_there_are_no_entrants`, …
 - `tests/Feature/EventRaceGenderGroupingTest.php` — 280 baris — `EventRaceGenderGroupingTest` — method: `test_grup_dan_babak_dipisah_per_gender_pada_ku_bukan_campuran`, `test_ku_campuran_tetap_boleh_mempertemukan_putra_dan_putri`, `test_final_dibuat_terpisah_untuk_putra_dan_putri`, `test_tunda_atlet_tidak_berpindah_ke_babak_gender_lain`, `test_peringkat_dihitung_ulang_di_dalam_gender_masing_masing`
-- `tests/Feature/EventRaceSchemeTest.php` — 200 baris — `EventRaceSchemeTest` — method: `test_owner_sees_the_scheme_and_settings_for_one_ku_gender_and_race`, `test_owner_can_save_group_and_stage_settings_from_the_scheme_page`, `test_scheme_rejects_more_qualifiers_than_runners_in_a_heat`, `test_scheme_page_is_for_the_owner_and_admin_only`
+- `tests/Feature/EventRaceSchemeTest.php` — 247 baris — `EventRaceSchemeTest` — method: `test_owner_sees_the_scheme_and_settings_for_one_ku_gender_and_race`, `test_owner_can_save_group_and_stage_settings_from_the_scheme_page`, `test_scheme_rejects_more_qualifiers_than_runners_in_a_heat`, `test_scheme_page_is_for_the_owner_and_admin_only`, `test_direct_final_bagan_renders_penyisihan_groups_and_final_slots`
 - `tests/Feature/EventRegistrationManagementTest.php` — 1824 baris — `EventRegistrationManagementTest` — method: `test_event_owner_can_update_athlete_data_and_confirm_payment_from_the_roster`, `test_admin_can_edit_a_released_roster_but_not_publish_it`, `test_the_managed_roster_shows_full_biodata_and_a_whatsapp_link`, `test_the_public_roster_stays_free_of_biodata_and_contact_details`, `test_the_public_roster_can_be_searched_by_name_or_club`, `test_the_released_roster_can_be_filtered_by_category_race_and_gender`, `test_the_fee_is_shown_only_to_the_event_manager`, `test_only_a_manager_gets_the_printable_category_toggles`, …
 - `tests/Feature/EventSimulationSeederTest.php` — 79 baris — `EventSimulationSeederTest` — method: `test_seeder_creates_pending_event_with_login_ready_accounts`, `test_seeder_can_be_run_again_without_duplicating_data`, `test_purge_removes_simulation_but_keeps_real_accounts`
 - `tests/Feature/EventTierTest.php` — 175 baris — `EventTierTest` — method: `test_gratis_hanya_menyimpan_rincian_event_sederhana`, `test_gratis_tidak_membutuhkan_field_lengkap_event_berbayar`, `test_event_gratis_tampil_sebagai_iklan_tanpa_pendaftaran`, `test_halaman_kelola_ditolak_untuk_event_gratis`, `test_dasbor_pemilik_menawarkan_upgrade_dan_menyembunyikan_kelola`

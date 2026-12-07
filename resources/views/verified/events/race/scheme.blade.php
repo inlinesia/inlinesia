@@ -29,13 +29,28 @@
     }
 
     .bracket-round-title {
+        align-self: center;
+        margin-bottom: 1rem;
+        padding: 5px 12px;
+        border: 1.5px solid #1e293b;
+        border-radius: 5px;
+        color: #0f172a;
+        background: #f8fafc;
         font-size: 0.75rem;
         font-weight: 700;
-        text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #64748b;
-        margin-bottom: 1rem;
         text-align: center;
+        text-transform: uppercase;
+    }
+
+    .bracket-round-title small {
+        display: block;
+        margin-top: 2px;
+        color: #64748b;
+        font-size: 0.62rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
     }
 
     .bracket-matches {
@@ -114,6 +129,42 @@
     .bracket-champion-round .bracket-match {
         padding-right: 0;
     }
+
+    .bracket-team.bracket-race-box {
+        height: auto;
+        min-height: 32px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1px;
+        padding: 6px 10px;
+        white-space: normal;
+    }
+
+    .bracket-race-box strong {
+        color: #475569;
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .bracket-race-box span {
+        overflow: hidden;
+        max-width: 100%;
+        font-size: 0.76rem;
+        text-overflow: ellipsis;
+    }
+
+    .bracket-match .bracket-team small {
+        color: #64748b;
+        font-size: 0.66rem;
+    }
+
+    .bracket-match.is-unused .bracket-team {
+        border-style: dashed;
+        color: #94a3b8;
+        background: #f8fafc;
+    }
 </style>
 @endpush
 
@@ -167,87 +218,83 @@
         </div>
 
         @php
-            $totalEntrants = max(2, (int) $entrantCount);
-            $bracketSize = (int) pow(2, ceil(log($totalEntrants, 2)));
-            $roundsCount = (int) log($bracketSize, 2);
-
-            $names = $participantNames ?? [];
-            if (empty($names)) {
-                $half = (int) ceil($bracketSize / 2);
-                for ($i = 1; $i <= $totalEntrants; $i++) {
-                    $names[] = $i <= $half ? (string) $i : (string) ($i - $half);
-                }
-            }
-            $names = array_slice($names, 0, $totalEntrants);
-
-            $firstRoundMatches = [];
-            $numMatchesR1 = (int) ($bracketSize / 2);
-            $byeCount = $bracketSize - $totalEntrants;
-            $nameIndex = 0;
-
-            for ($m = 0; $m < $numMatchesR1; $m++) {
-                $hasBye = ($m >= $numMatchesR1 - $byeCount);
-                $p1 = $names[$nameIndex++] ?? '';
-                $p2 = $hasBye ? null : ($names[$nameIndex++] ?? '');
-                $firstRoundMatches[] = [$p1, $p2];
-            }
-
-            $roundLabels = [];
-            for ($r = 0; $r < $roundsCount; $r++) {
-                $matchesInRound = (int) ($bracketSize / pow(2, $r + 1));
-                if ($matchesInRound === 1) {
-                    $roundLabels[] = 'Final';
-                } elseif ($matchesInRound === 2) {
-                    $roundLabels[] = 'Semifinal';
-                } elseif ($matchesInRound === 4) {
-                    $roundLabels[] = 'Perempat Final';
-                } else {
-                    $roundLabels[] = 'Babak ' . ($r + 1);
-                }
-            }
+            $perHeat = max(1, (int) $scheme['per_heat']);
+            $championCount = max(1, (int) $setting->champion_count);
+            $firstRoundBoxes = max(1, (int) ceil(max(1, (int) $entrantCount) / $perHeat));
+            $semiBoxes = $setting->hasSemiFinal() ? max(1, (int) $setting->semi_finalists) : 1;
+            $finalBoxes = $setting->hasFinal() ? max(1, (int) $setting->finalists) : 1;
+            $nameChunks = array_chunk($participantNames, $perHeat);
+            $rounds = [
+                [
+                    'key' => 'round-1',
+                    'title' => 'Babak 1',
+                    'meta' => 'Penyisihan · '.$entrantCount.' peserta · '.$firstRoundBoxes.' grup · '.$perHeat.' per grup',
+                    'boxes' => $firstRoundBoxes,
+                    'unused' => false,
+                ],
+                [
+                    'key' => 'semi-final',
+                    'title' => 'Semifinal',
+                    'meta' => $setting->hasSemiFinal() ? $semiBoxes.' kotak semifinal' : 'Tidak dipakai',
+                    'boxes' => $semiBoxes,
+                    'unused' => ! $setting->hasSemiFinal(),
+                ],
+                [
+                    'key' => 'final',
+                    'title' => 'Final',
+                    'meta' => $setting->hasFinal()
+                        ? ($setting->hasSemiFinal() ? $finalBoxes.' kotak final' : $finalBoxes.' kotak · '.$setting->qualify_count.' lolos per grup')
+                        : 'Tidak dipakai',
+                    'boxes' => $finalBoxes,
+                    'unused' => ! $setting->hasFinal(),
+                ],
+                [
+                    'key' => 'champion',
+                    'title' => 'Juara',
+                    'meta' => $championCount.' juara teratas',
+                    'boxes' => $championCount,
+                    'unused' => false,
+                ],
+            ];
         @endphp
 
         <div class="tournament-bracket-wrapper">
             <div class="tournament-bracket" aria-label="Bagan pertandingan sistem gugur">
-                @for ($r = 0; $r < $roundsCount; $r++)
-                    @php
-                        $matchesInRound = (int) ($bracketSize / pow(2, $r + 1));
-                    @endphp
-                    <div class="bracket-round" data-round="{{ $r + 1 }}">
-                        <div class="bracket-round-title">{{ $roundLabels[$r] }}</div>
+                @foreach ($rounds as $roundIndex => $round)
+                    <div class="bracket-round {{ $round['key'] === 'champion' ? 'bracket-champion-round' : '' }}" data-round="{{ $roundIndex + 1 }}">
+                        <div class="bracket-round-title">
+                            {{ $round['title'] }}
+                            <small>{{ $round['meta'] }}</small>
+                        </div>
                         <div class="bracket-matches">
-                            @for ($m = 0; $m < $matchesInRound; $m++)
-                                @if ($r === 0)
-                                    @php [$p1, $p2] = $firstRoundMatches[$m]; @endphp
-                                    @if ($p2 === null)
-                                        <div class="bracket-match is-bye">
-                                            <div class="bracket-team" title="{{ $p1 }}"><span>{{ $p1 }}</span></div>
-                                        </div>
-                                    @else
-                                        <div class="bracket-match">
-                                            <div class="bracket-team is-top" title="{{ $p1 }}"><span>{{ $p1 }}</span></div>
-                                            <div class="bracket-team is-bottom" title="{{ $p2 }}"><span>{{ $p2 }}</span></div>
-                                        </div>
-                                    @endif
-                                @else
+                            @for ($box = 1; $box <= $round['boxes']; $box++)
+                                @if ($round['key'] === 'round-1')
                                     <div class="bracket-match">
-                                        <div class="bracket-team is-top"><span>&nbsp;</span></div>
-                                        <div class="bracket-team is-bottom"><span>&nbsp;</span></div>
+                                        <div class="bracket-team bracket-race-box">
+                                            <strong>Grup {{ $box }}</strong>
+                                            @forelse ($nameChunks[$box - 1] ?? [] as $name)
+                                                <span title="{{ $name }}">{{ $name }}</span>
+                                            @empty
+                                                <span>Peserta {{ $box }}</span>
+                                            @endforelse
+                                        </div>
+                                    </div>
+                                @elseif ($round['key'] === 'champion')
+                                    <div class="bracket-match is-champion">
+                                        <div class="bracket-team"><span>Juara {{ $box }}</span></div>
+                                    </div>
+                                @else
+                                    <div class="bracket-match {{ $round['unused'] ? 'is-unused' : '' }}">
+                                        <div class="bracket-team">
+                                            <span>{{ $round['title'] }} {{ $box }}</span>
+                                            <small>{{ $round['unused'] ? 'Tidak dipakai' : ($round['key'] === 'semi-final' ? $setting->semi_finalists : $setting->finalists).' kursi' }}</small>
+                                        </div>
                                     </div>
                                 @endif
                             @endfor
                         </div>
                     </div>
-                @endfor
-
-                <div class="bracket-round bracket-champion-round">
-                    <div class="bracket-round-title">Juara</div>
-                    <div class="bracket-matches">
-                        <div class="bracket-match is-champion">
-                            <div class="bracket-team"><span>&nbsp;</span></div>
-                        </div>
-                    </div>
-                </div>
+                @endforeach
             </div>
         </div>
     </section>
