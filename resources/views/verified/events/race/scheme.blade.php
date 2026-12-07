@@ -130,29 +130,32 @@
         padding-right: 0;
     }
 
-    .bracket-team.bracket-race-box {
-        height: auto;
-        min-height: 32px;
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-        gap: 1px;
-        padding: 6px 10px;
-        white-space: normal;
-    }
-
-    .bracket-race-box strong {
-        color: #475569;
+    /* Label grup di atas daftar nama peserta (tanpa kotak besar) */
+    .bracket-race-group {
         font-size: 0.68rem;
+        font-weight: 700;
+        color: #475569;
         letter-spacing: 0.04em;
         text-transform: uppercase;
+        margin-bottom: 4px;
+        padding-left: 2px;
     }
 
-    .bracket-race-box span {
-        overflow: hidden;
-        max-width: 100%;
+    /* Daftar nama peserta: setiap nama sebagai teks biasa, TANPA kotak/border */
+    .bracket-race-names {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding-left: 2px;
+    }
+
+    .bracket-race-name {
         font-size: 0.76rem;
+        color: #0f172a;
+        overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 2px 4px;
     }
 
     .bracket-match .bracket-team small {
@@ -270,12 +273,12 @@
                             @for ($box = 1; $box <= $round['boxes']; $box++)
                                 @if ($round['key'] === 'round-1')
                                     <div class="bracket-match">
-                                        <div class="bracket-team bracket-race-box">
-                                            <strong>Grup {{ $box }}</strong>
+                                        <div class="bracket-race-group">Grup {{ $box }}</div>
+                                        <div class="bracket-race-names">
                                             @forelse ($nameChunks[$box - 1] ?? [] as $name)
-                                                <span title="{{ $name }}">{{ $name }}</span>
+                                                <span class="bracket-race-name" title="{{ $name }}">{{ $name }}</span>
                                             @empty
-                                                <span>Peserta {{ $box }}</span>
+                                                <span class="bracket-race-name">Peserta {{ $box }}</span>
                                             @endforelse
                                         </div>
                                     </div>
