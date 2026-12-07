@@ -144,7 +144,7 @@
         padding-left: 2px;
     }
 
-    /* Daftar nama peserta: setiap nama sebagai teks biasa, TANPA kotak/border */
+    /* Daftar nama peserta: setiap nama dibawah yang lain (vertikal) */
     .bracket-race-names {
         display: flex;
         flex-direction: column;
@@ -152,13 +152,19 @@
         padding-left: 2px;
     }
 
+    /* Setiap nama dibungkus kotak (border) */
     .bracket-race-name {
+        display: block;
         font-size: 0.76rem;
         color: #0f172a;
+        background: #ffffff;
+        border: 1.5px solid #1e293b;
+        border-radius: 4px;
+        padding: 2px 6px;
+        margin: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        padding: 2px 4px;
     }
 
     .bracket-match .bracket-team small {
