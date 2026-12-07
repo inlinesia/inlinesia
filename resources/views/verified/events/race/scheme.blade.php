@@ -5,6 +5,118 @@
 @section('description', 'Atur grup, babak, semifinal, final, dan juara untuk '.$event->name.'.')
 @section('body-class', 'auth-page')
 
+@push('styles')
+<style>
+    .tournament-bracket-wrapper {
+        overflow-x: auto;
+        padding: 1.5rem 0.5rem;
+        background: #ffffff;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .tournament-bracket {
+        display: flex;
+        align-items: stretch;
+        min-width: max-content;
+        gap: 0;
+    }
+
+    .bracket-round {
+        display: flex;
+        flex-direction: column;
+        width: 170px;
+    }
+
+    .bracket-round-title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+
+    .bracket-matches {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        flex-grow: 1;
+    }
+
+    .bracket-match {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        position: relative;
+        flex-grow: 1;
+        padding: 6px 24px 6px 0;
+    }
+
+    .bracket-team {
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0 10px;
+        border: 1.5px solid #1e293b;
+        background: #ffffff;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #0f172a;
+        position: relative;
+        z-index: 2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Garis siku keluar dari kotak atas ke titik tengah */
+    .bracket-match:not(.is-bye):not(.is-champion) .bracket-team.is-top::after {
+        content: "";
+        position: absolute;
+        right: -13px;
+        top: 50%;
+        width: 12px;
+        height: calc(50% + 12px);
+        border-top: 1.5px solid #1e293b;
+        border-right: 1.5px solid #1e293b;
+    }
+
+    /* Garis siku keluar dari kotak bawah ke titik tengah */
+    .bracket-match:not(.is-bye):not(.is-champion) .bracket-team.is-bottom::after {
+        content: "";
+        position: absolute;
+        right: -13px;
+        bottom: 50%;
+        width: 12px;
+        height: calc(50% + 12px);
+        border-bottom: 1.5px solid #1e293b;
+        border-right: 1.5px solid #1e293b;
+    }
+
+    /* Garis horizontal penghubung dari titik tengah menuju kotak babak berikutnya */
+    .bracket-match:not(.is-champion)::before {
+        content: "";
+        position: absolute;
+        right: 0;
+        top: 50%;
+        width: 12px;
+        border-top: 1.5px solid #1e293b;
+    }
+
+    /* Khusus slot BYE: garis lurus langsung ke babak 2 tanpa percabangan */
+    .bracket-match.is-bye::before {
+        width: 24px;
+    }
+
+    /* Kolom Juara di paling kanan */
+    .bracket-champion-round .bracket-match {
+        padding-right: 0;
+    }
+</style>
+@endpush
+
 @section('content')
 <main class="public-application-page event-race-page race-scheme-page">
     <section class="event-form-heading">
@@ -54,126 +166,90 @@
             <span class="race-scheme-gender">{{ $genderLabel }}</span>
         </div>
 
-        @if ($setting->stages === 'direct_final')
-            @php
-                $stageData = collect($scheme['stages']);
-                $heatStage = $stageData->firstWhere('key', 'heat');
-                $finalStage = $stageData->firstWhere('key', 'final');
-                $championStage = $stageData->firstWhere('key', 'champion');
+        @php
+            $totalEntrants = max(2, (int) $entrantCount);
+            $bracketSize = (int) pow(2, ceil(log($totalEntrants, 2)));
+            $roundsCount = (int) log($bracketSize, 2);
 
-                $leftCount = (int) ($heatStage['seats'] ?? 0);
-                $groupSize = max(1, (int) $setting->effectiveRunnersPerHeat(max(1, $leftCount)));
-                $groupCount = (int) ($scheme['heat_count'] ?? ceil(max(1, $leftCount) / $groupSize));
-                $finalCount = (int) ($finalStage['seats'] ?? 0);
-                $championCount = (int) ($championStage['seats'] ?? 0);
-
-                $participantNames = $participantNames ?? [];
-                if ($participantNames === []) {
-                    for ($i = 1; $i <= $leftCount; $i++) {
-                        $participantNames[] = (string) $i;
-                    }
+            $names = $participantNames ?? [];
+            if (empty($names)) {
+                $half = (int) ceil($bracketSize / 2);
+                for ($i = 1; $i <= $totalEntrants; $i++) {
+                    $names[] = $i <= $half ? (string) $i : (string) ($i - $half);
                 }
-                $participantNames = array_slice($participantNames, 0, max(0, $leftCount));
-                $participantGroups = array_chunk($participantNames, $groupSize);
-            @endphp
+            }
+            $names = array_slice($names, 0, $totalEntrants);
 
-            <div class="bagan-direct-final" aria-label="Bagan penyisihan final">
-                <div class="bagan-column bagan-penyisihan">
-                    <header>
-                        <h3>Penyisihan</h3>
-                        <small>{{ $leftCount }} peserta · {{ $groupCount }} grup · {{ $groupSize }} per grup</small>
-                    </header>
+            $firstRoundMatches = [];
+            $numMatchesR1 = (int) ($bracketSize / 2);
+            $byeCount = $bracketSize - $totalEntrants;
+            $nameIndex = 0;
 
-                    @forelse ($participantGroups as $groupIndex => $group)
-                        <article class="bagan-group">
-                            <h4>Grup {{ $groupIndex + 1 }}</h4>
-                            @foreach ($group as $participant)
-                                <span class="bagan-slot">{{ $participant }}</span>
-                            @endforeach
-                        </article>
-                    @empty
-                        <span class="race-scheme-slot is-empty">Belum ada peserta</span>
-                    @endforelse
-                </div>
+            for ($m = 0; $m < $numMatchesR1; $m++) {
+                $hasBye = ($m >= $numMatchesR1 - $byeCount);
+                $p1 = $names[$nameIndex++] ?? '';
+                $p2 = $hasBye ? null : ($names[$nameIndex++] ?? '');
+                $firstRoundMatches[] = [$p1, $p2];
+            }
 
-                <div class="bagan-connector" aria-hidden="true">→</div>
+            $roundLabels = [];
+            for ($r = 0; $r < $roundsCount; $r++) {
+                $matchesInRound = (int) ($bracketSize / pow(2, $r + 1));
+                if ($matchesInRound === 1) {
+                    $roundLabels[] = 'Final';
+                } elseif ($matchesInRound === 2) {
+                    $roundLabels[] = 'Semifinal';
+                } elseif ($matchesInRound === 4) {
+                    $roundLabels[] = 'Perempat Final';
+                } else {
+                    $roundLabels[] = 'Babak ' . ($r + 1);
+                }
+            }
+        @endphp
 
-                <div class="bagan-column bagan-final">
-                    <header>
-                        <h3>Final</h3>
-                        <small>{{ $finalCount }} kotak · {{ $setting->qualify_count }} lolos per grup</small>
-                    </header>
-
-                    @if ($finalCount === 0)
-                        <span class="race-scheme-slot is-empty">Belum ada peserta</span>
-                    @else
-                        @for ($slot = 1; $slot <= $finalCount; $slot++)
-                            <span class="bagan-slot">Final {{ $slot }}</span>
-                        @endfor
-                    @endif
-                </div>
-
-                <div class="bagan-connector" aria-hidden="true">→</div>
-
-                <div class="bagan-column bagan-output">
-                    <header>
-                        <h3>Hasil</h3>
-                        <small>{{ $championCount }} juara teratas</small>
-                    </header>
-
-                    @for ($slot = 1; $slot <= max(1, $championCount); $slot++)
-                        <span class="bagan-slot is-champion">{{ $slot <= $championCount ? 'Juara '.$slot : '—' }}</span>
-                    @endfor
-                </div>
-            </div>
-        @else
-            @php
-                $maxSeats = max(1, (int) collect($scheme['stages'])->max('seats'));
-            @endphp
-
-            <div class="race-scheme-chart" aria-label="Bagan perkembangan sistem gugur">
-                @foreach ($scheme['stages'] as $stageIndex => $stage)
+        <div class="tournament-bracket-wrapper">
+            <div class="tournament-bracket" aria-label="Bagan pertandingan sistem gugur">
+                @for ($r = 0; $r < $roundsCount; $r++)
                     @php
-                        $stageSeats = (int) $stage['seats'];
-                        $progress = (int) round(min(100, max(0, ($stageSeats / $maxSeats) * 100)));
-                        $stageNumber = str_pad((string) ($stageIndex + 1), 2, '0', STR_PAD_LEFT);
+                        $matchesInRound = (int) ($bracketSize / pow(2, $r + 1));
                     @endphp
-
-                    <article class="race-scheme-stage race-scheme-chart-stage is-{{ $stage['key'] }}">
-                        <header class="race-scheme-stage-heading">
-                            <span class="form-step">{{ $stageNumber }}</span>
-                            <div>
-                                <h3>{{ $stage['label'] }}</h3>
-                                <small>{{ $stage['seats'] }} orang · {{ $stage['boxes'] }} blok</small>
-                            </div>
-                        </header>
-
-                        <div class="race-scheme-progress" aria-hidden="true">
-                            <span style="width: {{ $progress }}%"></span>
-                        </div>
-
-                        <div class="race-scheme-slots">
-                            @if ($stage['boxes'] === 0)
-                                <span class="race-scheme-slot is-empty">Belum ada peserta</span>
-                            @else
-                                @for ($slot = 1; $slot <= min($stage['boxes'], 8); $slot++)
-                                    <span class="race-scheme-slot">{{ $stage['prefix'] }} {{ $slot }}</span>
-                                @endfor
-                                @if ($stage['boxes'] > 8)
-                                    <span class="race-scheme-slot is-more">+{{ $stage['boxes'] - 8 }} lainnya</span>
+                    <div class="bracket-round" data-round="{{ $r + 1 }}">
+                        <div class="bracket-round-title">{{ $roundLabels[$r] }}</div>
+                        <div class="bracket-matches">
+                            @for ($m = 0; $m < $matchesInRound; $m++)
+                                @if ($r === 0)
+                                    @php [$p1, $p2] = $firstRoundMatches[$m]; @endphp
+                                    @if ($p2 === null)
+                                        <div class="bracket-match is-bye">
+                                            <div class="bracket-team" title="{{ $p1 }}"><span>{{ $p1 }}</span></div>
+                                        </div>
+                                    @else
+                                        <div class="bracket-match">
+                                            <div class="bracket-team is-top" title="{{ $p1 }}"><span>{{ $p1 }}</span></div>
+                                            <div class="bracket-team is-bottom" title="{{ $p2 }}"><span>{{ $p2 }}</span></div>
+                                        </div>
+                                    @endif
+                                @else
+                                    <div class="bracket-match">
+                                        <div class="bracket-team is-top"><span>&nbsp;</span></div>
+                                        <div class="bracket-team is-bottom"><span>&nbsp;</span></div>
+                                    </div>
                                 @endif
-                            @endif
+                            @endfor
                         </div>
+                    </div>
+                @endfor
 
-                        <p>{{ $stage['detail'] }}</p>
-                    </article>
-
-                    @unless ($loop->last)
-                        <div class="race-scheme-arrow" aria-hidden="true">→</div>
-                    @endunless
-                @endforeach
+                <div class="bracket-round bracket-champion-round">
+                    <div class="bracket-round-title">Juara</div>
+                    <div class="bracket-matches">
+                        <div class="bracket-match is-champion">
+                            <div class="bracket-team"><span>&nbsp;</span></div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        @endif
+        </div>
     </section>
 
     <form class="event-form race-scheme-form" method="POST" action="{{ route('owner.events.race.scheme.update', $event) }}">
