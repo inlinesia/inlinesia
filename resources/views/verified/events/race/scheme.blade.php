@@ -16,19 +16,19 @@
     }
 
     .tournament-bracket {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        min-width: max-content;
-        gap: 24px;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        min-width: max-content !important;
+        gap: 24px !important;
     }
 
     .bracket-round {
-        display: flex;
-        flex-direction: column;
-        width: 170px;
-        flex-shrink: 0;
+        display: flex !important;
+        flex-direction: column !important;
+        width: 170px !important;
+        flex-shrink: 0 !important;
     }
 
     .bracket-round-title {
