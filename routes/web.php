@@ -17,6 +17,7 @@ use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EventCategoryController;
 use App\Http\Controllers\EventFinanceController;
 use App\Http\Controllers\EventListingController;
+use App\Http\Controllers\EventRaceBracketController;
 use App\Http\Controllers\EventRaceDayController;
 use App\Http\Controllers\EventRaceOrderController;
 use App\Http\Controllers\EventRegistrationController;
@@ -119,6 +120,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('owner.events.finance.destroy');
     Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/hari', [EventRaceDayController::class, 'show'])
         ->name('owner.events.race.day');
+    Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/bagan', [EventRaceBracketController::class, 'show'])
+        ->name('owner.events.race.bracket');
     Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/babak', [EventRaceDayController::class, 'buildHeats'])
         ->name('owner.events.race.heats.build');
     Route::delete('/dasbor-peserta/kejuaraan/{event}/perlombaan/babak', [EventRaceDayController::class, 'resetHeats'])
