@@ -4,11 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventCategoryRaceSetting;
+use App\Models\EventRaceEntry;
+use App\Models\EventRegistration;
+use App\Services\RaceHeatBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class EventRaceBracketController extends Controller
 {
+    public function __construct(private readonly RaceHeatBuilder $heats) {}
+
     /** Halaman bagan turnamen: penyisihan → perempat final → semifinal → final → juara. */
     public function show(Request $request, Event $event): View
     {
@@ -33,17 +39,8 @@ class EventRaceBracketController extends Controller
             ? $race : $races[0];
 
         $setting = $event->raceSettingFor($category, $race);
-
-        $groups = $event->raceGroups()
-            ->where('category', $category)
-            ->where('race', $race)
-            ->where('stage', 'heat')
-            ->with(['heats.entries.registration' => fn ($q) => $q->orderBy('lane')])
-            ->get()
-            ->sortBy('number')
-            ->values();
-
-        $stages = $this->stages($setting);
+        $athletes = $this->athletes($event, $category, $race);
+        $winners = $this->stageWinners($event, $category, $race, $setting);
 
         return view('verified.events.race.bracket', [
             'isAdmin' => $isAdmin,
@@ -53,67 +50,143 @@ class EventRaceBracketController extends Controller
             'category' => $category,
             'race' => $race,
             'setting' => $setting,
-            'groups' => $groups,
-            'stages' => $stages,
+            'athletes' => $athletes,
+            'winners' => $winners,
+            'stages' => $this->stages($setting, $athletes->count()),
         ]);
     }
 
-    /** Urutan tahap bagan: penyisihan, perempat final, semifinal, final, juara. */
-    private function stages(EventCategoryRaceSetting $setting): array
+    /**
+     * Seluruh atlet yang sudah masuk KU dan mata lomba ini, memakai aturan
+     * yang sama dengan penyusun babak: diterima panitia, sudah membayar
+     * (kecuali event gratis), dan pendaftarannya tidak dibatalkan.
+     *
+     * @return Collection<int, array{bib: ?string, name: string}>
+     */
+    private function athletes(Event $event, string $category, string $race): Collection
     {
-        $stages = [
+        return $this->heats->entrantsFor($event, $category, $race)
+            // BIB kosong diletakkan di akhir; BIB diurutkan natural supaya
+            // nomor 2 tampil sebelum nomor 10.
+            ->sort(function (EventRegistration $left, EventRegistration $right): int {
+                $leftBib = trim((string) $left->bib_number);
+                $rightBib = trim((string) $right->bib_number);
+
+                if ($leftBib === '' || $rightBib === '') {
+                    if ($leftBib !== $rightBib) {
+                        return $leftBib === '' ? 1 : -1;
+                    }
+                } else {
+                    $natural = strnatcasecmp($leftBib, $rightBib);
+
+                    if ($natural !== 0) {
+                        return $natural;
+                    }
+                }
+
+                return strcasecmp((string) $left->participant_name, (string) $right->participant_name);
+            })
+            ->map(fn (EventRegistration $registration): array => [
+                'bib' => $this->bib($registration->bib_number),
+                'name' => (string) $registration->participant_name,
+            ])
+            ->values();
+    }
+
+    /**
+     * Isi kolom setelah penyisihan. Kolom tetap kosong sampai babak yang
+     * bersangkutan punya atlet dengan status finis; juara diambil dari
+     * sejumlah champion_count posisi teratas final.
+     *
+     * @return array<string, Collection<int, array{bib: ?string, name: string, place: ?int}>>
+     */
+    private function stageWinners(Event $event, string $category, string $race, EventCategoryRaceSetting $setting): array
+    {
+        $heats = $event->raceHeats()
+            ->where('category', $category)
+            ->where('race', $race)
+            ->whereIn('stage', ['qualification', 'perempatfinal', 'semi_final', 'final'])
+            ->with([
+                'entries' => fn ($query) => $query
+                    ->where('status', EventRaceEntry::STATUS_FINISHED)
+                    ->orderBy('place'),
+                'entries.registration:id,participant_name,bib_number',
+            ])
+            ->get()
+            ->groupBy('stage');
+
+        $finished = fn (string $stage): Collection => $heats->get($stage, collect())
+            ->flatMap(fn ($heat) => $heat->entries)
+            ->sortBy(fn (EventRaceEntry $entry): array => [(int) ($entry->place ?? PHP_INT_MAX), (int) $entry->id])
+            ->map(fn (EventRaceEntry $entry): array => [
+                'bib' => $this->bib($entry->registration?->bib_number),
+                'name' => (string) ($entry->registration?->participant_name ?? 'Peserta'),
+                'place' => $entry->place,
+            ])
+            ->unique(fn (array $row): string => $row['name'].'|'.($row['bib'] ?? ''))
+            ->values();
+
+        $finalists = $finished('final');
+
+        return [
+            'perempat-final' => $finished('perempatfinal'),
+            'semifinal' => $finished('semi_final'),
+            'final' => $finalists,
+            'juara' => $finalists->take(max(1, (int) $setting->champion_count))->values(),
+        ];
+    }
+
+    /**
+     * Kolom bagan selalu lengkap lima tahap. Tahap yang tidak dipakai format
+     * tetap tampil kosong bergaris putus-putus supaya alurnya konsisten.
+     *
+     * @return array<int, array{key: string, label: string, subtitle: string, unused: bool}>
+     */
+    private function stages(EventCategoryRaceSetting $setting, int $athleteCount): array
+    {
+        $hasQuarterFinal = in_array('perempatfinal', $setting->stageLadder(), true);
+        $hasSemiFinal = $setting->hasSemiFinal();
+        $hasFinal = $setting->hasFinal();
+
+        return [
             [
                 'key' => 'penyisihan',
                 'label' => 'Penyisihan',
-                'subtitle' => 'Babak awal · semua atlet',
+                'subtitle' => $athleteCount.' atlet',
+                'unused' => false,
+            ],
+            [
+                'key' => 'perempat-final',
+                'label' => 'Perempat Final',
+                'subtitle' => $hasQuarterFinal ? 'Menunggu hasil' : 'Tidak dipakai',
+                'unused' => ! $hasQuarterFinal,
+            ],
+            [
+                'key' => 'semifinal',
+                'label' => 'Semifinal',
+                'subtitle' => $hasSemiFinal ? $setting->semi_finalists.' kursi' : 'Tidak dipakai',
+                'unused' => ! $hasSemiFinal,
+            ],
+            [
+                'key' => 'final',
+                'label' => 'Final',
+                'subtitle' => $hasFinal ? $setting->finalists.' kursi' : 'Tidak dipakai',
+                'unused' => ! $hasFinal,
+            ],
+            [
+                'key' => 'juara',
+                'label' => 'Juara',
+                'subtitle' => $setting->champion_count.' juara teratas',
+                'unused' => false,
             ],
         ];
+    }
 
-        if ($setting->hasSemiFinal()) {
-            $stages[] = [
-                'key' => 'perempat-final',
-                'label' => 'Perempat Final',
-                'subtitle' => 'Perempat final',
-            ];
-            $stages[] = [
-                'key' => 'semifinal',
-                'label' => 'Semifinal',
-                'subtitle' => $setting->semi_finalists.' kursi',
-            ];
-        } elseif ($setting->hasFinal()) {
-            $stages[] = [
-                'key' => 'perempat-final',
-                'label' => 'Perempat Final',
-                'subtitle' => 'Tidak dipakai',
-            ];
-            $stages[] = [
-                'key' => 'semifinal',
-                'label' => 'Semifinal',
-                'subtitle' => 'Tidak dipakai',
-            ];
-        }
+    private function bib(mixed $bib): ?string
+    {
+        $bib = trim((string) $bib);
 
-        if ($setting->hasFinal()) {
-            $stages[] = [
-                'key' => 'final',
-                'label' => 'Final',
-                'subtitle' => $setting->finalists.' kursi',
-            ];
-        } else {
-            $stages[] = [
-                'key' => 'final',
-                'label' => 'Final',
-                'subtitle' => 'Tidak dipakai',
-            ];
-        }
-
-        $stages[] = [
-            'key' => 'juara',
-            'label' => 'Juara',
-            'subtitle' => $setting->champion_count.' juara teratas',
-        ];
-
-        return $stages;
+        return $bib === '' ? null : $bib;
     }
 
     /** @return array<int, string> */

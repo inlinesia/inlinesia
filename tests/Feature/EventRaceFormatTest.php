@@ -861,6 +861,90 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('value="Speed Slalom"', false);
     }
 
+    public function test_the_bracket_lists_every_categorized_athlete_with_bib_in_the_first_column(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event);
+        $this->makeEntrants($event, 3, ['Klub Inline Demo']);
+
+        $event->registrations()->orderBy('id')->get()->values()->each(
+            fn (EventRegistration $registration, int $index) => $registration->update(['bib_number' => (string) ($index + 1)])
+        );
+
+        EventRegistration::create([
+            'event_id' => $event->id,
+            'user_id' => User::factory()->create()->id,
+            'participant_name' => 'Belum Bayar',
+            'birth_year' => 2012,
+            'races' => ['Classic Slalom'],
+            'category' => 'Junior',
+            'status' => 'approved',
+            'payment_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('Penyisihan')
+            ->assertSee('Perempat Final')
+            ->assertSee('Semifinal')
+            ->assertSee('Final')
+            ->assertSee('Juara')
+            ->assertSee('Atlet Junior 01')
+            ->assertSee('Atlet Junior 03')
+            ->assertSee('<span class="bracket-bib">1</span>', false)
+            ->assertDontSee('Belum Bayar');
+
+        // Kolom penyisihan memuat semua atlet sekali; kolom berikutnya kosong
+        // karena belum ada pemenang.
+        $this->assertCount(3, $response->viewData('athletes'));
+        $this->assertSame(1, substr_count($response->getContent(), 'Atlet Junior 01'));
+
+        foreach (['perempat-final', 'semifinal', 'final', 'juara'] as $stage) {
+            $this->assertCount(0, $response->viewData('winners')[$stage]);
+        }
+    }
+
+    public function test_the_bracket_fills_the_final_and_champion_columns_once_results_exist(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 4,
+            'qualify_count' => 2,
+            'stages' => 'direct_final',
+            'finalists' => 4,
+            'champion_count' => 2,
+        ]);
+
+        $this->makeEntrants($event, 8);
+        $this->buildHeats($event);
+        $this->fillEveryHeatWithFinishes($event);
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.advance', $event), [
+                'kategori' => 'Junior',
+                'stage' => 'final',
+            ])
+            ->assertRedirect();
+
+        $this->fillEveryHeatWithFinishes($event, 'final');
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('Juara 1')
+            ->assertSee('Juara 2');
+
+        $winners = $response->viewData('winners');
+
+        $this->assertCount(4, $winners['final']);
+        $this->assertCount(2, $winners['juara']);
+    }
+
     public function test_auto_grouping_sizes_each_heat_so_every_child_gets_a_medal(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

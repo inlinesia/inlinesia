@@ -7,6 +7,8 @@
 
 @push('styles')
 <style>
+    /* Kartu bagan turnamen: lima kolom tahap berjajar ke kanan.
+       Setiap atlet pada kolom penyisihan dibungkus kotak berisi BIB + nama. */
     .tournament-bracket-page {
         max-width: 1200px;
         margin: 0 auto;
@@ -17,6 +19,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 1rem;
         margin-bottom: 1.5rem;
         padding-bottom: 1rem;
         border-bottom: 1px solid #e2e8f0;
@@ -38,7 +41,7 @@
     .bracket-tabs {
         display: flex;
         gap: 0.5rem;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1rem;
         overflow-x: auto;
         padding-bottom: 0.5rem;
     }
@@ -64,11 +67,18 @@
         color: #ffffff;
     }
 
+    .bracket-note {
+        margin: 0 0 1rem;
+        color: #64748b;
+        font-size: 0.8rem;
+        line-height: 1.6;
+    }
+
     .tournament-bracket {
         display: flex;
         flex-direction: row;
         flex-wrap: nowrap;
-        align-items: flex-start;
+        align-items: stretch;
         gap: 24px;
         min-width: max-content;
         overflow-x: auto;
@@ -78,8 +88,7 @@
     .bracket-column {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        width: 190px;
+        width: 220px;
         flex-shrink: 0;
     }
 
@@ -91,6 +100,7 @@
         text-align: center;
         width: 100%;
         margin-bottom: 12px;
+        box-sizing: border-box;
     }
 
     .bracket-column-header .label {
@@ -114,10 +124,10 @@
         border-style: dashed;
         border-color: #94a3b8;
         background: #f1f5f9;
-        color: #94a3b8;
     }
 
-    .bracket-column-header.is-unused .label {
+    .bracket-column-header.is-unused .label,
+    .bracket-column-header.is-unused .subtitle {
         color: #94a3b8;
     }
 
@@ -126,28 +136,58 @@
         flex-direction: column;
         gap: 6px;
         width: 100%;
-        padding: 0 4px;
     }
 
     .bracket-name {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: 8px;
         border: 1.5px solid #1e293b;
         border-radius: 6px;
         background: #ffffff;
-        padding: 6px 10px;
+        padding: 7px 9px;
         font-size: 0.85rem;
         font-weight: 500;
         color: #0f172a;
-        text-align: center;
         width: 100%;
         box-sizing: border-box;
     }
 
+    .bracket-bib {
+        flex: none;
+        min-width: 34px;
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        color: #334155;
+        font-size: 0.7rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    .bracket-athlete-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    .bracket-place {
+        flex: none;
+        color: #b45309;
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+
     .bracket-name.is-empty {
+        justify-content: center;
         border-style: dashed;
         border-color: #94a3b8;
         background: #f8fafc;
         color: #94a3b8;
+        font-size: 0.75rem;
+        text-align: center;
     }
 
     .bracket-connector {
@@ -155,7 +195,6 @@
         flex-direction: column;
         align-items: center;
         width: 24px;
-        height: 100%;
         padding-top: 40px;
     }
 
@@ -189,6 +228,12 @@
 
     .bracket-column.is-champion .bracket-name {
         border-color: #b45309;
+        background: #fffdf5;
+    }
+
+    .bracket-column.is-champion .bracket-bib {
+        background: #fde68a;
+        color: #92400e;
     }
 
     .empty-state {
@@ -202,11 +247,19 @@
         display: block;
         margin-bottom: 1rem;
     }
+
+    @media (max-width: 720px) {
+        .bracket-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
 </style>
 @endpush
 
 @section('content')
 <main class="public-application-page event-race-page event-race-bracket-page tournament-bracket-page">
+    {{-- Kepala bagan: KU + mata lomba aktif dan jalan kembali ke daftar peserta. --}}
     <div class="bracket-header">
         <div>
             <span class="account-eyebrow">BAGAN TURNAMEN</span>
@@ -214,10 +267,11 @@
             <p class="bracket-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }}</p>
         </div>
         <div>
-            <a class="form-back-link" href="{{ route('owner.events.race.day', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race]) }}">← Kembali ke hari lomba</a>
+            <a class="form-back-link" href="{{ route('events.registrations.index', $event) }}">← Kembali ke daftar peserta</a>
         </div>
     </div>
 
+    {{-- Pemilih KU dan mata lomba: setiap tab memuat kolom bagan sendiri. --}}
     <nav class="bracket-tabs" aria-label="Pilih KU dan mata lomba">
         @foreach ($categories as $catName)
             <a class="bracket-tab {{ $catName === $category ? 'is-active' : '' }}"
@@ -229,48 +283,58 @@
         @endforeach
     </nav>
 
-    @if ($groups->isEmpty())
+    @if ($athletes->isEmpty() && collect($winners)->every(fn ($rows) => $rows->isEmpty()))
+        {{-- Kartu kosong: belum ada atlet yang masuk KU + mata lomba ini. --}}
         <div class="empty-state">
             <span>🏆</span>
-            <h3>Belum ada data penyisihan</h3>
-            <p>Data peserta dan babak untuk {{ $category }} · {{ $race }} belum tersusun.</p>
+            <h3>Belum ada peserta</h3>
+            <p>Belum ada atlet yang sudah dikategorikan untuk {{ $category }} · {{ $race }}.</p>
         </div>
     @else
+        <p class="bracket-note">
+            Kolom <strong>Penyisihan</strong> memuat seluruh atlet yang sudah masuk KU dan mata lomba ini.
+            Kolom berikutnya tetap kosong sampai pemenang tiap babak ditetapkan.
+        </p>
+
+        {{-- Kartu bagan: penyisihan → perempat final → semifinal → final → juara. --}}
         <div class="tournament-bracket" aria-label="Bagan turnamen">
             @foreach ($stages as $stageIndex => $stage)
                 @php
                     $isLast = $stageIndex === array_key_last($stages);
                     $isChampion = $stage['key'] === 'juara';
-                    $isUnused = str_contains($stage['subtitle'], 'Tidak dipakai');
-                    $names = match ($stage['key']) {
-                        'penyisihan' => $groups->flatMap(fn ($g) => $g->heats->flatMap(fn ($h) => $h->entries->where('status', 'finished')->sortBy('place')->values()->map(fn ($e) => $e->registration?->participant_name ?? 'Peserta')))->take(8),
-                        'perempat-final' => collect([]),
-                        'semifinal' => collect([]),
-                        'final' => collect([]),
-                        'juara' => collect([]),
-                        default => collect([]),
+                    $rows = $stage['key'] === 'penyisihan'
+                        ? $athletes
+                        : ($winners[$stage['key']] ?? collect());
+                    $emptyLabel = match ($stage['key']) {
+                        'penyisihan' => 'Belum ada atlet',
+                        'juara' => 'Juara belum ditentukan',
+                        default => 'Menunggu pemenang',
                     };
                 @endphp
 
-                <div class="bracket-column {{ $isChampion ? 'is-champion' : '' }} {{ $isUnused ? 'is-unused' : '' }}">
-                    <div class="bracket-column-header {{ $isUnused ? 'is-unused' : '' }}">
+                <section class="bracket-column {{ $isChampion ? 'is-champion' : '' }} {{ $stage['unused'] ? 'is-unused' : '' }}">
+                    <header class="bracket-column-header {{ $stage['unused'] ? 'is-unused' : '' }}">
                         <span class="label">{{ $stage['label'] }}</span>
                         <span class="subtitle">{{ $stage['subtitle'] }}</span>
-                    </div>
+                    </header>
 
                     <div class="bracket-names">
-                        @if ($names->isNotEmpty())
-                            @foreach ($names as $name)
-                                <span class="bracket-name">{{ $name }}</span>
-                            @endforeach
-                        @else
-                            <span class="bracket-name is-empty">—</span>
-                        @endif
+                        @forelse ($rows as $row)
+                            <div class="bracket-name">
+                                <span class="bracket-bib">{{ $row['bib'] ?: '—' }}</span>
+                                <span class="bracket-athlete-name">{{ $row['name'] }}</span>
+                                @if ($isChampion)
+                                    <span class="bracket-place">Juara {{ $loop->iteration }}</span>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="bracket-name is-empty">{{ $emptyLabel }}</div>
+                        @endforelse
                     </div>
-                </div>
+                </section>
 
-                @if (!$isLast)
-                    <div class="bracket-connector">
+                @if (! $isLast)
+                    <div class="bracket-connector" aria-hidden="true">
                         <div class="bracket-connector-line"></div>
                     </div>
                 @endif
