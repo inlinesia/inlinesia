@@ -907,7 +907,7 @@ class EventRaceFormatTest extends TestCase
         $this->assertCount(3, $penyisihanSlots);
         $this->assertSame(['1', '2', '3'], $penyisihanSlots->pluck('bib')->all());
 
-        foreach (['perempat-final', 'semifinal', 'final'] as $stage) {
+        foreach (['perempatfinal', 'semifinal', 'final'] as $stage) {
             $slots = collect($columns[$stage]['heats'])->flatMap(fn (array $heat) => $heat['slots']);
             $this->assertTrue($slots->every(fn (array $slot): bool => $slot['empty'] === true), $stage.' harus kosong.');
         }
@@ -1054,6 +1054,52 @@ class EventRaceFormatTest extends TestCase
         $this->actingAs($participant)
             ->get(route('owner.events.race.bracket', $bracket))
             ->assertForbidden();
+    }
+
+    public function test_the_bracket_pyramid_multiplies_qualifiers_by_the_number_of_heats(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 4,
+            'qualify_count' => 2,
+            'stages' => 'perempatfinal',
+            'semi_finalists' => 4,
+            'finalists' => 4,
+        ]);
+        $this->makeEntrants($event, 12);
+
+        $columns = collect($this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->viewData('columns'))->keyBy('key');
+
+        // 12 atlet / 4 per heat = 3 heat. 3 heat × 2 lolos = 6 kursi.
+        $this->assertSame(12, $columns['penyisihan']['incoming']);
+        $this->assertSame(6, $columns['perempatfinal']['incoming']);
+
+        // Kuota lolos dinaikkan menjadi 3: 3 heat × 3 = 9 kursi.
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 3],
+                    'perempatfinal' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                    'semifinal' => ['mode' => 'skip', 'per_heat' => 4, 'advance' => 2],
+                    'final' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                    'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $columns = collect($this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->viewData('columns'))->keyBy('key');
+
+        $this->assertSame(9, $columns['perempatfinal']['incoming']);
     }
 
     public function test_auto_grouping_sizes_each_heat_so_every_child_gets_a_medal(): void

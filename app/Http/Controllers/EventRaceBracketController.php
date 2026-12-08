@@ -12,10 +12,22 @@ use App\Services\RaceHeatBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EventRaceBracketController extends Controller
 {
+    /** Urutan kolom babak pada bagan. Podium digambar terpisah. */
+    private const STAGE_ORDER = ['penyisihan', 'perempatfinal', 'semifinal', 'final'];
+
+    private const STAGE_LABELS = [
+        'penyisihan' => 'Penyisihan',
+        'perempatfinal' => 'Perempat Final',
+        'semifinal' => 'Semifinal',
+        'final' => 'Final',
+        'podium' => 'Podium',
+    ];
+
     public function __construct(private readonly RaceHeatBuilder $heats) {}
 
     /** Halaman bagan turnamen: penyisihan → perempat final → semifinal → final → juara. */
@@ -49,7 +61,10 @@ class EventRaceBracketController extends Controller
 
         $athletes = $this->athletes($event, $category, $race, $gender);
         $heats = $this->heats($event, $category, $race, $gender);
-        $podium = $this->podium($setting, $heats);
+        $config = $setting->bracketConfig();
+        $projection = $this->projection($athletes->count(), $config);
+        $columns = $this->columns($athletes, $heats, $projection);
+        $podium = $this->podium($setting, $heats, $projection);
 
         return view('verified.events.race.bracket', [
             'canManage' => $canManage,
@@ -59,12 +74,85 @@ class EventRaceBracketController extends Controller
             'gender' => $gender,
             'genderLabel' => $genderLabel,
             'setting' => $setting,
-            'columns' => $this->columns($setting, $athletes, $heats),
+            'stageSettings' => collect(self::STAGE_LABELS)
+                ->map(fn (string $label, string $key): array => [
+                    'key' => $key,
+                    'label' => $label,
+                    'mode' => $config[$key]['mode'],
+                    'per_heat' => $config[$key]['per_heat'],
+                    'advance' => $config[$key]['advance'],
+                    'is_podium' => $key === 'podium',
+                ])
+                ->values()
+                ->all(),
+            'modes' => EventCategoryRaceSetting::BRACKET_MODES,
+            'columns' => $columns,
             'podium' => $podium,
+            'showsPodium' => $config['podium']['mode'] !== 'skip',
             'hasBracketData' => $athletes->isNotEmpty()
                 || $heats->contains(fn (Collection $stageHeats): bool => $stageHeats->isNotEmpty())
                 || collect($podium)->contains(fn (array $winner): bool => ! $winner['empty']),
         ]);
+    }
+
+    /**
+     * Simpan pengaturan per babak (mode, orang per heat, yang lolos) lalu
+     * selaraskan angka babak awal yang dipakai mesin hari lomba.
+     */
+    public function saveSettings(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($this->canManage($request, $event), 403);
+
+        $category = trim((string) $request->input('kategori'));
+        $race = trim((string) $request->input('mata_lomba'));
+        $races = $event->racesForCategory($category);
+
+        abort_unless($category !== '' && in_array($race, $races, true), 404, 'Kategori atau mata lomba tidak dikenal.');
+
+        $validated = $request->validate([
+            'stages' => ['required', 'array'],
+            'stages.*.mode' => ['required', Rule::in(array_keys(EventCategoryRaceSetting::BRACKET_MODES))],
+            'stages.*.per_heat' => ['required', 'integer', 'min:1', 'max:50'],
+            'stages.*.advance' => ['required', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $config = [];
+        foreach (array_keys(self::STAGE_LABELS) as $key) {
+            $stage = $validated['stages'][$key];
+            $perHeat = max(1, (int) $stage['per_heat']);
+
+            $config[$key] = [
+                'mode' => (string) $stage['mode'],
+                'per_heat' => $perHeat,
+                'advance' => max(1, min($perHeat, (int) $stage['advance'])),
+            ];
+        }
+
+        $setting = $event->raceSettings()->firstOrCreate([
+            'category' => $category,
+            'race' => $race,
+        ]);
+
+        $entrantCount = $this->heats->entrantsFor($event, $category, $race)->count();
+        $projection = $this->projection($entrantCount, $config);
+
+        $setting->fill([
+            'bracket_config' => $config,
+            'runners_per_heat' => $config['penyisihan']['per_heat'],
+            'qualify_count' => $config['penyisihan']['advance'],
+            'stages' => $this->stageFormat($config),
+            'semi_finalists' => max(2, $projection['semifinal']['incoming']),
+            'finalists' => max(2, (int) $setting->champion_count, $projection['final']['incoming']),
+        ])->save();
+
+        return redirect()
+            ->route('owner.events.race.bracket', array_filter([
+                'event' => $event,
+                'kategori' => $category,
+                'mata_lomba' => $race,
+                'gender' => (string) $request->input('gender', ''),
+            ], fn ($value): bool => $value !== ''))
+            ->with('status', 'Pengaturan bagan '.$category.' · '.$race.' disimpan.');
     }
 
     /**
@@ -151,9 +239,8 @@ class EventRaceBracketController extends Controller
 
     /**
      * Babak yang sudah tersusun, dikelompokkan per tahap, lengkap dengan
-     * baris pesertanya. Bagan hanya membaca; perubahan hasil tetap di hari
-     * lomba. Bila gender dipilih, hanya baris dan babak gender itu yang
-     * dibawa supaya KU Putra dan Putri tidak tercampur.
+     * baris pesertanya. Bila gender dipilih, hanya baris dan babak gender
+     * itu yang dibawa supaya KU Putra dan Putri tidak tercampur.
      *
      * @return Collection<string, Collection<int, EventRaceHeat>>
      */
@@ -175,268 +262,246 @@ class EventRaceBracketController extends Controller
     }
 
     /**
+     * Hitung kursi tiap tahap dari pengaturan: jumlah heat = peserta dibagi
+     * orang per heat, dan yang lolos = kuota per heat dikali heat yang ada.
+     * Contoh: 3 heat dengan 2 lolos = 6 kursi babak berikutnya; 3 lolos = 9.
+     *
+     * @param  array<string, array{mode: string, per_heat: int, advance: int}>  $config
+     * @return array<string, array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}>
+     */
+    private function projection(int $entrants, array $config): array
+    {
+        $projection = [];
+        $pool = max(0, $entrants);
+        $stopped = false;
+
+        foreach (self::STAGE_ORDER as $key) {
+            $stage = $config[$key];
+            $mode = $stopped ? 'skip' : $stage['mode'];
+            $perHeat = max(1, (int) $stage['per_heat']);
+            $advance = max(1, min($perHeat, (int) $stage['advance']));
+
+            $advancing = $this->advancingCount($pool, $perHeat, $advance);
+
+            $projection[$key] = [
+                'mode' => $mode,
+                'per_heat' => $perHeat,
+                'advance' => $advance,
+                'incoming' => $pool,
+                'heats' => $pool > 0 ? (int) ceil($pool / $perHeat) : 0,
+                'advancing' => $mode === 'skip' ? $pool : $advancing,
+            ];
+
+            if ($mode !== 'skip') {
+                $pool = $advancing;
+            }
+
+            if ($mode === 'podium') {
+                $stopped = true;
+            }
+        }
+
+        return $projection;
+    }
+
+    /**
      * Empat kolom babak, masing-masing berisi kartu pengaturan ringkas dan
      * daftar kotak heat. Kolom yang formatnya tidak dipakai tetap tampil
      * supaya alur penyisihan → juara konsisten.
      *
      * @param  Collection<int, array{bib: ?string, name: string}>  $athletes
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return array<int, array{
-     *     key: string,
-     *     label: string,
-     *     badge: string,
-     *     is_used: bool,
-     *     settings: array<int, array{label: string, value: string}>,
-     *     summary: string,
-     *     heats: array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int}>}>
-     * }>
+     * @param  array<string, array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}>  $projection
+     * @return array<int, array<string, mixed>>
      */
-    private function columns(EventCategoryRaceSetting $setting, Collection $athletes, Collection $heats): array
+    private function columns(Collection $athletes, Collection $heats, array $projection): array
     {
-        $ladder = $setting->stageLadder();
-        $entrantCount = $athletes->count();
-        $perHeat = max(1, $setting->effectiveRunnersPerHeat($entrantCount));
-        $qualify = max(1, min($perHeat, (int) $setting->qualify_count));
+        $columns = [];
 
-        $hasQuarterFinal = in_array('perempatfinal', $ladder, true);
-        $hasSemiFinal = in_array('semi_final', $ladder, true);
-        $hasFinal = in_array('final', $ladder, true);
+        foreach (self::STAGE_ORDER as $key) {
+            $info = $projection[$key];
+            $source = $this->sourceRows($key, $athletes, $heats);
+            $total = max($info['incoming'], $source->count());
+            $boxes = $this->heatBoxes($this->heatSizes($total, $info['per_heat']), $source, $info);
 
-        // Perkiraan kursi tiap tahap dipakai untuk menggambar kotak kosong
-        // sebelum babaknya benar-benar disusun.
-        $afterPenyisihan = $this->advancingCount($entrantCount, $perHeat, $qualify);
-        $semiSeats = min(
-            max(2, (int) $setting->semi_finalists ?: $this->advancingCount($afterPenyisihan, $perHeat, $qualify)),
-            max(2, $afterPenyisihan)
-        );
-        $finalSeats = min(
-            max(2, (int) $setting->finalists ?: $this->advancingCount($semiSeats, $perHeat, $qualify)),
-            max(2, $semiSeats)
-        );
-
-        $penyisihanHeats = $this->heatBoxes($heats->get('heat', collect()), $setting);
-
-        if ($heats->has('qualification')) {
-            $penyisihanHeats = array_merge(
-                $penyisihanHeats,
-                $this->heatBoxes($heats->get('qualification', collect()), $setting, 'Penyisihan')
-            );
-        }
-
-        if ($penyisihanHeats === []) {
-            $penyisihanHeats = $this->athleteHeatBoxes($athletes, $perHeat, $qualify);
-        }
-
-        return [
-            [
-                'key' => 'penyisihan',
-                'label' => 'Penyisihan',
-                'badge' => 'AKTIF',
-                'is_used' => true,
+            $columns[] = [
+                'key' => $key,
+                'label' => self::STAGE_LABELS[$key],
+                'badge' => match ($info['mode']) {
+                    'skip' => 'DILEWATI',
+                    'podium' => 'LANGSUNG PODIUM',
+                    default => 'AKTIF',
+                },
+                'is_used' => $info['mode'] !== 'skip',
+                'is_podium_round' => $info['mode'] === 'podium',
+                'incoming' => $info['incoming'],
+                'advancing' => $info['advancing'],
                 'settings' => [
-                    ['label' => 'Orang per Heat', 'value' => (string) $perHeat],
-                    ['label' => 'Yang Lolos per Heat', 'value' => (string) $qualify],
-                    ['label' => 'Peserta', 'value' => $entrantCount.' atlet'],
+                    ['label' => 'Orang per Heat', 'value' => (string) $info['per_heat']],
+                    ['label' => 'Yang Lolos', 'value' => (string) $info['advance']],
+                    ['label' => 'Peserta Masuk', 'value' => $info['incoming'].' atlet'],
                 ],
-                'summary' => count($penyisihanHeats).' heat · '.$entrantCount.' peserta',
-                'heats' => $penyisihanHeats,
-            ],
-            [
-                'key' => 'perempat-final',
-                'label' => 'Perempat Final',
-                'badge' => $hasQuarterFinal ? 'AKTIF' : 'DILEWATI',
-                'is_used' => $hasQuarterFinal,
-                'settings' => [
-                    ['label' => 'Kursi', 'value' => $hasQuarterFinal ? (string) $afterPenyisihan : 'Tidak dipakai'],
-                    ['label' => 'Orang per Heat', 'value' => (string) $perHeat],
-                    ['label' => 'Yang Lolos', 'value' => (string) $qualify],
-                ],
-                'summary' => $hasQuarterFinal
-                    ? ($heats->has('perempatfinal') ? $this->columnSummary($heats->get('perempatfinal')) : 'Menunggu hasil penyisihan')
-                    : 'Format tidak memakai babak ini',
-                'heats' => $hasQuarterFinal
-                    ? $this->stageHeatBoxes($heats, 'perempatfinal', $setting, $afterPenyisihan, $perHeat)
-                    : [],
-            ],
-            [
-                'key' => 'semifinal',
-                'label' => 'Semifinal',
-                'badge' => $hasSemiFinal ? 'AKTIF' : 'DILEWATI',
-                'is_used' => $hasSemiFinal,
-                'settings' => [
-                    ['label' => 'Kursi', 'value' => $hasSemiFinal ? (string) $semiSeats : 'Tidak dipakai'],
-                    ['label' => 'Orang per Heat', 'value' => (string) $perHeat],
-                    ['label' => 'Yang Lolos', 'value' => (string) $qualify],
-                ],
-                'summary' => $hasSemiFinal
-                    ? ($heats->has('semi_final') ? $this->columnSummary($heats->get('semi_final')) : 'Menunggu pemenang babak sebelumnya')
-                    : 'Format tidak memakai babak ini',
-                'heats' => $hasSemiFinal
-                    ? $this->stageHeatBoxes($heats, 'semi_final', $setting, $semiSeats, $perHeat)
-                    : [],
-            ],
-            [
-                'key' => 'final',
-                'label' => 'Final',
-                'badge' => $hasFinal ? 'AKTIF' : 'DILEWATI',
-                'is_used' => $hasFinal,
-                'settings' => [
-                    ['label' => 'Kursi', 'value' => $hasFinal ? (string) $finalSeats : 'Tidak dipakai'],
-                    ['label' => 'Orang per Heat', 'value' => (string) $perHeat],
-                    ['label' => 'Juara', 'value' => (string) $setting->champion_count],
-                ],
-                'summary' => $hasFinal
-                    ? ($heats->has('final') ? $this->columnSummary($heats->get('final')) : 'Menunggu pemenang babak sebelumnya')
-                    : 'Format tidak memakai babak ini',
-                'heats' => $hasFinal
-                    ? $this->stageHeatBoxes($heats, 'final', $setting, $finalSeats, $perHeat, true)
-                    : [],
-            ],
-        ];
-    }
-
-    /**
-     * Kotak heat satu tahap: pakai babak yang sudah ada, atau gambar kursi
-     * kosong sebanyak perkiraan kursi tahap itu.
-     *
-     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int}>}>
-     */
-    private function stageHeatBoxes(Collection $heats, string $stage, EventCategoryRaceSetting $setting, int $seats, int $perHeat, bool $isFinal = false): array
-    {
-        $boxes = $this->heatBoxes($heats->get($stage, collect()), $setting, null, $isFinal);
-
-        return $boxes !== [] ? $boxes : $this->emptyHeatBoxes($seats, $perHeat);
-    }
-
-    /**
-     * @param  Collection<int, EventRaceHeat>  $heats
-     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int}>}>
-     */
-    private function heatBoxes(Collection $heats, EventCategoryRaceSetting $setting, ?string $stageLabel = null, bool $isFinal = false): array
-    {
-        return $heats->map(function (EventRaceHeat $heat) use ($setting, $stageLabel, $isFinal): array {
-            $qualified = $heat->entries->where('is_qualified', true)->count();
-            $gender = (string) $heat->gender;
-
-            return [
-                'label' => ($stageLabel ? $stageLabel.' ' : 'HEAT ').$heat->number
-                    .($gender !== '' ? ' · '.EventRaceGroup::genderLabelFor($gender) : ''),
-                'quota' => $heat->entries->isEmpty()
-                    ? 'Kosong'
-                    : ($isFinal
-                        ? $heat->entries->where('status', EventRaceEntry::STATUS_FINISHED)->count().' finis'
-                        : 'Lolos: '.$qualified.'/'.max(1, (int) $setting->qualify_count)),
-                'slots' => $heat->entries->values()->map(fn (EventRaceEntry $entry, int $index): array => [
-                    'number' => $index + 1,
-                    'bib' => $this->bib($entry->registration?->bib_number),
-                    'name' => (string) ($entry->registration?->participant_name ?? 'Peserta'),
-                    'qualified' => (bool) $entry->is_qualified,
-                    'empty' => false,
-                    'place' => $entry->place,
-                ])->all(),
+                'summary' => $info['mode'] === 'skip'
+                    ? $info['incoming'].' peserta diteruskan tanpa babak'
+                    : $info['heats'].' heat · '.$info['incoming'].' peserta → '.$info['advancing'].' lolos',
+                'heats' => $boxes,
             ];
-        })->values()->all();
+        }
+
+        return $columns;
     }
 
     /**
+     * Nama yang mengisi tiap slot: atlet berkategori pada penyisihan, lalu
+     * hasil babak yang sudah tersusun pada tahap berikutnya.
+     *
      * @param  Collection<int, array{bib: ?string, name: string}>  $athletes
+     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int}>
+     */
+    private function sourceRows(string $key, Collection $athletes, Collection $heats): Collection
+    {
+        $actual = $this->stageRows($key, $heats);
+
+        if ($key !== 'penyisihan' || $athletes->isEmpty()) {
+            return $actual;
+        }
+
+        $qualified = $actual
+            ->filter(fn (array $row): bool => $row['qualified'])
+            ->keyBy(fn (array $row): string => ($row['bib'] ?? '').'|'.$row['name']);
+
+        return $athletes
+            ->map(fn (array $athlete): array => [
+                'bib' => $athlete['bib'],
+                'name' => $athlete['name'],
+                'qualified' => $qualified->has(($athlete['bib'] ?? '').'|'.$athlete['name']),
+                'place' => null,
+            ])
+            ->values();
+    }
+
+    /**
+     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int}>
+     */
+    private function stageRows(string $key, Collection $heats): Collection
+    {
+        $stages = match ($key) {
+            'penyisihan' => ['heat', 'qualification'],
+            'perempatfinal' => ['perempatfinal'],
+            'semifinal' => ['semi_final'],
+            'final' => ['final'],
+            default => [],
+        };
+
+        return collect($stages)
+            ->flatMap(fn (string $stage) => $heats->get($stage, collect()))
+            ->flatMap(fn (EventRaceHeat $heat) => $heat->entries)
+            ->map(fn (EventRaceEntry $entry): array => [
+                'bib' => $this->bib($entry->registration?->bib_number),
+                'name' => (string) ($entry->registration?->participant_name ?? 'Peserta'),
+                'qualified' => (bool) $entry->is_qualified,
+                'place' => $entry->place,
+            ])
+            ->values();
+    }
+
+    /**
+     * @param  array<int, int>  $sizes
+     * @param  Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int}>  $source
+     * @param  array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}  $info
      * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int}>}>
      */
-    private function athleteHeatBoxes(Collection $athletes, int $perHeat, int $qualify): array
+    private function heatBoxes(array $sizes, Collection $source, array $info): array
     {
         $boxes = [];
-        $number = 0;
+        $cursor = 0;
 
-        foreach ($athletes->chunk(max(1, $perHeat)) as $chunk) {
-            $number++;
+        foreach ($sizes as $index => $size) {
+            $slots = [];
+
+            for ($number = 1; $number <= $size; $number++) {
+                $row = $source->get($cursor);
+                $cursor++;
+
+                $slots[] = [
+                    'number' => $number,
+                    'bib' => $row['bib'] ?? null,
+                    'name' => $row['name'] ?? '',
+                    'qualified' => (bool) ($row['qualified'] ?? false),
+                    'place' => $row['place'] ?? null,
+                    'empty' => $row === null,
+                ];
+            }
+
+            $qualified = collect($slots)->where('qualified', true)->count();
+
             $boxes[] = [
-                'label' => 'HEAT '.$number,
-                'quota' => 'Lolos: 0/'.$qualify,
-                'slots' => $chunk->values()->map(fn (array $athlete, int $index): array => [
-                    'number' => $index + 1,
-                    'bib' => $athlete['bib'],
-                    'name' => $athlete['name'],
-                    'qualified' => false,
-                    'empty' => false,
-                    'place' => null,
-                ])->all(),
+                'label' => 'HEAT '.($index + 1),
+                'quota' => $info['mode'] === 'skip'
+                    ? 'Diteruskan'
+                    : ($size === 0 ? 'Kosong' : 'Lolos: '.$qualified.'/'.$info['advance']),
+                'slots' => $slots,
             ];
         }
 
         return $boxes;
     }
 
-    /**
-     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int}>}>
-     */
-    private function emptyHeatBoxes(int $seats, int $perHeat): array
+    /** @return array<int, int> */
+    private function heatSizes(int $total, int $perHeat): array
     {
-        $seats = max(1, $seats);
-        $perHeat = max(1, $perHeat);
-        $boxes = [];
-        $remaining = $seats;
-        $number = 0;
+        $sizes = [];
 
-        while ($remaining > 0) {
-            $number++;
-            $size = min($perHeat, $remaining);
-            $remaining -= $size;
-
-            $boxes[] = [
-                'label' => 'HEAT '.$number,
-                'quota' => 'Menunggu',
-                'slots' => array_map(fn (int $index): array => [
-                    'number' => $index,
-                    'bib' => null,
-                    'name' => '',
-                    'qualified' => false,
-                    'empty' => true,
-                    'place' => null,
-                ], range(1, $size)),
-            ];
+        for ($remaining = max(0, $total); $remaining > 0; $remaining -= $perHeat) {
+            $sizes[] = min($perHeat, $remaining);
         }
 
-        return $boxes;
+        return $sizes;
     }
 
     /**
-     * Podium juara dari hasil final. Bila final belum ada hasil, semua kursi
-     * tetap tampil kosong sampai pemenangnya ditetapkan.
+     * Podium juara dari hasil final, atau dari babak yang diatur
+     * "langsung podium". Kursi tetap tampil kosong sampai pemenangnya ada.
      *
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @param  array<string, array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}>  $projection
      * @return array<int, array{rank: int, bib: ?string, name: string, empty: bool}>
      */
-    private function podium(EventCategoryRaceSetting $setting, Collection $heats): array
+    private function podium(EventCategoryRaceSetting $setting, Collection $heats, array $projection): array
     {
-        $finalists = $heats->get('final', collect())
-            ->flatMap(fn (EventRaceHeat $heat) => $heat->entries)
-            ->filter(fn (EventRaceEntry $entry): bool => $entry->status === EventRaceEntry::STATUS_FINISHED)
-            ->sortBy(fn (EventRaceEntry $entry): array => [(int) ($entry->place ?? PHP_INT_MAX), (int) $entry->id])
-            ->unique(fn (EventRaceEntry $entry): int => (int) $entry->event_registration_id)
+        $rows = $this->stageRows('final', $heats)
+            ->filter(fn (array $row): bool => $row['place'] !== null)
+            ->sortBy(fn (array $row): int => (int) $row['place'])
             ->values();
 
+        if ($rows->isEmpty()) {
+            $podiumStage = collect($projection)
+                ->filter(fn (array $stage): bool => $stage['mode'] === 'podium')
+                ->keys()
+                ->last();
+
+            if ($podiumStage !== null) {
+                $rows = $this->stageRows($podiumStage, $heats)
+                    ->filter(fn (array $row): bool => $row['qualified'])
+                    ->sortBy(fn (array $row): int => (int) ($row['place'] ?? PHP_INT_MAX))
+                    ->values();
+            }
+        }
+
         return collect(range(1, max(1, (int) $setting->champion_count)))
-            ->map(function (int $rank) use ($finalists): array {
-                /** @var EventRaceEntry|null $entry */
-                $entry = $finalists->get($rank - 1);
+            ->map(function (int $rank) use ($rows): array {
+                $row = $rows->get($rank - 1);
 
                 return [
                     'rank' => $rank,
-                    'bib' => $entry ? $this->bib($entry->registration?->bib_number) : null,
-                    'name' => $entry ? (string) ($entry->registration?->participant_name ?? 'Peserta') : '',
-                    'empty' => $entry === null,
+                    'bib' => $row['bib'] ?? null,
+                    'name' => $row['name'] ?? '',
+                    'empty' => $row === null,
                 ];
             })
             ->all();
-    }
-
-    /** @param Collection<int, EventRaceHeat> $heats */
-    private function columnSummary(Collection $heats): string
-    {
-        $slots = $heats->sum(fn (EventRaceHeat $heat): int => $heat->entries->count());
-
-        return $heats->count().' heat · '.$slots.' peserta';
     }
 
     /**
@@ -455,6 +520,22 @@ class EventRaceBracketController extends Controller
         }
 
         return $advancing;
+    }
+
+    /**
+     * Format tahap yang setara dengan pilihan mode: babak terakhir yang
+     * tidak dilewati menentukan titik berhenti tangga babak.
+     *
+     * @param  array<string, array{mode: string, per_heat: int, advance: int}>  $config
+     */
+    private function stageFormat(array $config): string
+    {
+        return match (true) {
+            $config['perempatfinal']['mode'] !== 'skip' => 'perempatfinal',
+            $config['semifinal']['mode'] !== 'skip' => 'semi_final',
+            $config['final']['mode'] !== 'skip' => 'direct_final',
+            default => 'no_final',
+        };
     }
 
     private function bib(mixed $bib): ?string

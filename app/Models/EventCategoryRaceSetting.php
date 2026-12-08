@@ -51,6 +51,13 @@ class EventCategoryRaceSetting extends Model
         'auto' => 'Otomatis dari peserta',
     ];
 
+    /** Pilihan perilaku satu tahap pada bagan turnamen. */
+    public const BRACKET_MODES = [
+        'normal' => 'Normal',
+        'skip' => 'Dilewati',
+        'podium' => 'Langsung podium',
+    ];
+
     public const OPPONENT_SCOPES = [
         'mixed' => 'Campuran (bebas bercampur)',
         'cross_club' => 'Wajib antar klub',
@@ -91,6 +98,7 @@ class EventCategoryRaceSetting extends Model
         'athletes_per_group',
         'released_at',
         'bracket_released_at',
+        'bracket_config',
     ];
 
     protected function casts(): array
@@ -104,6 +112,7 @@ class EventCategoryRaceSetting extends Model
             'athletes_per_group' => 'integer',
             'released_at' => 'datetime',
             'bracket_released_at' => 'datetime',
+            'bracket_config' => 'array',
         ];
     }
 
@@ -252,6 +261,44 @@ class EventCategoryRaceSetting extends Model
     public function isBracketReleased(): bool
     {
         return $this->bracket_released_at !== null;
+    }
+
+    /**
+     * Pengaturan bagan per babak. Nilai tersimpan digabung dengan bawaan
+     * dari setting perlombaan supaya baris lama tetap punya konfigurasi
+     * lengkap.
+     *
+     * @return array<string, array{mode: string, per_heat: int, advance: int}>
+     */
+    public function bracketConfig(): array
+    {
+        $ladder = $this->stageLadder();
+        $perHeat = max(1, (int) $this->runners_per_heat);
+        $advance = max(1, min($perHeat, (int) $this->qualify_count));
+
+        $config = [
+            'penyisihan' => ['mode' => 'normal', 'per_heat' => $perHeat, 'advance' => $advance],
+            'perempatfinal' => ['mode' => in_array('perempatfinal', $ladder, true) ? 'normal' : 'skip', 'per_heat' => $perHeat, 'advance' => $advance],
+            'semifinal' => ['mode' => in_array('semi_final', $ladder, true) ? 'normal' : 'skip', 'per_heat' => $perHeat, 'advance' => $advance],
+            'final' => ['mode' => in_array('final', $ladder, true) ? 'normal' : 'skip', 'per_heat' => $perHeat, 'advance' => $advance],
+            'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+        ];
+
+        $saved = is_array($this->bracket_config) ? $this->bracket_config : [];
+
+        foreach ($config as $key => $default) {
+            $stage = array_merge($default, array_intersect_key((array) ($saved[$key] ?? []), $default));
+            $mode = array_key_exists((string) $stage['mode'], self::BRACKET_MODES) ? (string) $stage['mode'] : $default['mode'];
+            $stagePerHeat = max(1, min(50, (int) $stage['per_heat']));
+
+            $config[$key] = [
+                'mode' => $mode,
+                'per_heat' => $stagePerHeat,
+                'advance' => max(1, min($stagePerHeat, (int) $stage['advance'])),
+            ];
+        }
+
+        return $config;
     }
 
     public function scoringLabel(): string
