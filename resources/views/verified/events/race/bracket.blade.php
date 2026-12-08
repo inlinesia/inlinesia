@@ -14,10 +14,18 @@
        supaya tidak menimpa halaman lain.
        ========================================================= */
     .tournament-bracket-page {
-        max-width: 1280px;
+        width: 100%;
+        max-width: none;
         margin: 0 auto;
         padding: 0 14px 48px;
         color: #000000;
+    }
+
+    .tournament-bracket-page,
+    .tournament-bracket-page *,
+    .tournament-bracket-page *::before,
+    .tournament-bracket-page *::after {
+        box-sizing: border-box;
     }
 
     .tournament-bracket-page .bracket-header {
@@ -131,7 +139,7 @@
         border: 2px solid #000000;
         border-radius: 8px;
         background-color: #ffffff;
-        padding: 20px;
+        padding: clamp(8px, 1.4vw, 20px);
     }
 
     .tournament-bracket-page .bracket-scroll-wrapper::-webkit-scrollbar {
@@ -148,12 +156,15 @@
         border-radius: 4px;
     }
 
+    /* Lebar kolom mengikuti layar: semua tahap berbagi ruang yang
+       tersedia dari kiri ke kanan, termasuk saat layar di-zoom. */
     .tournament-bracket-page .bracket-board {
         position: relative;
-        display: inline-flex;
+        display: flex;
         align-items: stretch;
-        gap: 68px;
-        min-width: max-content;
+        width: 100%;
+        min-width: 0;
+        gap: clamp(8px, 1.6vw, 68px);
         padding-bottom: 10px;
     }
 
@@ -169,9 +180,10 @@
 
     .tournament-bracket-page .stage-column {
         display: flex;
+        flex: 1 1 0;
         flex-direction: column;
-        width: 280px;
-        flex-shrink: 0;
+        width: auto;
+        min-width: 0;
         position: relative;
         z-index: 2;
     }
@@ -231,6 +243,7 @@
         display: flex;
         flex-direction: column;
         gap: 3px;
+        min-width: 0;
     }
 
     .tournament-bracket-page .setting-field.full-width {
@@ -245,6 +258,7 @@
 
     .tournament-bracket-page .setting-field input {
         width: 100%;
+        min-width: 0;
         padding: 5px 6px;
         border: 1.5px solid #000000;
         border-radius: 4px;
@@ -399,7 +413,8 @@
 
     /* Kolom podium juara. */
     .tournament-bracket-page .podium-column {
-        width: 350px;
+        flex: 1.2 1 0;
+        min-width: 0;
     }
 
     .tournament-bracket-page .podium-header-card {
@@ -600,10 +615,123 @@
         color: #444444;
     }
 
+    @media (max-width: 900px) {
+        .tournament-bracket-page .bracket-header h1 {
+            font-size: 1.15rem;
+        }
+
+        .tournament-bracket-page .setting-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .tournament-bracket-page .setting-field.full-width {
+            grid-column: auto;
+        }
+
+        .tournament-bracket-page .stage-title {
+            font-size: 0.8rem;
+            overflow-wrap: anywhere;
+        }
+
+        .tournament-bracket-page .stage-badge {
+            font-size: 0.56rem;
+        }
+
+        .tournament-bracket-page .stage-settings {
+            padding: 7px 8px;
+            margin-bottom: 14px;
+            box-shadow: 2px 2px 0 #000000;
+        }
+
+        .tournament-bracket-page .heat-header {
+            flex-wrap: wrap;
+            gap: 2px 6px;
+            padding: 4px 6px;
+            font-size: 0.64rem;
+        }
+
+        .tournament-bracket-page .heat-header span.quota {
+            font-size: 0.58rem;
+        }
+
+        .tournament-bracket-page .slot-row {
+            gap: 4px;
+            padding: 3px 5px;
+        }
+
+        .tournament-bracket-page .slot-num {
+            width: 14px;
+            font-size: 0.62rem;
+        }
+
+        .tournament-bracket-page .slot-bib {
+            min-width: 22px;
+            padding: 1px 3px;
+            font-size: 0.58rem;
+        }
+
+        .tournament-bracket-page .slot-name {
+            font-size: 0.72rem;
+        }
+
+        .tournament-bracket-page .podium-header-card {
+            padding: 8px;
+            margin-bottom: 14px;
+        }
+
+        .tournament-bracket-page .podium-header-card h2 {
+            font-size: 0.76rem;
+        }
+
+        .tournament-bracket-page .podium-header-card p {
+            font-size: 0.6rem;
+        }
+
+        .tournament-bracket-page .podium-medal {
+            font-size: 0.56rem;
+        }
+
+        .tournament-bracket-page .podium-name {
+            font-size: 0.66rem;
+        }
+
+        .tournament-bracket-page .podium-footer-note {
+            font-size: 0.6rem;
+        }
+
+        .tournament-bracket-page .podium-pyramid {
+            grid-template-columns: 1fr;
+        }
+
+        .tournament-bracket-page .podium-pedestal.rank-1 .podium-block {
+            height: 84px;
+        }
+
+        .tournament-bracket-page .podium-pedestal.rank-2 .podium-block {
+            height: 64px;
+        }
+
+        .tournament-bracket-page .podium-pedestal.rank-3 .podium-block {
+            height: 52px;
+        }
+    }
+
     @media (max-width: 720px) {
         .tournament-bracket-page .bracket-header {
             align-items: flex-start;
             flex-direction: column;
+        }
+
+        .tournament-bracket-page .bracket-scroll-wrapper {
+            padding: 6px;
+        }
+
+        .tournament-bracket-page .bracket-board {
+            gap: 5px;
+        }
+
+        .tournament-bracket-page .qualify-mark {
+            display: none;
         }
     }
 
