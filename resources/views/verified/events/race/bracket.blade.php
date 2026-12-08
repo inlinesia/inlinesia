@@ -8,17 +8,25 @@
 @section('content')
 <style>
     /* =========================================================
-       KARTU BAGAN TURNAMEN
-       Gaya putih-hitam tegas mengikuti contoh Bagan.html milik
-       pemilik. Semua aturan dibatasi ke .tournament-bracket-page
-       supaya tidak menimpa halaman lain.
+       KARTU BAGAN TURNAMEN · TEMA CERIA
+       Warna, sudut, bayangan, dan tipografi memakai token Ceria
+       (resources/css/ceria-theme.css) supaya menyatu dengan
+       halaman lain. Semua aturan dibatasi ke .tournament-bracket-page.
        ========================================================= */
     .tournament-bracket-page {
         width: 100%;
         max-width: none;
         margin: 0 auto;
         padding: 34px 16px 48px;
-        color: #000000;
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-body, 'Nunito', ui-rounded, system-ui, sans-serif);
+    }
+
+    .tournament-bracket-page,
+    .tournament-bracket-page *,
+    .tournament-bracket-page *::before,
+    .tournament-bracket-page *::after {
+        box-sizing: border-box;
     }
 
     /* Halaman bagan selebar daftar peserta: navbar dan isi menempel penuh
@@ -36,13 +44,6 @@
         border-left: 0;
     }
 
-    .tournament-bracket-page,
-    .tournament-bracket-page *,
-    .tournament-bracket-page *::before,
-    .tournament-bracket-page *::after {
-        box-sizing: border-box;
-    }
-
     .tournament-bracket-page .bracket-header {
         display: flex;
         align-items: flex-end;
@@ -50,12 +51,14 @@
         gap: 16px;
         margin-bottom: 16px;
         padding-bottom: 12px;
-        border-bottom: 2.5px solid #000000;
+        border-bottom: 2.5px dashed var(--border-soft, #dce7f2);
     }
 
     .tournament-bracket-page .bracket-header h1 {
         margin: 6px 0 4px;
-        font-size: 1.45rem;
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-xl, 1.5rem);
         font-weight: 800;
         letter-spacing: 0.3px;
         text-transform: uppercase;
@@ -63,8 +66,8 @@
 
     .tournament-bracket-page .bracket-subtitle {
         margin: 0;
-        color: #222222;
-        font-size: 0.86rem;
+        color: var(--text-secondary, #475569);
+        font-size: var(--text-xs, 0.85rem);
         line-height: 1.45;
     }
 
@@ -78,19 +81,23 @@
         display: inline-flex;
         align-items: center;
         min-height: 34px;
-        padding: 0 12px;
-        border: 2px solid #000000;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #000000;
-        font-size: 0.8rem;
+        padding: 0 14px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-xs, 0.8rem);
         font-weight: 700;
         text-decoration: none;
+        transition: transform 0.16s var(--ease-bounce, ease), box-shadow 0.16s var(--ease-bounce, ease);
     }
 
     .tournament-bracket-page .bracket-header-actions a:hover {
-        background: #000000;
-        color: #ffffff;
+        background: var(--grad-sky-roll, linear-gradient(135deg, #38bdf8, #3bceac));
+        box-shadow: var(--shadow-sticker, 0 5px 0 #2b2d42);
+        transform: translateY(-2px);
     }
 
     .tournament-bracket-page .bracket-toolbar {
@@ -106,37 +113,43 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        border: 2px solid #000000;
-        padding: 6px 12px;
-        border-radius: 6px;
-        background-color: #ffffff;
-        font-size: 0.82rem;
+        padding: 6px 14px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-soft-lemon, #fff8dc);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-xs, 0.8rem);
         font-weight: 700;
     }
 
     .tournament-bracket-page .bracket-btn {
-        background-color: #ffffff;
-        color: #000000;
-        border: 2px solid #000000;
-        padding: 7px 14px;
-        font-size: 0.83rem;
+        padding: 7px 16px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-xs, 0.8rem);
         font-weight: 700;
-        border-radius: 6px;
         cursor: pointer;
+        transition: transform 0.16s var(--ease-bounce, ease), box-shadow 0.16s var(--ease-bounce, ease);
     }
 
     .tournament-bracket-page .bracket-btn:hover {
-        background-color: #000000;
-        color: #ffffff;
+        box-shadow: var(--shadow-sticker, 0 5px 0 #2b2d42);
+        transform: translateY(-2px);
     }
 
     .tournament-bracket-page .bracket-btn-primary {
-        background-color: #000000;
-        color: #ffffff;
+        background: var(--grad-sunny, linear-gradient(135deg, #ffd23f, #ff6b35));
+        color: var(--text-primary, #1e293b);
     }
 
     .tournament-bracket-page .bracket-btn-primary:hover {
-        background-color: #333333;
+        background: var(--grad-sunny, linear-gradient(135deg, #ffd23f, #ff6b35));
+        color: var(--text-primary, #1e293b);
     }
 
     /* Kartu simpan/rilis bagan di atas bagan. */
@@ -147,67 +160,73 @@
         justify-content: space-between;
         gap: 10px;
         margin-bottom: 14px;
-        padding: 10px 14px;
-        border: 2px solid #000000;
-        border-radius: 6px;
-        background: #ffffff;
-        box-shadow: 3px 3px 0 #000000;
+        padding: 12px 16px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-md, 18px);
+        background: var(--bg-soft-lemon, #fff8dc);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
     }
 
     .tournament-bracket-page .bracket-release-copy {
         display: grid;
         gap: 2px;
-        font-size: 0.8rem;
+        font-size: var(--text-xs, 0.8rem);
     }
 
     .tournament-bracket-page .bracket-release-copy strong {
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
         font-weight: 800;
     }
 
     .tournament-bracket-page .bracket-release-copy span {
-        color: #444444;
-        font-size: 0.72rem;
+        color: var(--text-secondary, #475569);
+        font-size: var(--text-xs, 0.72rem);
     }
 
     .tournament-bracket-page .bracket-settings-errors {
-        margin-bottom: 10px;
-        padding: 8px 10px;
-        border: 1.5px solid #b91c1c;
-        border-radius: 4px;
-        color: #7f1d1d;
-        background: #fef2f2;
-        font-size: 0.72rem;
+        margin-bottom: 12px;
+        padding: 10px 14px;
+        border: 2px solid var(--status-error, #ef4444);
+        border-radius: var(--radius-md, 18px);
+        background: var(--status-error-bg, #fee2e2);
+        color: var(--status-error, #ef4444);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 700;
         line-height: 1.5;
     }
 
     .tournament-bracket-page .bracket-settings-errors ul {
         margin: 4px 0 0;
-        padding-left: 16px;
+        padding-left: 18px;
     }
 
     .tournament-bracket-page .bracket-empty-note {
         margin: 0 0 12px;
-        padding: 8px 10px;
-        border: 1.5px dashed #000000;
-        border-radius: 4px;
-        font-size: 0.75rem;
+        padding: 10px 14px;
+        border: 2px dashed var(--border-ink, #2b2d42);
+        border-radius: var(--radius-md, 18px);
+        background: var(--bg-soft-sky, #eef9ff);
+        color: var(--text-secondary, #475569);
+        font-size: var(--text-xs, 0.78rem);
+        font-weight: 600;
         line-height: 1.5;
     }
 
     .tournament-bracket-page .bracket-mobile-hint {
-        text-align: center;
         margin-bottom: 14px;
+        text-align: center;
     }
 
     .tournament-bracket-page .bracket-mobile-hint span {
         display: inline-block;
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #111111;
-        background-color: #f4f4f5;
-        border: 1.5px solid #000000;
-        padding: 4px 12px;
-        border-radius: 999px;
+        padding: 5px 14px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-soft-sky, #eef9ff);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-xs, 0.78rem);
+        font-weight: 700;
     }
 
     /* Area geser horizontal untuk layar kecil. */
@@ -215,10 +234,11 @@
         width: 100%;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
-        border: 2px solid #000000;
-        border-radius: 8px;
-        background-color: #ffffff;
         padding: clamp(8px, 1.4vw, 20px);
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-lg, 26px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-card, 0 8px 20px -6px rgba(43, 45, 66, 0.1));
     }
 
     .tournament-bracket-page .bracket-scroll-wrapper::-webkit-scrollbar {
@@ -226,13 +246,17 @@
     }
 
     .tournament-bracket-page .bracket-scroll-wrapper::-webkit-scrollbar-track {
-        background: #f1f1f1;
         border-radius: 4px;
+        background: var(--border-soft, #dce7f2);
     }
 
     .tournament-bracket-page .bracket-scroll-wrapper::-webkit-scrollbar-thumb {
-        background: #666666;
         border-radius: 4px;
+        background: var(--color-sky, #3bceac);
+    }
+
+    .tournament-bracket-page .bracket-scroll-wrapper::-webkit-scrollbar-thumb:hover {
+        background: var(--color-sky-deep, #22a689);
     }
 
     /* Lebar kolom mengikuti layar: semua tahap berbagi ruang yang
@@ -267,14 +291,14 @@
         z-index: 2;
     }
 
-    /* Kartu pengaturan ringkas di atas tiap babak. */
+    /* Kartu pengaturan di atas tiap babak. */
     .tournament-bracket-page .stage-settings {
-        border: 2px solid #000000;
-        border-radius: 6px;
-        background-color: #ffffff;
-        padding: 10px 12px;
         margin-bottom: 24px;
-        box-shadow: 3px 3px 0 #000000;
+        padding: 12px 14px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-md, 18px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
     }
 
     .tournament-bracket-page .stage-title-bar {
@@ -282,33 +306,36 @@
         justify-content: space-between;
         align-items: center;
         gap: 8px;
-        border-bottom: 1.5px solid #000000;
-        padding-bottom: 6px;
         margin-bottom: 8px;
+        padding-bottom: 6px;
+        border-bottom: 2px dashed var(--border-soft, #dce7f2);
     }
 
     .tournament-bracket-page .stage-title {
-        font-size: 0.92rem;
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-sm, 0.92rem);
         font-weight: 800;
-        text-transform: uppercase;
         letter-spacing: 0.3px;
+        text-transform: uppercase;
     }
 
     .tournament-bracket-page .stage-badge {
-        font-size: 0.66rem;
+        padding: 3px 9px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--color-lemon, #ffd23f);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.62rem;
         font-weight: 800;
-        padding: 2px 6px;
-        border: 1.5px solid #000000;
-        border-radius: 4px;
         text-transform: uppercase;
-        background-color: #000000;
-        color: #ffffff;
     }
 
     .tournament-bracket-page .stage-badge.skipped {
-        background-color: #ffffff;
-        color: #444444;
         border-style: dashed;
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-secondary, #475569);
     }
 
     .tournament-bracket-page .setting-grid {
@@ -330,76 +357,59 @@
     }
 
     .tournament-bracket-page .setting-field label {
-        font-size: 0.72rem;
+        color: var(--text-secondary, #475569);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.68rem;
         font-weight: 700;
-        color: #000000;
     }
 
     .tournament-bracket-page .setting-field input,
     .tournament-bracket-page .setting-field select {
         width: 100%;
         min-width: 0;
-        padding: 5px 6px;
-        border: 1.5px solid #000000;
-        border-radius: 4px;
-        font: inherit;
-        font-size: 0.8rem;
+        padding: 5px 8px;
+        border: 2px solid var(--border-soft, #dce7f2);
+        border-radius: var(--radius-sm, 12px);
+        background: var(--bg-canvas, #fffdf7);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-body, 'Nunito', ui-rounded, sans-serif);
+        font-size: 0.78rem;
         font-weight: 700;
-        background-color: #ffffff;
-        color: #000000;
+    }
+
+    .tournament-bracket-page .setting-field input:focus,
+    .tournament-bracket-page .setting-field select:focus {
+        border-color: var(--color-sky-blue, #38bdf8);
+        outline: none;
+        box-shadow: var(--shadow-focus, 0 0 0 4px rgba(56, 189, 248, 0.45));
     }
 
     .tournament-bracket-page .setting-field input:disabled,
     .tournament-bracket-page .setting-field select:disabled {
-        background-color: #f3f4f6;
-        color: #777777;
-        border-color: #999999;
+        border-color: var(--border-soft, #dce7f2);
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-secondary, #475569);
         cursor: not-allowed;
-    }
-
-    .tournament-bracket-page .podium-mode-field {
-        display: grid;
-        gap: 3px;
-        margin-top: 8px;
-        text-align: left;
-    }
-
-    .tournament-bracket-page .podium-mode-field label {
-        color: #ffffff;
-        font-size: 0.66rem;
-        font-weight: 700;
-    }
-
-    .tournament-bracket-page .podium-mode-field select {
-        width: 100%;
-        min-width: 0;
-        padding: 4px 6px;
-        border: 1.5px solid #ffffff;
-        border-radius: 4px;
-        background: #ffffff;
-        color: #000000;
-        font: inherit;
-        font-size: 0.72rem;
-        font-weight: 700;
+        opacity: 0.75;
     }
 
     .tournament-bracket-page .stage-summary {
-        font-size: 0.72rem;
-        color: #111111;
-        font-weight: 600;
-        border-top: 1px dashed #666666;
         padding-top: 6px;
+        border-top: 2px dashed var(--border-soft, #dce7f2);
+        color: var(--text-secondary, #475569);
+        font-size: 0.68rem;
+        font-weight: 700;
         line-height: 1.35;
     }
 
     .tournament-bracket-page .stage-column.is-skipped .stage-settings {
         border-style: dashed;
+        background: var(--bg-canvas, #fffdf7);
         box-shadow: none;
-        background-color: #fafafa;
     }
 
     .tournament-bracket-page .stage-column.is-skipped .heats-list {
-        opacity: 0.45;
+        opacity: 0.55;
     }
 
     .tournament-bracket-page .stage-column.is-skipped .heat-box {
@@ -410,39 +420,59 @@
     .tournament-bracket-page .heats-list {
         display: flex;
         flex-direction: column;
-        gap: 20px;
-        justify-content: space-around;
         flex-grow: 1;
+        justify-content: space-around;
+        gap: 20px;
     }
 
     .tournament-bracket-page .heat-box {
-        border: 2px solid #000000;
-        border-radius: 6px;
-        background-color: #ffffff;
-        overflow: hidden;
         position: relative;
+        overflow: hidden;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-sm, 12px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: 0 2px 0 var(--border-soft, #dce7f2);
     }
 
     .tournament-bracket-page .heat-header {
-        background-color: #000000;
-        color: #ffffff;
-        padding: 5px 10px;
-        font-size: 0.75rem;
-        font-weight: 800;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 8px;
+        padding: 5px 10px;
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.72rem;
+        font-weight: 800;
         letter-spacing: 0.3px;
     }
 
+    /* Warna kepala heat dibedakan per tahap supaya piramid terasa ceria. */
+    .tournament-bracket-page .stage-column[data-stage='penyisihan'] .heat-header {
+        background: var(--grad-sky-roll, linear-gradient(135deg, #38bdf8, #3bceac));
+    }
+
+    .tournament-bracket-page .stage-column[data-stage='perempatfinal'] .heat-header {
+        background: var(--grad-sunny, linear-gradient(135deg, #ffd23f, #ff6b35));
+    }
+
+    .tournament-bracket-page .stage-column[data-stage='semifinal'] .heat-header {
+        background: var(--grad-berry-pop, linear-gradient(135deg, #ff4d8d, #8338ec));
+        color: var(--text-inverse, #ffffff);
+    }
+
+    .tournament-bracket-page .stage-column[data-stage='final'] .heat-header {
+        background: var(--color-lemon, #ffd23f);
+    }
+
     .tournament-bracket-page .stage-column.is-skipped .heat-header {
-        background-color: #666666;
+        background: var(--border-soft, #dce7f2);
+        color: var(--text-secondary, #475569);
     }
 
     .tournament-bracket-page .heat-header span.quota {
-        font-size: 0.7rem;
-        font-weight: 600;
+        font-size: 0.64rem;
+        font-weight: 700;
     }
 
     .tournament-bracket-page .heat-slots {
@@ -454,10 +484,10 @@
         display: flex;
         align-items: center;
         min-height: 38px;
-        padding: 3px 8px;
-        border-bottom: 1px solid #000000;
-        background-color: #ffffff;
         gap: 6px;
+        padding: 3px 8px;
+        border-bottom: 1.5px dashed var(--border-soft, #dce7f2);
+        background: var(--bg-surface, #ffffff);
     }
 
     .tournament-bracket-page .slot-row:last-child {
@@ -465,31 +495,31 @@
     }
 
     .tournament-bracket-page .slot-row.is-qualified {
-        background-color: #f4f4f5;
+        background: var(--bg-soft-lemon, #fff8dc);
     }
 
     .tournament-bracket-page .slot-row.is-empty {
-        background-color: #fafafa;
-        color: #777777;
+        background: var(--bg-canvas, #fffdf7);
+        color: var(--text-secondary, #475569);
     }
 
     .tournament-bracket-page .slot-num {
-        font-size: 0.74rem;
-        font-weight: 800;
         width: 18px;
         flex-shrink: 0;
-        color: #000000;
+        color: var(--text-secondary, #475569);
+        font-size: 0.7rem;
+        font-weight: 800;
     }
 
     .tournament-bracket-page .slot-bib {
         flex-shrink: 0;
         min-width: 30px;
-        padding: 2px 4px;
-        border: 1px solid #000000;
-        border-radius: 3px;
-        background: #e4e4e7;
-        color: #000000;
-        font-size: 0.66rem;
+        padding: 2px 7px;
+        border: 1.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--color-lemon, #ffd23f);
+        color: var(--text-primary, #1e293b);
+        font-size: 0.62rem;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
         text-align: center;
@@ -498,30 +528,32 @@
     .tournament-bracket-page .slot-name {
         flex: 1;
         min-width: 0;
-        font-size: 0.82rem;
-        font-weight: 600;
+        color: var(--text-primary, #1e293b);
+        font-size: 0.78rem;
+        font-weight: 700;
         overflow-wrap: anywhere;
     }
 
     .tournament-bracket-page .slot-name.is-empty {
-        color: #888888;
-        font-weight: 400;
+        color: var(--text-secondary, #475569);
+        font-weight: 500;
     }
 
     .tournament-bracket-page .slot-place {
         flex-shrink: 0;
-        font-size: 0.68rem;
+        color: var(--color-coral-deep, #e04f1b);
+        font-size: 0.64rem;
         font-weight: 800;
     }
 
     .tournament-bracket-page .qualify-mark {
         flex-shrink: 0;
-        padding: 3px 7px;
-        border: 1.5px solid #000000;
-        border-radius: 4px;
-        background-color: #000000;
-        color: #ffffff;
-        font-size: 0.68rem;
+        padding: 3px 8px;
+        border: 1.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--color-sky, #3bceac);
+        color: var(--text-primary, #1e293b);
+        font-size: 0.62rem;
         font-weight: 800;
         white-space: nowrap;
     }
@@ -533,42 +565,46 @@
     }
 
     .tournament-bracket-page .podium-header-card {
-        border: 2px solid #000000;
-        border-radius: 6px;
-        background-color: #000000;
-        color: #ffffff;
-        padding: 12px;
         margin-bottom: 24px;
+        padding: 12px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-md, 18px);
+        background: var(--grad-sunny, linear-gradient(135deg, #ffd23f, #ff6b35));
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
+        color: var(--text-primary, #1e293b);
         text-align: center;
     }
 
     .tournament-bracket-page .podium-header-card h2 {
         margin: 0;
-        font-size: 0.95rem;
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-sm, 0.95rem);
         font-weight: 800;
-        text-transform: uppercase;
         letter-spacing: 0.5px;
+        text-transform: uppercase;
     }
 
     .tournament-bracket-page .podium-header-card p {
         margin: 3px 0 0;
-        font-size: 0.72rem;
-        color: #e4e4e7;
+        color: var(--text-primary, #1e293b);
+        font-size: 0.7rem;
+        font-weight: 700;
+        opacity: 0.8;
     }
 
     .tournament-bracket-page .podium-stage-area {
         display: flex;
         flex-direction: column;
-        justify-content: center;
         flex-grow: 1;
+        justify-content: center;
     }
 
     .tournament-bracket-page .podium-wrapper-box {
-        border: 2px solid #000000;
-        border-radius: 8px;
         padding: 18px 12px 14px;
-        background-color: #ffffff;
-        box-shadow: 4px 4px 0 #000000;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-lg, 26px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
     }
 
     .tournament-bracket-page .podium-pyramid {
@@ -587,128 +623,133 @@
 
     .tournament-bracket-page .podium-name-card {
         width: 100%;
-        border: 2px solid #000000;
-        border-radius: 5px;
-        padding: 6px 5px;
         margin-bottom: 6px;
-        background-color: #ffffff;
+        padding: 6px 5px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-sm, 12px);
+        background: var(--bg-surface, #ffffff);
         text-align: center;
     }
 
     .tournament-bracket-page .podium-pedestal.rank-1 .podium-name-card {
-        background-color: #fef9c3;
+        background: var(--bg-soft-lemon, #fff8dc);
     }
 
     .tournament-bracket-page .podium-pedestal.rank-2 .podium-name-card {
-        background-color: #f4f4f5;
+        background: var(--bg-soft-sky, #eef9ff);
     }
 
     .tournament-bracket-page .podium-pedestal.rank-3 .podium-name-card {
-        background-color: #ffedd5;
+        background: #ffe8dd;
     }
 
     .tournament-bracket-page .podium-medal {
         display: block;
-        font-size: 0.68rem;
+        margin-bottom: 3px;
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.64rem;
         font-weight: 800;
         text-transform: uppercase;
-        margin-bottom: 3px;
     }
 
     .tournament-bracket-page .podium-name {
         display: block;
         min-height: 18px;
-        border-bottom: 1px dashed #000000;
-        font-size: 0.78rem;
+        border-bottom: 2px dashed var(--border-soft, #dce7f2);
+        color: var(--text-primary, #1e293b);
+        font-size: 0.74rem;
         font-weight: 800;
         overflow-wrap: anywhere;
     }
 
     .tournament-bracket-page .podium-name.is-empty {
-        color: #666666;
+        color: var(--text-secondary, #475569);
         font-weight: 500;
     }
 
     .tournament-bracket-page .podium-bib {
         display: inline-block;
         margin-top: 3px;
-        font-size: 0.62rem;
+        color: var(--text-secondary, #475569);
+        font-size: 0.6rem;
         font-weight: 700;
-        color: #444444;
     }
 
     .tournament-bracket-page .podium-block {
-        width: 100%;
-        border: 2px solid #000000;
-        border-bottom-width: 3px;
-        border-radius: 5px 5px 0 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        width: 100%;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-bottom-width: 4px;
+        border-radius: var(--radius-sm, 12px) var(--radius-sm, 12px) 0 0;
+        color: var(--text-primary, #1e293b);
         font-weight: 900;
-        color: #000000;
     }
 
     .tournament-bracket-page .podium-pedestal.rank-1 .podium-block {
         height: 112px;
-        background-color: #facc15;
+        background: var(--color-lemon, #ffd23f);
     }
 
     .tournament-bracket-page .podium-pedestal.rank-2 .podium-block {
         height: 82px;
-        background-color: #e4e4e7;
+        background: var(--border-soft, #dce7f2);
     }
 
     .tournament-bracket-page .podium-pedestal.rank-3 .podium-block {
         height: 62px;
-        background-color: #fdba74;
+        background: var(--color-coral, #ff6b35);
     }
 
     .tournament-bracket-page .podium-block .rank-num {
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
         font-size: 1.35rem;
         line-height: 1;
     }
 
     .tournament-bracket-page .podium-block .rank-label {
-        font-size: 0.65rem;
-        text-transform: uppercase;
         margin-top: 3px;
+        font-size: 0.6rem;
         letter-spacing: 0.4px;
+        text-transform: uppercase;
     }
 
     .tournament-bracket-page .podium-extra {
+        display: grid;
+        gap: 4px;
         margin: 12px 0 0;
         padding: 0;
         list-style: none;
-        display: grid;
-        gap: 4px;
-        font-size: 0.72rem;
+        font-size: 0.7rem;
     }
 
     .tournament-bracket-page .podium-extra li {
         display: flex;
         justify-content: space-between;
         gap: 8px;
-        padding: 4px 6px;
-        border: 1px solid #000000;
-        border-radius: 4px;
+        padding: 4px 8px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-surface, #ffffff);
     }
 
     .tournament-bracket-page .podium-footer-note {
         margin-top: 12px;
         padding-top: 8px;
-        border-top: 1px dashed #000000;
-        font-size: 0.71rem;
-        color: #222222;
+        border-top: 2px dashed var(--border-soft, #dce7f2);
+        color: var(--text-secondary, #475569);
+        font-size: 0.68rem;
         text-align: center;
         line-height: 1.35;
     }
 
     .tournament-bracket-page .bracket-empty-state {
         padding: 48px 16px;
-        border: 2px dashed #000000;
-        border-radius: 8px;
+        border: 2.5px dashed var(--border-ink, #2b2d42);
+        border-radius: var(--radius-lg, 26px);
+        background: var(--bg-soft-sky, #eef9ff);
         text-align: center;
     }
 
@@ -720,14 +761,16 @@
 
     .tournament-bracket-page .bracket-empty-state h3 {
         margin: 0 0 6px;
-        font-size: 1rem;
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-lg, 1rem);
         font-weight: 800;
     }
 
     .tournament-bracket-page .bracket-empty-state p {
         margin: 0;
-        font-size: 0.82rem;
-        color: #444444;
+        color: var(--text-secondary, #475569);
+        font-size: var(--text-xs, 0.82rem);
     }
 
     @media (max-width: 900px) {
@@ -753,9 +796,9 @@
         }
 
         .tournament-bracket-page .stage-settings {
-            padding: 7px 8px;
             margin-bottom: 14px;
-            box-shadow: 2px 2px 0 #000000;
+            padding: 8px 9px;
+            box-shadow: 0 2px 0 var(--border-ink, #2b2d42);
         }
 
         .tournament-bracket-page .heat-header {
@@ -781,7 +824,7 @@
 
         .tournament-bracket-page .slot-bib {
             min-width: 22px;
-            padding: 1px 3px;
+            padding: 1px 4px;
             font-size: 0.58rem;
         }
 
@@ -790,8 +833,8 @@
         }
 
         .tournament-bracket-page .podium-header-card {
-            padding: 8px;
             margin-bottom: 14px;
+            padding: 8px;
         }
 
         .tournament-bracket-page .podium-header-card h2 {
@@ -963,7 +1006,7 @@
                 @endphp
 
                 @foreach ($columns as $column)
-                    <section class="stage-column {{ $column['is_used'] ? '' : 'is-skipped' }}" data-effective-mode="{{ ! $column['is_used'] ? 'skip' : ($column['is_podium_round'] ? 'podium' : 'normal') }}">
+                    <section class="stage-column {{ $column['is_used'] ? '' : 'is-skipped' }}" data-stage="{{ $column['key'] }}" data-effective-mode="{{ ! $column['is_used'] ? 'skip' : ($column['is_podium_round'] ? 'podium' : 'normal') }}">
                         {{-- Pengaturan langsung di kartu babak: mode, orang per heat, lolos. --}}
                         @php
                             $config = $stageConfig[$column['key']];
@@ -1039,26 +1082,10 @@
                 @endforeach
 
                 {{-- Kolom podium: Juara 2 kiri, Juara 1 tengah, Juara 3 kanan. --}}
-                @if ($showsPodium)
-                    <section class="stage-column podium-column" data-effective-mode="podium_target">
+                <section class="stage-column podium-column" data-effective-mode="podium_target">
                     <div class="podium-header-card">
                         <h2>🏆 Podium Juara</h2>
                         <p>Klasemen akhir {{ $setting->champion_count }} juara</p>
-                        @php
-                            $podiumConfig = $stageConfig['podium'];
-                        @endphp
-                        <div class="podium-mode-field">
-                            <label for="podium-mode">Mode podium</label>
-                            <select id="podium-mode" name="stages[podium][mode]" @disabled(! $canManage)>
-                                @foreach ($modes as $value => $label)
-                                    <option value="{{ $value }}" @selected($podiumConfig['mode'] === $value)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        @if ($canManage)
-                            <input type="hidden" name="stages[podium][per_heat]" value="1">
-                            <input type="hidden" name="stages[podium][advance]" value="1">
-                        @endif
                     </div>
                     <div class="podium-stage-area">
                         <div class="podium-wrapper-box" id="podiumTargetBox">
@@ -1110,7 +1137,6 @@
                         </div>
                     </div>
                 </section>
-                @endif
             </div>
         </div>
         @if ($canManage)
@@ -1131,13 +1157,19 @@
             return;
         }
 
+        // Warna garis mengikuti token tema (Ceria memakai biru-tinta),
+        // dengan cadangan warna netral bila token tidak tersedia.
+        const inkColor = getComputedStyle(document.documentElement)
+            .getPropertyValue('--border-ink')
+            .trim() || '#2b2d42';
+
         function createSvgLine(x1, y1, x2, y2) {
             const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             line.setAttribute('x1', x1);
             line.setAttribute('y1', y1);
             line.setAttribute('x2', x2);
             line.setAttribute('y2', y2);
-            line.setAttribute('stroke', '#000000');
+            line.setAttribute('stroke', inkColor);
             line.setAttribute('stroke-width', '2');
             line.setAttribute('stroke-linecap', 'square');
             svg.appendChild(line);

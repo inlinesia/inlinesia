@@ -75,20 +75,19 @@ class EventRaceBracketController extends Controller
             'genderLabel' => $genderLabel,
             'setting' => $setting,
             'stageSettings' => collect(self::STAGE_LABELS)
+                ->except(['podium'])
                 ->map(fn (string $label, string $key): array => [
                     'key' => $key,
                     'label' => $label,
                     'mode' => $config[$key]['mode'],
                     'per_heat' => $config[$key]['per_heat'],
                     'advance' => $config[$key]['advance'],
-                    'is_podium' => $key === 'podium',
                 ])
                 ->values()
                 ->all(),
             'modes' => EventCategoryRaceSetting::BRACKET_MODES,
             'columns' => $columns,
             'podium' => $podium,
-            'showsPodium' => $config['podium']['mode'] !== 'skip',
             'hasBracketData' => $athletes->isNotEmpty()
                 || $heats->contains(fn (Collection $stageHeats): bool => $stageHeats->isNotEmpty())
                 || collect($podium)->contains(fn (array $winner): bool => ! $winner['empty']),
@@ -117,7 +116,7 @@ class EventRaceBracketController extends Controller
         ]);
 
         $config = [];
-        foreach (array_keys(self::STAGE_LABELS) as $key) {
+        foreach (self::STAGE_ORDER as $key) {
             $stage = $validated['stages'][$key];
             $perHeat = max(1, (int) $stage['per_heat']);
 
@@ -127,6 +126,10 @@ class EventRaceBracketController extends Controller
                 'advance' => max(1, min($perHeat, (int) $stage['advance'])),
             ];
         }
+
+        // Podium adalah tujuan akhir, bukan babak, jadi tidak punya
+        // pengaturan sendiri.
+        $config['podium'] = ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1];
 
         $setting = $event->raceSettings()->firstOrCreate([
             'category' => $category,
