@@ -959,6 +959,45 @@ class EventRaceFormatTest extends TestCase
         $this->assertCount(2, $podium->where('empty', false));
     }
 
+    public function test_the_bracket_filters_athletes_by_gender_from_the_race_order_link(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event);
+        $this->makeEntrants($event, 2, ['Klub Inline Demo']);
+
+        EventRegistration::create([
+            'event_id' => $event->id,
+            'user_id' => User::factory()->create()->id,
+            'participant_name' => 'Atlet Putri',
+            'birth_year' => 2012,
+            'gender' => 'female',
+            'club_name' => 'Klub Inline Demo',
+            'category' => 'Junior',
+            'races' => ['Classic Slalom'],
+            'fee_total' => 150000,
+            'status' => 'approved',
+            'payment_status' => 'paid',
+        ]);
+
+        // Tanpa gender, semua atlet KU + mata lomba tampil.
+        $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('Atlet Junior 01')
+            ->assertSee('Atlet Putri');
+
+        // Link dari kartu pembagian KU membawa gender baris yang diklik,
+        // sehingga Putra dan Putri tidak tercampur.
+        $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom', 'gender' => 'female']))
+            ->assertOk()
+            ->assertSee('Atlet Putri')
+            ->assertDontSee('Atlet Junior 01')
+            ->assertDontSee('Atlet Junior 02');
+    }
+
     public function test_auto_grouping_sizes_each_heat_so_every_child_gets_a_medal(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

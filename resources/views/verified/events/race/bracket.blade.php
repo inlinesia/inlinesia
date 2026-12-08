@@ -3,7 +3,7 @@
 @section('title', 'Bagan Turnamen — '.$event->name)
 @section('section', 'Kelola event')
 @section('description', 'Bagan turnamen '.$category.' · '.$race.' · '.$event->name.'.')
-@section('body-class', 'auth-page')
+@section('body-class', 'auth-page event-bracket-page')
 
 @section('content')
 <style>
@@ -17,8 +17,23 @@
         width: 100%;
         max-width: none;
         margin: 0 auto;
-        padding: 0 14px 48px;
+        padding: 34px 16px 48px;
         color: #000000;
+    }
+
+    /* Halaman bagan selebar daftar peserta: navbar dan isi menempel penuh
+       ke pinggir layar, bukan dibatasi kolom 1600px dengan padding 7.1%. */
+    body.event-bracket-page .public-site {
+        max-width: none;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    body.event-bracket-page .public-header {
+        margin: 0;
+        border-radius: 0;
+        border-right: 0;
+        border-left: 0;
     }
 
     .tournament-bracket-page,
@@ -755,7 +770,7 @@
     <header class="bracket-header">
         <div>
             <span class="account-eyebrow">BAGAN TURNAMEN</span>
-            <h1>{{ $category }} · {{ $race }}</h1>
+            <h1>{{ $category }} · {{ $race }}{{ $genderLabel !== '' ? ' · '.$genderLabel : '' }}</h1>
             <p class="bracket-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="bracket-header-actions">

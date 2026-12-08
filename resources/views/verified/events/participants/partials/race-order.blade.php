@@ -46,7 +46,7 @@
                             <a
                                 class="race-order-scheme-link"
                                 draggable="false"
-                                href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race']]) }}"
+                                href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race'], 'gender' => $item['gender']]) }}"
                             >Bagan Turnamen</a>
                         @endif
                         <span class="race-order-controls">

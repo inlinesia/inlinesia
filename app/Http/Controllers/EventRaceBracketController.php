@@ -40,9 +40,13 @@ class EventRaceBracketController extends Controller
         $race = is_string($race) && in_array($race, $races, true)
             ? $race : $races[0];
 
+        $gender = $request->query('gender');
+        $gender = is_string($gender) && in_array($gender, ['male', 'female'], true) ? $gender : '';
+        $genderLabel = $gender === '' ? '' : EventRaceGroup::genderLabelFor($gender);
+
         $setting = $event->raceSettingFor($category, $race);
-        $athletes = $this->athletes($event, $category, $race);
-        $heats = $this->heats($event, $category, $race);
+        $athletes = $this->athletes($event, $category, $race, $gender);
+        $heats = $this->heats($event, $category, $race, $gender);
         $podium = $this->podium($setting, $heats);
 
         return view('verified.events.race.bracket', [
@@ -50,6 +54,8 @@ class EventRaceBracketController extends Controller
             'event' => $event,
             'category' => $category,
             'race' => $race,
+            'gender' => $gender,
+            'genderLabel' => $genderLabel,
             'setting' => $setting,
             'columns' => $this->columns($setting, $athletes, $heats),
             'podium' => $podium,
@@ -66,9 +72,10 @@ class EventRaceBracketController extends Controller
      *
      * @return Collection<int, array{bib: ?string, name: string}>
      */
-    private function athletes(Event $event, string $category, string $race): Collection
+    private function athletes(Event $event, string $category, string $race, string $gender): Collection
     {
         return $this->heats->entrantsFor($event, $category, $race)
+            ->filter(fn (EventRegistration $registration): bool => $gender === '' || (string) $registration->gender === $gender)
             // BIB kosong diletakkan di akhir; BIB diurutkan natural supaya
             // nomor 2 tampil sebelum nomor 10.
             ->sort(function (EventRegistration $left, EventRegistration $right): int {
@@ -99,17 +106,21 @@ class EventRaceBracketController extends Controller
     /**
      * Babak yang sudah tersusun, dikelompokkan per tahap, lengkap dengan
      * baris pesertanya. Bagan hanya membaca; perubahan hasil tetap di hari
-     * lomba.
+     * lomba. Bila gender dipilih, hanya baris dan babak gender itu yang
+     * dibawa supaya KU Putra dan Putri tidak tercampur.
      *
      * @return Collection<string, Collection<int, EventRaceHeat>>
      */
-    private function heats(Event $event, string $category, string $race): Collection
+    private function heats(Event $event, string $category, string $race, string $gender): Collection
     {
         return $event->raceHeats()
             ->where('category', $category)
             ->where('race', $race)
+            ->when($gender !== '', fn ($query) => $query->whereHas('entries', fn ($entries) => $entries->where('gender', $gender)))
             ->with([
-                'entries' => fn ($query) => $query->orderBy('lane'),
+                'entries' => fn ($query) => $query
+                    ->when($gender !== '', fn ($entries) => $entries->where('gender', $gender))
+                    ->orderBy('lane'),
                 'entries.registration:id,participant_name,bib_number',
             ])
             ->orderBy('number')
