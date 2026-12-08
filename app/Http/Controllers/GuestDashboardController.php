@@ -21,7 +21,7 @@ class GuestDashboardController extends Controller
         $isAdmin = $user->role === 'admin';
 
         $registrations = EventRegistration::query()
-            ->with(['event', 'financialEntries'])
+            ->with(['event.raceSettings', 'financialEntries'])
             ->where('user_id', $user->id)
             ->latest()
             ->get();

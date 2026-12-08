@@ -184,6 +184,30 @@ class Event extends Model
     }
 
     /**
+     * Setting bagan yang sudah dibagikan untuk KU dan salah satu mata lomba
+     * peserta ini, atau null bila bagannya belum dirilis.
+     *
+     * @param  array<int, string>  $races
+     */
+    public function releasedBracketFor(string $category, array $races): ?EventCategoryRaceSetting
+    {
+        $races = collect($races)
+            ->map(fn ($race): string => trim((string) $race))
+            ->filter()
+            ->values();
+
+        if ($races->isEmpty()) {
+            return null;
+        }
+
+        return $this->raceSettings->first(
+            fn (EventCategoryRaceSetting $setting): bool => $setting->isBracketReleased()
+                && $setting->category === $category
+                && $races->contains((string) $setting->race)
+        );
+    }
+
+    /**
      * @param  mixed  $races
      * @return array<int, string>
      */

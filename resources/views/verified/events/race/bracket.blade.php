@@ -130,6 +130,45 @@
         color: #ffffff;
     }
 
+    .tournament-bracket-page .bracket-btn-primary {
+        background-color: #000000;
+        color: #ffffff;
+    }
+
+    .tournament-bracket-page .bracket-btn-primary:hover {
+        background-color: #333333;
+    }
+
+    /* Kartu simpan/rilis bagan di atas bagan. */
+    .tournament-bracket-page .bracket-release-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding: 10px 14px;
+        border: 2px solid #000000;
+        border-radius: 6px;
+        background: #ffffff;
+        box-shadow: 3px 3px 0 #000000;
+    }
+
+    .tournament-bracket-page .bracket-release-copy {
+        display: grid;
+        gap: 2px;
+        font-size: 0.8rem;
+    }
+
+    .tournament-bracket-page .bracket-release-copy strong {
+        font-weight: 800;
+    }
+
+    .tournament-bracket-page .bracket-release-copy span {
+        color: #444444;
+        font-size: 0.72rem;
+    }
+
     .tournament-bracket-page .bracket-mobile-hint {
         text-align: center;
         margin-bottom: 14px;
@@ -774,10 +813,34 @@
             <p class="bracket-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="bracket-header-actions">
-            <a href="{{ route('events.registrations.index', $event) }}">← Kembali ke daftar peserta</a>
-            <a href="{{ route('owner.events.race.day', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race]) }}">Kelola hasil →</a>
+            @if ($canManage)
+                <a href="{{ route('events.registrations.index', $event) }}">← Kembali ke daftar peserta</a>
+                <a href="{{ route('owner.events.race.day', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race]) }}">Kelola hasil →</a>
+            @else
+                <a href="{{ route('guest.dashboard') }}">← Kembali ke dasbor</a>
+            @endif
         </div>
     </header>
+
+    @if ($canManage)
+        {{-- Tombol simpan: bagan baru bisa dibuka peserta setelah dirilis. --}}
+        <div class="bracket-release-bar">
+            <div class="bracket-release-copy">
+                <strong>Bagikan bagan ke peserta</strong>
+                <span>{{ $setting->isBracketReleased() ? 'Bagan sudah tampil di dasbor peserta.' : 'Bagan belum tampil untuk peserta.' }}</span>
+            </div>
+            <form method="POST" action="{{ route('owner.events.race.bracket.release', $event) }}">
+                @csrf
+                <input type="hidden" name="kategori" value="{{ $category }}">
+                <input type="hidden" name="mata_lomba" value="{{ $race }}">
+                <input type="hidden" name="gender" value="{{ $gender }}">
+                <input type="hidden" name="release" value="{{ $setting->isBracketReleased() ? '0' : '1' }}">
+                <button type="submit" class="bracket-btn bracket-btn-primary">
+                    {{ $setting->isBracketReleased() ? 'Tarik bagan' : 'Simpan bagan' }}
+                </button>
+            </form>
+        </div>
+    @endif
 
     @if (! $hasBracketData)
         {{-- Kartu kosong: belum ada atlet yang masuk KU + mata lomba ini. --}}

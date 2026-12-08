@@ -9,6 +9,7 @@ use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
 use App\Models\EventRegistration;
 use App\Services\RaceHeatBuilder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -20,11 +21,7 @@ class EventRaceBracketController extends Controller
     /** Halaman bagan turnamen: penyisihan → perempat final → semifinal → final → juara. */
     public function show(Request $request, Event $event): View
     {
-        $isAdmin = $request->user()->role === 'admin';
-        $canManage = ! $isAdmin
-            && $event->submitted_by === $request->user()->id
-            && $event->status === 'approved';
-        abort_unless($isAdmin || $canManage, 403);
+        $canManage = $this->canManage($request, $event);
 
         $categories = $this->categories($event);
         abort_if($categories === [], 404, 'Belum ada kategori yang bisa dilombakan.');
@@ -45,12 +42,17 @@ class EventRaceBracketController extends Controller
         $genderLabel = $gender === '' ? '' : EventRaceGroup::genderLabelFor($gender);
 
         $setting = $event->raceSettingFor($category, $race);
+
+        // Pengelola selalu boleh membuka; peserta hanya boleh melihat bagan
+        // yang sudah disimpan/dirilis panitia.
+        abort_unless($canManage || $setting->isBracketReleased(), 403);
+
         $athletes = $this->athletes($event, $category, $race, $gender);
         $heats = $this->heats($event, $category, $race, $gender);
         $podium = $this->podium($setting, $heats);
 
         return view('verified.events.race.bracket', [
-            'isAdmin' => $isAdmin,
+            'canManage' => $canManage,
             'event' => $event,
             'category' => $category,
             'race' => $race,
@@ -63,6 +65,50 @@ class EventRaceBracketController extends Controller
                 || $heats->contains(fn (Collection $stageHeats): bool => $stageHeats->isNotEmpty())
                 || collect($podium)->contains(fn (array $winner): bool => ! $winner['empty']),
         ]);
+    }
+
+    /**
+     * Simpan (rilis) atau tarik bagan untuk satu KU + mata lomba supaya
+     * peserta bisa melihatnya dari dasbor mereka.
+     */
+    public function release(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($this->canManage($request, $event), 403);
+
+        $category = trim((string) $request->input('kategori'));
+        $race = trim((string) $request->input('mata_lomba'));
+        $races = $event->racesForCategory($category);
+
+        abort_unless($category !== '' && in_array($race, $races, true), 404, 'Kategori atau mata lomba tidak dikenal.');
+
+        $setting = $event->raceSettings()->firstOrCreate([
+            'category' => $category,
+            'race' => $race,
+        ]);
+
+        $release = $request->boolean('release');
+        $setting->update(['bracket_released_at' => $release ? now() : null]);
+
+        $query = array_filter([
+            'kategori' => $category,
+            'mata_lomba' => $race,
+            'gender' => (string) $request->input('gender', ''),
+        ], fn (string $value): bool => $value !== '');
+
+        return redirect()
+            ->route('owner.events.race.bracket', array_merge(['event' => $event], $query))
+            ->with('status', $release
+                ? 'Bagan '.$category.' · '.$race.' disimpan dan sekarang bisa dilihat peserta.'
+                : 'Bagan '.$category.' · '.$race.' ditarik dari peserta.');
+    }
+
+    /** Pemilik event yang sudah disetujui dan admin boleh mengubah rilis. */
+    private function canManage(Request $request, Event $event): bool
+    {
+        $user = $request->user();
+
+        return $user->role === 'admin'
+            || ($event->submitted_by === $user->id && $event->status === 'approved');
     }
 
     /**

@@ -998,6 +998,64 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('Atlet Junior 02');
     }
 
+    public function test_saving_the_bracket_releases_it_to_participants(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $participant = User::factory()->create();
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event);
+        $this->makeEntrants($event, 2, ['Klub Inline Demo']);
+        $event->registrations()->first()->update(['user_id' => $participant->id]);
+
+        $bracket = ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom', 'gender' => 'male'];
+
+        // Sebelum disimpan, peserta biasa belum boleh membuka bagan.
+        $this->actingAs($participant)
+            ->get(route('owner.events.race.bracket', $bracket))
+            ->assertForbidden();
+
+        // Pengelola menyimpan bagan dari halaman bagan.
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.release', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'gender' => 'male',
+                'release' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->assertNotNull(
+            $event->raceSettings()->where('category', 'Junior')->sole()->bracket_released_at
+        );
+
+        $this->actingAs($participant)
+            ->get(route('owner.events.race.bracket', $bracket))
+            ->assertOk()
+            ->assertSee('Atlet Junior 01')
+            ->assertDontSee('Simpan bagan');
+
+        // Tombol "Bagan" muncul di dasbor peserta.
+        $this->actingAs($participant)
+            ->get(route('guest.dashboard'))
+            ->assertOk()
+            ->assertSee('Lihat bagan turnamen', false);
+
+        // Rilis bisa ditarik lagi.
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.release', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'gender' => 'male',
+                'release' => '0',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($participant)
+            ->get(route('owner.events.race.bracket', $bracket))
+            ->assertForbidden();
+    }
+
     public function test_auto_grouping_sizes_each_heat_so_every_child_gets_a_medal(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

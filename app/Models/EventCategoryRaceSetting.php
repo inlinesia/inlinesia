@@ -90,6 +90,7 @@ class EventCategoryRaceSetting extends Model
         'grouping_mode',
         'athletes_per_group',
         'released_at',
+        'bracket_released_at',
     ];
 
     protected function casts(): array
@@ -102,6 +103,7 @@ class EventCategoryRaceSetting extends Model
             'champion_count' => 'integer',
             'athletes_per_group' => 'integer',
             'released_at' => 'datetime',
+            'bracket_released_at' => 'datetime',
         ];
     }
 
@@ -244,6 +246,12 @@ class EventCategoryRaceSetting extends Model
     public function isReleased(): bool
     {
         return $this->released_at !== null;
+    }
+
+    /** Bagan turnamen untuk kategori dan mata lomba ini sudah dibagikan. */
+    public function isBracketReleased(): bool
+    {
+        return $this->bracket_released_at !== null;
     }
 
     public function scoringLabel(): string

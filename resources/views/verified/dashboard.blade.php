@@ -288,6 +288,12 @@
                                             </button>
                                         @endif
                                     @endif
+                                    @php
+                                        $bracketSetting = $registration->event->releasedBracketFor((string) $registration->category, $registration->races ?? []);
+                                    @endphp
+                                    @if ($bracketSetting)
+                                        <a class="account-edit-link" href="{{ route('owner.events.race.bracket', ['event' => $registration->event, 'kategori' => $bracketSetting->category, 'mata_lomba' => $bracketSetting->race, 'gender' => $registration->gender]) }}" title="Lihat bagan turnamen" aria-label="Lihat bagan turnamen">Bagan</a>
+                                    @endif
                                     @if ($registration->payment_status !== 'paid' && ! in_array($registration->cancellation_status, ['pending', 'approved'], true) && $registration->event->organizer_whatsapp)
                                         @php
                                             $whatsappLabel = $registration->event->is_free ? 'Konfirmasi gratis via WhatsApp' : 'Kirim bukti via WhatsApp';
