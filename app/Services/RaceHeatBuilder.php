@@ -256,7 +256,14 @@ class RaceHeatBuilder
         }
 
         $qualified = array_slice(array_values($finishers), 0, $fieldSize);
-        $perHeat = max(1, $setting->effectiveRunnersPerHeat(count($qualified)));
+        $bracketConfig = $setting->bracketConfig();
+        $stageKey = match ($targetStage) {
+            'perempatfinal' => 'perempatfinal',
+            'semi_final' => 'semifinal',
+            'final' => 'final',
+            default => 'penyisihan',
+        };
+        $perHeat = max(1, (int) ($bracketConfig[$stageKey]['per_heat'] ?? $setting->effectiveRunnersPerHeat(count($qualified))));
 
         if ($setting->opponent_scope === 'same_club') {
             // Satu klub per babak: pecah berdasarkan klub supaya tidak ada
@@ -579,6 +586,8 @@ class RaceHeatBuilder
         return match ($targetStage) {
             'qualification' => (int) $setting->qualify_count
                 * max(1, $this->stageHeatCount($event, $setting, 'heat', $gender)),
+            'perempatfinal' => (int) ($setting->bracketConfig()['penyisihan']['advance'] ?? $setting->qualify_count)
+                * max(1, $this->stageHeatCount($event, $setting, 'heat', $gender)),
             'semi_final' => (int) $setting->semi_finalists,
             default => (int) $setting->finalists,
         };
@@ -625,8 +634,7 @@ class RaceHeatBuilder
      */
     public function finishers(Event $event, string $category, string $race, string $stage, ?string $gender = null): array
     {
-        $entries = $event->raceEntries()
-            ->where('category', $category)
+        $entries = $event->raceEntries()->where('category', $category)
             ->where('race', $race)
             ->where('status', EventRaceEntry::STATUS_FINISHED)
             ->whereHas('heat', function ($query) use ($stage, $gender): void {
@@ -644,11 +652,17 @@ class RaceHeatBuilder
 
         $setting = $event->raceSettingFor($category, $race);
 
+        // Sistem timer memakai catatan waktu tercepat per heat; sistem poin
+        // memakai akumulasi poin; sistem gugur memakai jumlah poin posisi.
+        $system = (string) $setting->scoring_system;
+
         return $entries
             ->sortBy([
-                fn (EventRaceEntry $a, EventRaceEntry $b): int => $setting->usesPoints()
-                    ? $b->points <=> $a->points
-                    : ($a->points <=> $b->points),
+                match ($system) {
+                    'timer' => fn (EventRaceEntry $a, EventRaceEntry $b): int => ($a->time_ms ?? PHP_INT_MAX) <=> ($b->time_ms ?? PHP_INT_MAX),
+                    'points' => fn (EventRaceEntry $a, EventRaceEntry $b): int => $b->points <=> $a->points,
+                    default => fn (EventRaceEntry $a, EventRaceEntry $b): int => $a->points <=> $b->points,
+                },
                 fn (EventRaceEntry $a, EventRaceEntry $b): int => ($a->place ?? 99) <=> ($b->place ?? 99),
                 fn (EventRaceEntry $a, EventRaceEntry $b): int => ($a->time_ms ?? PHP_INT_MAX) <=> ($b->time_ms ?? PHP_INT_MAX),
             ])

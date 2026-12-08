@@ -1084,22 +1084,132 @@ class EventRaceFormatTest extends TestCase
             ->post(route('owner.events.race.bracket.settings', $event), [
                 'kategori' => 'Junior',
                 'mata_lomba' => 'Classic Slalom',
+                'system' => 'timer',
                 'stages' => [
                     'penyisihan' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 3],
                     'perempatfinal' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
                     'semifinal' => ['mode' => 'skip', 'per_heat' => 4, 'advance' => 2],
                     'final' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('timer', $event->raceSettingFor('Junior', 'Classic Slalom')->bracketSystem());
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk();
+        $columns = collect($response->viewData('columns'))->keyBy('key');
+
+        $this->assertSame(9, $columns['perempatfinal']['incoming']);
+
+        // Babak semifinal yang dilewati tidak lagi menggambar kotak heat.
+        $this->assertCount(0, $columns['semifinal']['heats']);
+        $this->assertStringNotContainsString('KOSONG', $response->getContent());
+    }
+
+    public function test_any_stage_can_stop_the_ladder_with_langsung_podium(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event);
+        $this->makeEntrants($event, 8);
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                    'perempatfinal' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                    'semifinal' => ['mode' => 'podium', 'per_heat' => 4, 'advance' => 1],
+                    'final' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 1],
                     'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
                 ],
             ])
             ->assertRedirect();
 
-        $columns = collect($this->actingAs($owner)
-            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
-            ->assertOk()
-            ->viewData('columns'))->keyBy('key');
+        $setting = $event->raceSettingFor('Junior', 'Classic Slalom');
 
-        $this->assertSame(9, $columns['perempatfinal']['incoming']);
+        $this->assertSame(['heat', 'perempatfinal', 'semi_final'], $setting->stageLadder());
+        $this->assertFalse($setting->hasFinal());
+        $this->assertSame('semi_final', $setting->decidingStage());
+    }
+
+    public function test_the_bracket_executes_a_heat_and_marks_qualifiers(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 4,
+            'qualify_count' => 2,
+            'stages' => 'perempatfinal',
+            'scoring_system' => 'points',
+        ]);
+        $this->makeEntrants($event, 4);
+        $this->buildHeats($event);
+
+        $heat = $event->raceHeats()->where('stage', 'heat')->sole();
+        $entries = $heat->entries()->orderBy('lane')->get();
+
+        $this->actingAs($owner)
+            ->patch(route('owner.events.race.bracket.heat.update', [$event, $heat]), [
+                'stage' => 'penyisihan',
+                'entries' => [
+                    $entries[0]->id => ['status' => 'finished', 'place' => 1, 'time' => '20.45'],
+                    $entries[1]->id => ['status' => 'finished', 'place' => 2, 'time' => '21.10'],
+                    $entries[2]->id => ['status' => 'finished', 'place' => 3, 'time' => '22.00'],
+                    $entries[3]->id => ['status' => 'no_show'],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertTrue($entries[0]->refresh()->is_qualified);
+        $this->assertTrue($entries[1]->refresh()->is_qualified);
+        $this->assertFalse($entries[2]->refresh()->is_qualified);
+        // Sistem poin: juara pertama mendapat poin sejumlah lane.
+        $this->assertSame(4, $entries[0]->refresh()->points);
+        $this->assertSame(20450, $entries[0]->refresh()->time_ms);
+    }
+
+    public function test_timer_system_ranks_qualifiers_by_shortest_time(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 3,
+            'qualify_count' => 1,
+            'stages' => 'perempatfinal',
+            'scoring_system' => 'timer',
+        ]);
+        $this->makeEntrants($event, 3);
+        $this->buildHeats($event);
+
+        $heat = $event->raceHeats()->where('stage', 'heat')->orderBy('number')->firstOrFail();
+        $entries = $heat->entries()->orderBy('lane')->get();
+
+        $this->actingAs($owner)
+            ->patch(route('owner.events.race.bracket.heat.update', [$event, $heat]), [
+                'stage' => 'penyisihan',
+                'entries' => [
+                    $entries[0]->id => ['status' => 'finished', 'time' => '30.000'],
+                    $entries[1]->id => ['status' => 'finished', 'time' => '10.000'],
+                    $entries[2]->id => ['status' => 'finished', 'time' => '20.000'],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(3, $entries[0]->refresh()->place);
+        $this->assertSame(1, $entries[1]->refresh()->place);
+        $this->assertSame(2, $entries[2]->refresh()->place);
+        $this->assertFalse($entries[0]->refresh()->is_qualified);
+        $this->assertTrue($entries[1]->refresh()->is_qualified);
+        $this->assertFalse($entries[2]->refresh()->is_qualified);
+        $this->assertSame(10000, $entries[1]->refresh()->time_ms);
     }
 
     public function test_auto_grouping_sizes_each_heat_so_every_child_gets_a_medal(): void

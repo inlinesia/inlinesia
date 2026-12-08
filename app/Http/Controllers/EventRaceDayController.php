@@ -243,7 +243,7 @@ class EventRaceDayController extends Controller
         $setting = $this->settingFor($request, $event);
         $stage = (string) $request->input('stage');
 
-        abort_unless(in_array($stage, ['qualification', 'semi_final', 'final'], true), 422, 'Tahap tidak dikenal.');
+        abort_unless(in_array($stage, ['perempatfinal', 'qualification', 'semi_final', 'final'], true), 422, 'Tahap tidak dikenal.');
 
         $ladder = $setting->stageLadder();
         if (! in_array($stage, $ladder, true)) {

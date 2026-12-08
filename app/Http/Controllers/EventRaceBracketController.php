@@ -8,11 +8,15 @@ use App\Models\EventRaceEntry;
 use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
 use App\Models\EventRegistration;
+use App\Services\ChampionHistory;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EventRaceBracketController extends Controller
@@ -75,7 +79,6 @@ class EventRaceBracketController extends Controller
             'genderLabel' => $genderLabel,
             'setting' => $setting,
             'stageSettings' => collect(self::STAGE_LABELS)
-                ->except(['podium'])
                 ->map(fn (string $label, string $key): array => [
                     'key' => $key,
                     'label' => $label,
@@ -86,8 +89,11 @@ class EventRaceBracketController extends Controller
                 ->values()
                 ->all(),
             'modes' => EventCategoryRaceSetting::BRACKET_MODES,
+            'systems' => EventCategoryRaceSetting::BRACKET_SYSTEMS,
+            'currentSystem' => $setting->bracketSystem(),
             'columns' => $columns,
             'podium' => $podium,
+            'showsPodium' => $config['podium']['mode'] !== 'skip',
             'hasBracketData' => $athletes->isNotEmpty()
                 || $heats->contains(fn (Collection $stageHeats): bool => $stageHeats->isNotEmpty())
                 || collect($podium)->contains(fn (array $winner): bool => ! $winner['empty']),
@@ -109,11 +115,20 @@ class EventRaceBracketController extends Controller
         abort_unless($category !== '' && in_array($race, $races, true), 404, 'Kategori atau mata lomba tidak dikenal.');
 
         $validated = $request->validate([
+            'system' => ['nullable', Rule::in(['qualification', 'points', 'timer'])],
             'stages' => ['required', 'array'],
             'stages.*.mode' => ['required', Rule::in(array_keys(EventCategoryRaceSetting::BRACKET_MODES))],
             'stages.*.per_heat' => ['required', 'integer', 'min:1', 'max:50'],
             'stages.*.advance' => ['required', 'integer', 'min:1', 'max:50'],
         ]);
+
+        $setting = $event->raceSettings()->firstOrCreate([
+            'category' => $category,
+            'race' => $race,
+        ]);
+
+        $scheme = $validated['system'] ?? $setting->bracketConfig()['system'] ?? $setting->scoring_system;
+        $entrantCount = $this->heats->entrantsFor($event, $category, $race)->count();
 
         $config = [];
         foreach (self::STAGE_ORDER as $key) {
@@ -127,25 +142,39 @@ class EventRaceBracketController extends Controller
             ];
         }
 
-        // Podium adalah tujuan akhir, bukan babak, jadi tidak punya
-        // pengaturan sendiri.
-        $config['podium'] = ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1];
+        // Podium tetap menjadi tujuan akhir; pengaturannya ikut disimpan
+        // walaupun tidak ada babak setelahnya.
+        $podiumStage = array_merge([
+            'mode' => 'normal',
+            'per_heat' => 1,
+            'advance' => 1,
+        ], $validated['stages']['podium'] ?? []);
+        $podiumPerHeat = max(1, (int) $podiumStage['per_heat']);
 
-        $setting = $event->raceSettings()->firstOrCreate([
-            'category' => $category,
-            'race' => $race,
-        ]);
+        $config['podium'] = [
+            'mode' => (string) $podiumStage['mode'],
+            'per_heat' => $podiumPerHeat,
+            'advance' => max(1, min($podiumPerHeat, (int) $podiumStage['advance'])),
+        ];
+        $config['system'] = $scheme;
 
-        $entrantCount = $this->heats->entrantsFor($event, $category, $race)->count();
         $projection = $this->projection($entrantCount, $config);
+
+        // Mode "langsung podium" pada satu babak otomatis melewati babak
+        // setelahnya, sama seperti tampilan piramid dan perhitungan kursi.
+        $effectiveConfig = $config;
+        $effectiveConfig['perempatfinal']['mode'] = $projection['perempatfinal']['mode'];
+        $effectiveConfig['semifinal']['mode'] = $projection['semifinal']['mode'];
+        $effectiveConfig['final']['mode'] = $projection['final']['mode'];
 
         $setting->fill([
             'bracket_config' => $config,
             'runners_per_heat' => $config['penyisihan']['per_heat'],
             'qualify_count' => $config['penyisihan']['advance'],
-            'stages' => $this->stageFormat($config),
+            'stages' => $this->stageFormat($effectiveConfig),
             'semi_finalists' => max(2, $projection['semifinal']['incoming']),
             'finalists' => max(2, (int) $setting->champion_count, $projection['final']['incoming']),
+            'scoring_system' => $scheme ?: $setting->scoring_system,
         ])->save();
 
         return redirect()
@@ -156,6 +185,267 @@ class EventRaceBracketController extends Controller
                 'gender' => (string) $request->input('gender', ''),
             ], fn ($value): bool => $value !== ''))
             ->with('status', 'Pengaturan bagan '.$category.' · '.$race.' disimpan.');
+    }
+
+    /**
+     * Eksekusi satu heat langsung dari bagan. Hasil tersimpan ke database
+     * sama seperti halaman Hari Lomba, dan peserta yang lolos langsung
+     * tercatat untuk babak berikutnya.
+     */
+    public function executeHeat(Request $request, Event $event, EventRaceHeat $heat): RedirectResponse
+    {
+        abort_unless($this->canManage($request, $event), 403);
+        abort_unless($heat->event_id === $event->id, 404);
+
+        $validated = $request->validate([
+            'entries' => ['required', 'array'],
+            'entries.*.status' => ['required', Rule::in(array_keys(EventRaceEntry::STATUSES))],
+            'entries.*.place' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'entries.*.time' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $heat->load('entries');
+        $entries = $heat->entries->keyBy('id');
+        $setting = $event->raceSettingFor($heat->category, $heat->race);
+        $system = $setting->bracketSystem() ?? $setting->scoring_system;
+        $advance = $this->advanceQuota($heat, $setting, (string) $request->input('stage', ''));
+        $nextStage = $setting->stageAfter((string) $heat->stage);
+
+        /** @var array<int, array<string, mixed>> $rows */
+        $rows = [];
+        /** @var array<int, array{id: int, time_ms: int}> $timerRankings */
+        $timerRankings = [];
+
+        // Urutan finis tidak boleh ganda dalam satu heat. Sistem timer
+        // menentukan urutan otomatis dari waktu tercepat.
+        $usedPlaces = [];
+        foreach ($validated['entries'] as $entryId => $row) {
+            $entryId = (int) $entryId;
+            if (! $entries->has($entryId)) {
+                continue;
+            }
+
+            $row['place'] = null;
+            $row['time_ms'] = null;
+
+            if ($row['status'] !== EventRaceEntry::STATUS_FINISHED) {
+                $rows[$entryId] = $row;
+
+                continue;
+            }
+
+            if ($system === 'timer') {
+                $rawTime = trim((string) ($row['time'] ?? ''));
+                if ($rawTime === '') {
+                    throw ValidationException::withMessages([
+                        'entries.'.$entryId.'.time' => 'Isi waktu tercepat untuk atlet yang finis.',
+                    ]);
+                }
+
+                $timeMs = EventRaceEntry::parseTime($rawTime);
+                if ($timeMs === null) {
+                    throw ValidationException::withMessages([
+                        'entries.'.$entryId.'.time' => 'Waktu harus ditulis sebagai mm:ss.ddd, contoh 1:23.45.',
+                    ]);
+                }
+
+                $row['time_ms'] = $timeMs;
+                $timerRankings[] = ['id' => $entryId, 'time_ms' => $timeMs];
+                $rows[$entryId] = $row;
+
+                continue;
+            }
+
+            // urutan finis mentah diambil dari $validated; output di siapkan
+            // setelah validasi agar kolom place tidak ikut ter-reset.
+            $place = (int) ($validated['entries'][$entryId]['place'] ?? 0);
+            if ($place < 1) {
+                return back()->withErrors([
+                    'entries.'.$entryId.'.place' => 'Isi urutan finis untuk atlet yang finis.',
+                ]);
+            }
+
+            if (isset($usedPlaces[$place])) {
+                return back()->withErrors([
+                    'entries.'.$entryId.'.place' => 'Urutan finis sudah dipakai atlet lain di heat ini.',
+                ]);
+            }
+
+            $usedPlaces[$place] = true;
+            $row['place'] = $place;
+
+            if (($row['time'] ?? '') !== '') {
+                $timeMs = EventRaceEntry::parseTime((string) $row['time']);
+                if ($timeMs === null) {
+                    throw ValidationException::withMessages([
+                        'entries.'.$entryId.'.time' => 'Waktu harus ditulis sebagai mm:ss.ddd, contoh 1:23.45.',
+                    ]);
+                }
+
+                $row['time_ms'] = $timeMs;
+            }
+
+            $rows[$entryId] = $row;
+        }
+
+        if ($system === 'timer') {
+            usort($timerRankings, fn (array $left, array $right): int => [$left['time_ms'], $left['id']] <=> [$right['time_ms'], $right['id']]);
+
+            foreach (array_values($timerRankings) as $index => $ranking) {
+                $rows[$ranking['id']]['place'] = $index + 1;
+            }
+        }
+
+        $fieldSize = max(1, $entries->count());
+        DB::transaction(function () use ($rows, $entries, $heat, $setting, $system, $advance, $nextStage, $fieldSize): void {
+            foreach ($rows as $entryId => $row) {
+                /** @var EventRaceEntry|null $entry */
+                $entry = $entries->get($entryId);
+                if (! $entry instanceof EventRaceEntry) {
+                    continue;
+                }
+
+                $finished = $row['status'] === EventRaceEntry::STATUS_FINISHED;
+                $place = $finished ? (int) ($row['place'] ?? 0) : null;
+                $time = $finished ? $row['time_ms'] : null;
+
+                $points = $place === null
+                    ? 0
+                    : ($system === 'points' ? $fieldSize - $place + 1 : $place);
+
+                $entry->update([
+                    'status' => $row['status'],
+                    'place' => $place,
+                    'time_ms' => $time,
+                    'points' => $points,
+                    'is_qualified' => false,
+                ]);
+            }
+
+            $this->syncStageQualifications($heat->refresh(), $setting, $system, $advance, $nextStage);
+            $this->heats->syncHeatStatus($heat->refresh()->load('entries'));
+        });
+
+        Cache::forget(ChampionHistory::CACHE_KEY);
+
+        return back()->with('status', 'Hasil '.$heat->label.' tersimpan.');
+    }
+
+    /**
+     * Tandai atlet yang berhak masuk babak berikutnya dari seluruh heat pada
+     * babak ini. Kuota lolos dihitung per heat.
+     */
+    private function syncStageQualifications(
+        EventRaceHeat $heat,
+        EventCategoryRaceSetting $setting,
+        string $system,
+        int $advance,
+        ?string $nextStage
+    ): void {
+        $stageHeats = $heat->event?->raceHeats()->where('category', $heat->category)->where('race', $heat->race)->where('stage', $heat->stage)
+            ->where('gender', (string) $heat->gender)->with('entries')->get()
+            ?? collect();
+
+        if ($stageHeats->isEmpty()) {
+            $stageHeats = EventRaceHeat::query()->where('event_id', $heat->event_id)->where('category', $heat->category)
+                ->where('race', $heat->race)->where('stage', $heat->stage)->where('gender', (string) $heat->gender)
+                ->with('entries')->get();
+        }
+
+        /** @var Collection<int, EventRaceEntry> $allEntries */
+        $allEntries = collect($stageHeats)->flatMap(fn (EventRaceHeat $stageHeat) => $stageHeat->entries)->values();
+        $allIds = $allEntries->pluck('id')->all();
+        if ($allIds !== []) {
+            EventRaceEntry::query()->whereIn('id', $allIds)->update(['is_qualified' => false]);
+        }
+
+        if ($nextStage === null || $allIds === []) {
+            return;
+        }
+
+        /** @var Collection<int, EventRaceEntry> $finished */
+        $finished = $allEntries->filter(fn (EventRaceEntry $entry): bool => $entry->status === EventRaceEntry::STATUS_FINISHED);
+
+        if ($finished->isEmpty()) {
+            return;
+        }
+
+        $registrationPoints = [];
+        $registrationPlaces = [];
+        $registrationTimes = [];
+        foreach ($finished as $entry) {
+            $registrationId = (int) $entry->event_registration_id;
+            $registrationPoints[$registrationId] = ($registrationPoints[$registrationId] ?? 0) + (int) $entry->points;
+            $registrationPlaces[$registrationId] = min($registrationPlaces[$registrationId] ?? PHP_INT_MAX, (int) ($entry->place ?? PHP_INT_MAX));
+            $registrationTimes[$registrationId] = min($registrationTimes[$registrationId] ?? PHP_INT_MAX, (int) ($entry->time_ms ?? PHP_INT_MAX));
+        }
+
+        $ranked = match ($system) {
+            'points' => $finished->sort(function (EventRaceEntry $left, EventRaceEntry $right) use ($registrationPoints, $registrationPlaces, $registrationTimes): int {
+                $leftRegistration = (int) $left->event_registration_id;
+                $rightRegistration = (int) $right->event_registration_id;
+
+                return [
+                    $registrationPoints[$leftRegistration] * -1,
+                    $registrationPlaces[$leftRegistration],
+                    $registrationTimes[$leftRegistration],
+                    $leftRegistration,
+                ] <=> [
+                    $registrationPoints[$rightRegistration] * -1,
+                    $registrationPlaces[$rightRegistration],
+                    $registrationTimes[$rightRegistration],
+                    $rightRegistration,
+                ];
+            })->values(),
+            'timer' => $finished->sortBy([
+                fn (EventRaceEntry $entry): int => (int) ($entry->time_ms ?? PHP_INT_MAX),
+                fn (EventRaceEntry $entry): int => (int) ($entry->place ?? PHP_INT_MAX),
+                fn (EventRaceEntry $entry): int => (int) $entry->id,
+            ])->values(),
+            default => $finished->sort(function (EventRaceEntry $left, EventRaceEntry $right) use ($registrationPoints, $registrationPlaces, $registrationTimes): int {
+                $leftRegistration = (int) $left->event_registration_id;
+                $rightRegistration = (int) $right->event_registration_id;
+
+                return [
+                    $registrationPoints[$leftRegistration],
+                    $registrationPlaces[$leftRegistration],
+                    $registrationTimes[$leftRegistration],
+                    $leftRegistration,
+                ] <=> [
+                    $registrationPoints[$rightRegistration],
+                    $registrationPlaces[$rightRegistration],
+                    $registrationTimes[$rightRegistration],
+                    $rightRegistration,
+                ];
+            })->values(),
+        };
+
+        // Satu peserta tidak perlu memajukan diri lebih dari satu kali.
+        $ranked = $ranked->unique(fn (EventRaceEntry $entry): int => (int) $entry->event_registration_id)->values();
+
+        $seats = max(1, count($stageHeats)) * max(1, $advance);
+        $winnerIds = $ranked->take($seats)->pluck('id')->all();
+
+        if ($winnerIds !== []) {
+            EventRaceEntry::query()->whereIn('id', $winnerIds)->update(['is_qualified' => true]);
+        }
+    }
+
+    /** Kuota lolos heat ini, mengikuti pengaturan babak pada bagan. */
+    private function advanceQuota(EventRaceHeat $heat, EventCategoryRaceSetting $setting, string $stageKey): int
+    {
+        $config = $setting->bracketConfig();
+        $key = $stageKey !== '' ? $stageKey : match ($heat->stage) {
+            'qualification' => 'perempatfinal',
+            'perempatfinal' => 'perempatfinal',
+            'semi_final' => 'semifinal',
+            'final' => 'final',
+            default => 'penyisihan',
+        };
+
+        $advance = (int) ($config[$key]['advance'] ?? $config['penyisihan']['advance'] ?? $setting->qualify_count);
+
+        return max(1, $advance);
     }
 
     /**
@@ -325,7 +615,12 @@ class EventRaceBracketController extends Controller
             $info = $projection[$key];
             $source = $this->sourceRows($key, $athletes, $heats);
             $total = max($info['incoming'], $source->count());
-            $boxes = $this->heatBoxes($this->heatSizes($total, $info['per_heat']), $source, $info);
+
+            // Babak yang dilewati tidak menggambar kotak heat sama sekali;
+            // yang dilihat peserta hanya kartu pengaturannya.
+            $sizes = $info['mode'] === 'skip' ? [] : $this->heatSizes($total, $info['per_heat']);
+            $boxes = $sizes === [] ? [] : $this->heatBoxes($sizes, $source, $info);
+            $boxes = $this->withActualHeats($boxes, $key, $heats);
 
             $columns[] = [
                 'key' => $key,
@@ -347,6 +642,59 @@ class EventRaceBracketController extends Controller
         }
 
         return $columns;
+    }
+
+    /**
+     * Tambahkan id heat dan baris peserta asli untuk form eksekusi.
+     *
+     * @param  array<int, array<string, mixed>>  $boxes
+     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @return array<int, array<string, mixed>>
+     */
+    private function withActualHeats(array $boxes, string $key, Collection $heats): array
+    {
+        $stage = match ($key) {
+            'penyisihan' => 'heat',
+            'perempatfinal' => 'perempatfinal',
+            'semifinal' => 'semi_final',
+            'final' => 'final',
+            default => '__none__',
+        };
+
+        $actual = collect($heats->get($stage, collect())->sortBy('number')->values());
+
+        if ($key === 'penyisihan' && $actual->isEmpty()) {
+            $actual = collect($heats->get('qualification', collect())->sortBy('number')->values());
+        }
+
+        foreach ($boxes as $index => &$box) {
+            /** @var EventRaceHeat|null $heat */
+            $heat = $actual->get($index);
+            $box['id'] = $heat?->id;
+            $box['done'] = $heat instanceof EventRaceHeat && $heat->hasResults();
+            $box['execution_slots'] = [];
+
+            if (! $heat instanceof EventRaceHeat) {
+                continue;
+            }
+
+            foreach ($heat->entries->sortBy('lane')->values() as $entryIndex => $entry) {
+                /** @var EventRaceEntry $entry */
+                $box['execution_slots'][] = [
+                    'number' => $entryIndex + 1,
+                    'entry_id' => (int) $entry->id,
+                    'name' => (string) ($entry->registration?->participant_name ?? 'Peserta'),
+                    'bib' => $this->bib($entry->registration?->bib_number),
+                    'status' => $entry->status,
+                    'place' => $entry->place,
+                    'points' => (int) $entry->points,
+                    'time' => $entry->time_ms ? EventRaceEntry::formatTime($entry->time_ms) : '',
+                ];
+            }
+        }
+        unset($box);
+
+        return $boxes;
     }
 
     /**

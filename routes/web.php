@@ -126,6 +126,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('owner.events.race.bracket.release');
     Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/bagan/pengaturan', [EventRaceBracketController::class, 'saveSettings'])
         ->name('owner.events.race.bracket.settings');
+    Route::patch('/dasbor-peserta/kejuaraan/{event}/perlombaan/bagan/heat/{heat}', [EventRaceBracketController::class, 'executeHeat'])
+        ->name('owner.events.race.bracket.heat.update');
     Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/babak', [EventRaceDayController::class, 'buildHeats'])
         ->name('owner.events.race.heats.build');
     Route::delete('/dasbor-peserta/kejuaraan/{event}/perlombaan/babak', [EventRaceDayController::class, 'resetHeats'])

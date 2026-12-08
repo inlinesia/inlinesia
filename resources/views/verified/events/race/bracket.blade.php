@@ -217,6 +217,95 @@
         text-align: center;
     }
 
+    .tournament-bracket-page .bracket-system-field {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: var(--text-xs, 0.8rem);
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .bracket-system-field select {
+        padding: 6px 10px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-body, 'Nunito', ui-rounded, sans-serif);
+        font-size: var(--text-xs, 0.8rem);
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .bracket-execute-form {
+        display: contents;
+    }
+
+    .tournament-bracket-page .execute-heat-form {
+        display: grid;
+        gap: 6px;
+        padding: 6px 8px 8px;
+        border-top: 2px dashed var(--border-soft, #dce7f2);
+        background: var(--bg-soft-sky, #eef9ff);
+    }
+
+    .tournament-bracket-page .execute-heat-form.is-done {
+        background: var(--bg-soft-lemon, #fff8dc);
+    }
+
+    .tournament-bracket-page .execute-heat-row {
+        display: grid;
+        grid-template-columns: 18px 1fr 64px 64px 74px;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.68rem;
+    }
+
+    .tournament-bracket-page .execute-heat-row .slot-num {
+        width: auto;
+    }
+
+    .tournament-bracket-page .execute-heat-row label {
+        min-width: 0;
+        overflow: hidden;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tournament-bracket-page .execute-heat-row select,
+    .tournament-bracket-page .execute-heat-row input {
+        width: 100%;
+        min-width: 0;
+        padding: 3px 5px;
+        border: 1.5px solid var(--border-soft, #dce7f2);
+        border-radius: var(--radius-sm, 12px);
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-primary, #1e293b);
+        font: inherit;
+        font-size: 0.68rem;
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .execute-heat-btn {
+        padding: 5px 10px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--grad-sunny, linear-gradient(135deg, #ffd23f, #ff6b35));
+        box-shadow: 0 2px 0 var(--border-ink, #2b2d42);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.66rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .tournament-bracket-page .execute-heat-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
+    }
+
     .tournament-bracket-page .bracket-mobile-hint span {
         display: inline-block;
         padding: 5px 14px;
@@ -970,24 +1059,33 @@
         @endif
 
         @if ($canManage)
-            {{-- Satu form membungkus semua kartu babak supaya pengaturan
-                 mode/per heat/lolos disimpan sekaligus. --}}
-            <form method="POST" action="{{ route('owner.events.race.bracket.settings', $event) }}" class="bracket-settings-form">
+            {{-- Field di tiap kartu memakai form eksternal agar tidak bercampur
+                 dengan form eksekusi per heat. --}}
+            <form id="bracket-settings-form" method="POST" action="{{ route('owner.events.race.bracket.settings', $event) }}" class="bracket-settings-form">
                 @csrf
                 <input type="hidden" name="kategori" value="{{ $category }}">
                 <input type="hidden" name="mata_lomba" value="{{ $race }}">
                 <input type="hidden" name="gender" value="{{ $gender }}">
+            </form>
         @endif
 
-        {{-- Toolbar ringan: simpan pengaturan dan cetak bagan. --}}
+        {{-- Toolbar ringan: sistem nilai, simpan pengaturan, dan cetak. --}}
         <div class="bracket-toolbar">
             <div class="bracket-global-control">
                 <span>{{ $setting->stageLabel() }}</span>
                 <span aria-hidden="true">·</span>
-                <span>{{ $setting->scoringLabel() }}</span>
+                <span>{{ $currentSystem ? $systems[$currentSystem] : $systems['qualification'] }}</span>
             </div>
             @if ($canManage)
-                <button type="submit" class="bracket-btn bracket-btn-primary">Simpan pengaturan</button>
+                <div class="bracket-system-field">
+                    <label for="bracket-system">Sistem nilai</label>
+                    <select id="bracket-system" form="bracket-settings-form" name="system">
+                        @foreach ($systems as $value => $label)
+                            <option value="{{ $value }}" @selected($currentSystem === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" form="bracket-settings-form" class="bracket-btn bracket-btn-primary">Simpan pengaturan</button>
             @endif
             <button type="button" class="bracket-btn" onclick="window.print()">Cetak / PDF</button>
         </div>
@@ -1019,7 +1117,7 @@
                             <div class="setting-grid">
                                 <div class="setting-field full-width">
                                     <label>Mode</label>
-                                    <select name="stages[{{ $column['key'] }}][mode]" aria-label="Mode {{ $column['label'] }}" @disabled(! $canManage)>
+                                    <select form="bracket-settings-form" name="stages[{{ $column['key'] }}][mode]" aria-label="Mode {{ $column['label'] }}" @disabled(! $canManage)>
                                         @foreach ($modes as $value => $label)
                                             <option value="{{ $value }}" @selected($config['mode'] === $value)>{{ $label }}</option>
                                         @endforeach
@@ -1027,11 +1125,11 @@
                                 </div>
                                 <div class="setting-field">
                                     <label>Orang/heat</label>
-                                    <input type="number" name="stages[{{ $column['key'] }}][per_heat]" value="{{ $config['per_heat'] }}" min="1" max="50" aria-label="Orang per heat {{ $column['label'] }}" @disabled(! $canManage)>
+                                    <input type="number" form="bracket-settings-form" name="stages[{{ $column['key'] }}][per_heat]" value="{{ $config['per_heat'] }}" min="1" max="50" aria-label="Orang per heat {{ $column['label'] }}" @disabled(! $canManage)>
                                 </div>
                                 <div class="setting-field">
                                     <label>Lolos</label>
-                                    <input type="number" name="stages[{{ $column['key'] }}][advance]" value="{{ $config['advance'] }}" min="1" max="50" aria-label="Yang lolos {{ $column['label'] }}" @disabled(! $canManage)>
+                                    <input type="number" form="bracket-settings-form" name="stages[{{ $column['key'] }}][advance]" value="{{ $config['advance'] }}" min="1" max="50" aria-label="Yang lolos {{ $column['label'] }}" @disabled(! $canManage)>
                                 </div>
                             </div>
                             <div class="stage-summary">{{ $column['summary'] }}</div>
@@ -1052,43 +1150,102 @@
                                                 @if ($slot['empty'])
                                                     <span class="slot-name is-empty">Menunggu peserta</span>
                                                 @else
-                                                    <span class="slot-bib">{{ $slot['bib'] ?: '—' }}</span>
+                                                    <span class="slot-bib">{{ $slot['bib'] ?: '?' }}</span>
                                                     <span class="slot-name">{{ $slot['name'] }}</span>
                                                     @if ($slot['place'])
                                                         <span class="slot-place">#{{ $slot['place'] }}</span>
                                                     @elseif ($slot['qualified'])
-                                                        <span class="qualify-mark">✓ Lolos</span>
+                                                        <span class="qualify-mark">? Lolos</span>
                                                     @endif
                                                 @endif
                                             </div>
                                         @endforeach
                                     </div>
+
+                                    @if ($canManage && $currentSystem && $heat['id'])
+                                        {{-- Eksekusi heat: tombol di samping nama atlet. --}}
+                                        <form method="POST" action="{{ route('owner.events.race.bracket.heat.update', [$event, $heat['id']]) }}" class="execute-heat-form {{ $heat['done'] ? 'is-done' : '' }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="stage" value="{{ $column['key'] }}">
+                                            @foreach ($heat['execution_slots'] as $execSlot)
+                                                <div class="execute-heat-row">
+                                                    <span class="slot-num">{{ $execSlot['number'] }}.</span>
+                                                    <label for="place-{{ $execSlot['entry_id'] }}">{{ $execSlot['name'] }}</label>
+                                                    <select id="status-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][status]" aria-label="Status {{ $execSlot['name'] }}">
+                                                        @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ'] as $value => $label)
+                                                            <option value="{{ $value }}" @selected($execSlot['status'] === $value)>{{ $label }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <input type="number" id="place-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][place]" value="{{ $execSlot['place'] }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $execSlot['name'] }}">
+                                                    @if ($currentSystem === 'timer')
+                                                        <input type="text" id="time-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][time]" value="{{ $execSlot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $execSlot['name'] }}">
+                                                    @else
+                                                        <span class="slot-place">{{ $execSlot['points'] ? $execSlot['points'].' poin' : '?' }}</span>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                            <button type="submit" class="execute-heat-btn">Eksekusi heat</button>
+                                        </form>
+                                    @endif
                                 </div>
                             @empty
-                                <div class="heat-box">
-                                    <div class="heat-header">
-                                        <span>{{ $column['is_used'] ? 'MENUNGGU' : 'KOSONG' }}</span>
-                                        <span class="quota">{{ $column['is_used'] ? 'Belum ada peserta' : 'Tidak dipakai' }}</span>
-                                    </div>
-                                    <div class="heat-slots">
-                                        <div class="slot-row is-empty">
-                                            <span class="slot-name is-empty">{{ $column['is_used'] ? 'Belum ada peserta di babak ini.' : 'Babak ini tidak dipakai format.' }}</span>
+                                @if ($column['is_used'])
+                                    <div class="heat-box">
+                                        <div class="heat-header">
+                                            <span>MENUNGGU</span>
+                                            <span class="quota">Belum ada peserta</span>
+                                        </div>
+                                        <div class="heat-slots">
+                                            <div class="slot-row is-empty">
+                                                <span class="slot-name is-empty">Belum ada peserta di babak ini.</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
+                                @endif
                             @endforelse
                         </div>
                     </section>
                 @endforeach
 
                 {{-- Kolom podium: Juara 2 kiri, Juara 1 tengah, Juara 3 kanan. --}}
-                <section class="stage-column podium-column" data-effective-mode="podium_target">
+                <section class="stage-column podium-column {{ $showsPodium ? '' : 'is-skipped' }}" data-stage="podium" data-effective-mode="podium_target">
+                    {{-- Pengaturan podium sama dengan kartu tiap babak. --}}
+                    @php
+                        $podiumConfig = $stageConfig['podium'];
+                    @endphp
+                    <div class="stage-settings">
+                        <div class="stage-title-bar">
+                            <span class="stage-title">Podium</span>
+                            <span class="stage-badge {{ $podiumConfig['mode'] === 'skip' ? 'skipped' : '' }}">{{ $modes[$podiumConfig['mode']] ?? 'Normal' }}</span>
+                        </div>
+                        <div class="setting-grid">
+                            <div class="setting-field full-width">
+                                <label>Mode</label>
+                                <select form="bracket-settings-form" name="stages[podium][mode]" aria-label="Mode Podium" @disabled(! $canManage)>
+                                    @foreach ($modes as $value => $label)
+                                        <option value="{{ $value }}" @selected($podiumConfig['mode'] === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="setting-field">
+                                <label>Orang/heat</label>
+                                <input type="number" form="bracket-settings-form" name="stages[podium][per_heat]" value="{{ $podiumConfig['per_heat'] }}" min="1" max="50" aria-label="Orang per heat Podium" @disabled(! $canManage)>
+                            </div>
+                            <div class="setting-field">
+                                <label>Lolos</label>
+                                <input type="number" form="bracket-settings-form" name="stages[podium][advance]" value="{{ $podiumConfig['advance'] }}" min="1" max="50" aria-label="Yang lolos Podium" @disabled(! $canManage)>
+                            </div>
+                        </div>
+                        <div class="stage-summary">Podium adalah tujuan akhir; angka per heat/lolos tidak menambah babak setelahnya.</div>
+                    </div>
                     <div class="podium-header-card">
                         <h2>🏆 Podium Juara</h2>
                         <p>Klasemen akhir {{ $setting->champion_count }} juara</p>
                     </div>
-                    <div class="podium-stage-area">
-                        <div class="podium-wrapper-box" id="podiumTargetBox">
+                    @if ($showsPodium)
+                        <div class="podium-stage-area">
+                            <div class="podium-wrapper-box" id="podiumTargetBox">
                             <div class="podium-pyramid">
                                 @foreach ([2, 1, 3] as $rank)
                                     @php
@@ -1136,12 +1293,10 @@
                             </div>
                         </div>
                     </div>
+                    @endif
                 </section>
             </div>
         </div>
-        @if ($canManage)
-            </form>
-        @endif
     @endif
 </main>
 

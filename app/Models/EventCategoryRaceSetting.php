@@ -58,6 +58,16 @@ class EventCategoryRaceSetting extends Model
         'podium' => 'Langsung podium',
     ];
 
+    /**
+     * Sistem nilai bagan. Nilai lama disimpan sebagai "qualification"
+     * yang berarti sistem gugur.
+     */
+    public const BRACKET_SYSTEMS = [
+        'qualification' => 'Sistem gugur',
+        'points' => 'Sistem poin',
+        'timer' => 'Sistem timer',
+    ];
+
     public const OPPONENT_SCOPES = [
         'mixed' => 'Campuran (bebas bercampur)',
         'cross_club' => 'Wajib antar klub',
@@ -129,11 +139,49 @@ class EventCategoryRaceSetting extends Model
     /**
      * Babak yang dijalankan format ini, berurutan dari grup sampai final.
      *
+     * Bila pengaturan per babak dari bagan tersedia, mode per babak
+     * menentukan ladder secara arbitrer: setiap babak `normal` dimasukkan,
+     * `skip` dilewati, dan `podium` menjadi tujuan terakhir. Tanpa
+     * `bracket_config`, format lama memakai tangga yang sudah tersedia.
+     *
      * @return array<int, string>
      */
     public function stageLadder(): array
     {
-        return self::STAGE_LADDERS[$this->stages] ?? self::STAGE_LADDERS['direct_final'];
+        $saved = is_array($this->bracket_config) ? $this->bracket_config : [];
+
+        if ($saved === []) {
+            return self::STAGE_LADDERS[$this->stages] ?? self::STAGE_LADDERS['direct_final'];
+        }
+
+        $original = self::STAGE_LADDERS[$this->stages] ?? self::STAGE_LADDERS['direct_final'];
+        $ladder = ['heat'];
+
+        if (($saved['penyisihan']['mode'] ?? 'normal') === 'podium') {
+            return $ladder;
+        }
+
+        $stages = [
+            'perempatfinal' => 'perempatfinal',
+            'semifinal' => 'semi_final',
+            'final' => 'final',
+        ];
+
+        foreach ($stages as $key => $eventStage) {
+            $mode = (string) ($saved[$key]['mode'] ?? (in_array($eventStage, $original, true) ? 'normal' : 'skip'));
+
+            if ($mode === 'skip') {
+                continue;
+            }
+
+            $ladder[] = $eventStage;
+
+            if ($mode === 'podium') {
+                break;
+            }
+        }
+
+        return $ladder;
     }
 
     /**
@@ -182,7 +230,14 @@ class EventCategoryRaceSetting extends Model
      */
     public function decidingStage(): string
     {
-        return $this->hasFinal() ? 'final' : 'heat';
+        if ($this->hasFinal()) {
+            return 'final';
+        }
+
+        $ladder = $this->stageLadder();
+        $lastStage = $ladder[array_key_last($ladder)] ?? 'heat';
+
+        return $lastStage === '' ? 'heat' : $lastStage;
     }
 
     /**
@@ -263,6 +318,20 @@ class EventCategoryRaceSetting extends Model
         return $this->bracket_released_at !== null;
     }
 
+    /** Sistem nilai yang dipakai bagan, atau null bila disetel menyusul. */
+    public function bracketSystem(): ?string
+    {
+        $system = (string) ($this->bracketConfig()['system'] ?? $this->scoring_system);
+
+        return array_key_exists($system, self::BRACKET_SYSTEMS) ? $system : null;
+    }
+
+    /** Label sistem nilai untuk tampilan; "qualification" adalah sistem gugur. */
+    public function bracketSystemLabel(): string
+    {
+        return self::BRACKET_SYSTEMS[$this->bracketSystem() ?? ''] ?? 'Belum disetel';
+    }
+
     /**
      * Pengaturan bagan per babak. Nilai tersimpan digabung dengan bawaan
      * dari setting perlombaan supaya baris lama tetap punya konfigurasi
@@ -282,11 +351,22 @@ class EventCategoryRaceSetting extends Model
             'semifinal' => ['mode' => in_array('semi_final', $ladder, true) ? 'normal' : 'skip', 'per_heat' => $perHeat, 'advance' => $advance],
             'final' => ['mode' => in_array('final', $ladder, true) ? 'normal' : 'skip', 'per_heat' => $perHeat, 'advance' => $advance],
             'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+            'system' => array_key_exists((string) $this->scoring_system, self::BRACKET_SYSTEMS)
+                ? (string) $this->scoring_system
+                : 'qualification',
         ];
 
         $saved = is_array($this->bracket_config) ? $this->bracket_config : [];
 
+        if (is_string($saved['system'] ?? null) && array_key_exists($saved['system'], self::BRACKET_SYSTEMS)) {
+            $config['system'] = $saved['system'];
+        }
+
         foreach ($config as $key => $default) {
+            if ($key === 'system') {
+                continue;
+            }
+
             $stage = array_merge($default, array_intersect_key((array) ($saved[$key] ?? []), $default));
             $mode = array_key_exists((string) $stage['mode'], self::BRACKET_MODES) ? (string) $stage['mode'] : $default['mode'];
             $stagePerHeat = max(1, min(50, (int) $stage['per_heat']));
