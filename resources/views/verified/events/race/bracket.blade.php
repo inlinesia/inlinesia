@@ -169,28 +169,6 @@
         font-size: 0.72rem;
     }
 
-    /* Kartu pengaturan babak: mode, orang per heat, dan kuota lolos. */
-    .tournament-bracket-page .bracket-settings-card {
-        margin-bottom: 14px;
-        padding: 14px;
-        border: 2px solid #000000;
-        border-radius: 6px;
-        background: #ffffff;
-    }
-
-    .tournament-bracket-page .bracket-settings-heading h2 {
-        margin: 5px 0 4px;
-        font-size: 0.95rem;
-        font-weight: 800;
-    }
-
-    .tournament-bracket-page .bracket-settings-heading p {
-        margin: 0 0 10px;
-        color: #444444;
-        font-size: 0.73rem;
-        line-height: 1.5;
-    }
-
     .tournament-bracket-page .bracket-settings-errors {
         margin-bottom: 10px;
         padding: 8px 10px;
@@ -207,73 +185,13 @@
         padding-left: 16px;
     }
 
-    .tournament-bracket-page .bracket-settings-table-wrap {
-        overflow-x: auto;
-    }
-
-    .tournament-bracket-page .bracket-settings-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .tournament-bracket-page .bracket-settings-table th,
-    .tournament-bracket-page .bracket-settings-table td {
-        padding: 6px 8px;
-        border-bottom: 1px solid #000000;
-        font-size: 0.74rem;
-        text-align: left;
-        vertical-align: middle;
-    }
-
-    .tournament-bracket-page .bracket-settings-table thead th {
-        background: #000000;
-        color: #ffffff;
-        font-size: 0.66rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-    }
-
-    .tournament-bracket-page .bracket-settings-table tbody th {
-        font-weight: 800;
-        white-space: nowrap;
-    }
-
-    .tournament-bracket-page .bracket-settings-table tr.is-podium {
-        background: #fafafa;
-    }
-
-    .tournament-bracket-page .bracket-settings-table select,
-    .tournament-bracket-page .bracket-settings-table input[type="number"] {
-        width: 100%;
-        min-width: 64px;
-        padding: 4px 6px;
-        border: 1.5px solid #000000;
+    .tournament-bracket-page .bracket-empty-note {
+        margin: 0 0 12px;
+        padding: 8px 10px;
+        border: 1.5px dashed #000000;
         border-radius: 4px;
-        background: #ffffff;
-        color: #000000;
-        font: inherit;
-        font-size: 0.74rem;
-        font-weight: 700;
-    }
-
-    .tournament-bracket-page .bracket-settings-na {
-        color: #888888;
-        font-weight: 700;
-    }
-
-    .tournament-bracket-page .bracket-settings-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin-top: 10px;
-    }
-
-    .tournament-bracket-page .bracket-settings-actions small {
-        color: #555555;
-        font-size: 0.7rem;
-        line-height: 1.4;
+        font-size: 0.75rem;
+        line-height: 1.5;
     }
 
     .tournament-bracket-page .bracket-mobile-hint {
@@ -417,16 +335,52 @@
         color: #000000;
     }
 
-    .tournament-bracket-page .setting-field input {
+    .tournament-bracket-page .setting-field input,
+    .tournament-bracket-page .setting-field select {
         width: 100%;
         min-width: 0;
         padding: 5px 6px;
         border: 1.5px solid #000000;
         border-radius: 4px;
+        font: inherit;
         font-size: 0.8rem;
         font-weight: 700;
+        background-color: #ffffff;
+        color: #000000;
+    }
+
+    .tournament-bracket-page .setting-field input:disabled,
+    .tournament-bracket-page .setting-field select:disabled {
         background-color: #f3f4f6;
-        color: #333333;
+        color: #777777;
+        border-color: #999999;
+        cursor: not-allowed;
+    }
+
+    .tournament-bracket-page .podium-mode-field {
+        display: grid;
+        gap: 3px;
+        margin-top: 8px;
+        text-align: left;
+    }
+
+    .tournament-bracket-page .podium-mode-field label {
+        color: #ffffff;
+        font-size: 0.66rem;
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .podium-mode-field select {
+        width: 100%;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 1.5px solid #ffffff;
+        border-radius: 4px;
+        background: #ffffff;
+        color: #000000;
+        font: inherit;
+        font-size: 0.72rem;
+        font-weight: 700;
     }
 
     .tournament-bracket-page .stage-summary {
@@ -949,101 +903,49 @@
         </div>
     @endif
 
-    @if ($canManage)
-        {{-- Kartu pengaturan babak: mode, orang per heat, dan kuota lolos. --}}
-        <section class="bracket-settings-card" aria-label="Pengaturan babak bagan">
-            <div class="bracket-settings-heading">
-                <div>
-                    <span class="account-eyebrow">PENGATURAN BAGAN</span>
-                    <h2>Atur babak, orang per heat, dan yang lolos</h2>
-                    <p>Jumlah kotak nama di babak berikutnya = jumlah heat × yang lolos. Contoh: 3 heat × 2 lolos = 6 kotak; 3 heat × 3 lolos = 9 kotak.</p>
-                </div>
-            </div>
-
-            @if ($errors->any())
-                <div class="bracket-settings-errors" role="alert">
-                    <strong>Pengaturan belum bisa disimpan.</strong>
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('owner.events.race.bracket.settings', $event) }}" class="bracket-settings-form">
-                @csrf
-                <input type="hidden" name="kategori" value="{{ $category }}">
-                <input type="hidden" name="mata_lomba" value="{{ $race }}">
-                <input type="hidden" name="gender" value="{{ $gender }}">
-
-                <div class="bracket-settings-table-wrap">
-                    <table class="bracket-settings-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Babak</th>
-                                <th scope="col">Mode</th>
-                                <th scope="col">Orang per heat</th>
-                                <th scope="col">Lolos ke babak berikutnya</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($stageSettings as $stage)
-                                <tr class="{{ $stage['is_podium'] ? 'is-podium' : '' }}">
-                                    <th scope="row">{{ $stage['label'] }}</th>
-                                    <td>
-                                        <select name="stages[{{ $stage['key'] }}][mode]" aria-label="Mode {{ $stage['label'] }}">
-                                            @foreach ($modes as $value => $label)
-                                                <option value="{{ $value }}" @selected($stage['mode'] === $value)>{{ $label }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                    <td>
-                                        @if ($stage['is_podium'])
-                                            <input type="hidden" name="stages[{{ $stage['key'] }}][per_heat]" value="1">
-                                            <span class="bracket-settings-na">—</span>
-                                        @else
-                                            <input type="number" name="stages[{{ $stage['key'] }}][per_heat]" value="{{ $stage['per_heat'] }}" min="1" max="50" aria-label="Orang per heat {{ $stage['label'] }}">
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if ($stage['is_podium'])
-                                            <input type="hidden" name="stages[{{ $stage['key'] }}][advance]" value="1">
-                                            <span class="bracket-settings-na">—</span>
-                                        @else
-                                            <input type="number" name="stages[{{ $stage['key'] }}][advance]" value="{{ $stage['advance'] }}" min="1" max="50" aria-label="Yang lolos {{ $stage['label'] }}">
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="bracket-settings-actions">
-                    <button type="submit" class="bracket-btn bracket-btn-primary">Simpan pengaturan</button>
-                    <small>Menyimpan pengaturan juga menyelaraskan angka babak awal yang dipakai di hari lomba.</small>
-                </div>
-            </form>
-        </section>
+    @if ($canManage && $errors->any())
+        <div class="bracket-settings-errors" role="alert">
+            <strong>Pengaturan belum bisa disimpan.</strong>
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
-    @if (! $hasBracketData)
-        {{-- Kartu kosong: belum ada atlet yang masuk KU + mata lomba ini. --}}
+    @if (! $hasBracketData && ! $canManage)
+        {{-- Peserta belum punya apa pun untuk dilihat. --}}
         <div class="bracket-empty-state">
             <span>🏆</span>
             <h3>Belum ada peserta</h3>
             <p>Belum ada atlet yang sudah dikategorikan untuk {{ $category }} · {{ $race }}.</p>
         </div>
     @else
-        {{-- Toolbar ringan: cetak bagan. Tombol lain dari contoh HTML tidak
-             dipakai karena data bagan berasal dari pendaftaran sungguhan. --}}
+        @if (! $hasBracketData)
+            <p class="bracket-empty-note">Belum ada peserta untuk {{ $category }} · {{ $race }}. Pengaturan babak tetap bisa diubah di kartu tiap babak.</p>
+        @endif
+
+        @if ($canManage)
+            {{-- Satu form membungkus semua kartu babak supaya pengaturan
+                 mode/per heat/lolos disimpan sekaligus. --}}
+            <form method="POST" action="{{ route('owner.events.race.bracket.settings', $event) }}" class="bracket-settings-form">
+                @csrf
+                <input type="hidden" name="kategori" value="{{ $category }}">
+                <input type="hidden" name="mata_lomba" value="{{ $race }}">
+                <input type="hidden" name="gender" value="{{ $gender }}">
+        @endif
+
+        {{-- Toolbar ringan: simpan pengaturan dan cetak bagan. --}}
         <div class="bracket-toolbar">
             <div class="bracket-global-control">
                 <span>{{ $setting->stageLabel() }}</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ $setting->scoringLabel() }}</span>
             </div>
+            @if ($canManage)
+                <button type="submit" class="bracket-btn bracket-btn-primary">Simpan pengaturan</button>
+            @endif
             <button type="button" class="bracket-btn" onclick="window.print()">Cetak / PDF</button>
         </div>
 
@@ -1056,21 +958,38 @@
             <div class="bracket-board" id="bracketBoard">
                 <svg class="connector-svg" id="connectorSvg" aria-hidden="true"></svg>
 
+                @php
+                    $stageConfig = collect($stageSettings)->keyBy('key');
+                @endphp
+
                 @foreach ($columns as $column)
                     <section class="stage-column {{ $column['is_used'] ? '' : 'is-skipped' }}" data-effective-mode="{{ ! $column['is_used'] ? 'skip' : ($column['is_podium_round'] ? 'podium' : 'normal') }}">
-                        {{-- Pengaturan ringkas per babak; nilainya hanya baca. --}}
+                        {{-- Pengaturan langsung di kartu babak: mode, orang per heat, lolos. --}}
+                        @php
+                            $config = $stageConfig[$column['key']];
+                        @endphp
                         <div class="stage-settings">
                             <div class="stage-title-bar">
                                 <span class="stage-title">{{ $column['label'] }}</span>
                                 <span class="stage-badge {{ $column['is_used'] ? '' : 'skipped' }}">{{ $column['badge'] }}</span>
                             </div>
                             <div class="setting-grid">
-                                @foreach ($column['settings'] as $field)
-                                    <div class="setting-field {{ $loop->last && $loop->count === 3 ? 'full-width' : '' }}">
-                                        <label>{{ $field['label'] }}</label>
-                                        <input type="text" value="{{ $field['value'] }}" disabled>
-                                    </div>
-                                @endforeach
+                                <div class="setting-field full-width">
+                                    <label>Mode</label>
+                                    <select name="stages[{{ $column['key'] }}][mode]" aria-label="Mode {{ $column['label'] }}" @disabled(! $canManage)>
+                                        @foreach ($modes as $value => $label)
+                                            <option value="{{ $value }}" @selected($config['mode'] === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Orang/heat</label>
+                                    <input type="number" name="stages[{{ $column['key'] }}][per_heat]" value="{{ $config['per_heat'] }}" min="1" max="50" aria-label="Orang per heat {{ $column['label'] }}" @disabled(! $canManage)>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Lolos</label>
+                                    <input type="number" name="stages[{{ $column['key'] }}][advance]" value="{{ $config['advance'] }}" min="1" max="50" aria-label="Yang lolos {{ $column['label'] }}" @disabled(! $canManage)>
+                                </div>
                             </div>
                             <div class="stage-summary">{{ $column['summary'] }}</div>
                         </div>
@@ -1105,12 +1024,12 @@
                             @empty
                                 <div class="heat-box">
                                     <div class="heat-header">
-                                        <span>KOSONG</span>
-                                        <span class="quota">Tidak dipakai</span>
+                                        <span>{{ $column['is_used'] ? 'MENUNGGU' : 'KOSONG' }}</span>
+                                        <span class="quota">{{ $column['is_used'] ? 'Belum ada peserta' : 'Tidak dipakai' }}</span>
                                     </div>
                                     <div class="heat-slots">
                                         <div class="slot-row is-empty">
-                                            <span class="slot-name is-empty">Babak ini tidak dipakai format.</span>
+                                            <span class="slot-name is-empty">{{ $column['is_used'] ? 'Belum ada peserta di babak ini.' : 'Babak ini tidak dipakai format.' }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1125,6 +1044,21 @@
                     <div class="podium-header-card">
                         <h2>🏆 Podium Juara</h2>
                         <p>Klasemen akhir {{ $setting->champion_count }} juara</p>
+                        @php
+                            $podiumConfig = $stageConfig['podium'];
+                        @endphp
+                        <div class="podium-mode-field">
+                            <label for="podium-mode">Mode podium</label>
+                            <select id="podium-mode" name="stages[podium][mode]" @disabled(! $canManage)>
+                                @foreach ($modes as $value => $label)
+                                    <option value="{{ $value }}" @selected($podiumConfig['mode'] === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @if ($canManage)
+                            <input type="hidden" name="stages[podium][per_heat]" value="1">
+                            <input type="hidden" name="stages[podium][advance]" value="1">
+                        @endif
                     </div>
                     <div class="podium-stage-area">
                         <div class="podium-wrapper-box" id="podiumTargetBox">
@@ -1179,6 +1113,9 @@
                 @endif
             </div>
         </div>
+        @if ($canManage)
+            </form>
+        @endif
     @endif
 </main>
 

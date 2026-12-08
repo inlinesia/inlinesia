@@ -336,11 +336,6 @@ class EventRaceBracketController extends Controller
                 'is_podium_round' => $info['mode'] === 'podium',
                 'incoming' => $info['incoming'],
                 'advancing' => $info['advancing'],
-                'settings' => [
-                    ['label' => 'Orang per Heat', 'value' => (string) $info['per_heat']],
-                    ['label' => 'Yang Lolos', 'value' => (string) $info['advance']],
-                    ['label' => 'Peserta Masuk', 'value' => $info['incoming'].' atlet'],
-                ],
                 'summary' => $info['mode'] === 'skip'
                     ? $info['incoming'].' peserta diteruskan tanpa babak'
                     : $info['heats'].' heat · '.$info['incoming'].' peserta → '.$info['advancing'].' lolos',
