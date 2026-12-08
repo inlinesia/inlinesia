@@ -894,17 +894,25 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('Juara')
             ->assertSee('Atlet Junior 01')
             ->assertSee('Atlet Junior 03')
-            ->assertSee('<span class="bracket-bib">1</span>', false)
+            ->assertSee('<span class="slot-bib">1</span>', false)
             ->assertDontSee('Belum Bayar');
 
         // Kolom penyisihan memuat semua atlet sekali; kolom berikutnya kosong
         // karena belum ada pemenang.
-        $this->assertCount(3, $response->viewData('athletes'));
         $this->assertSame(1, substr_count($response->getContent(), 'Atlet Junior 01'));
 
-        foreach (['perempat-final', 'semifinal', 'final', 'juara'] as $stage) {
-            $this->assertCount(0, $response->viewData('winners')[$stage]);
+        $columns = collect($response->viewData('columns'))->keyBy('key');
+        $penyisihanSlots = collect($columns['penyisihan']['heats'])->flatMap(fn (array $heat) => $heat['slots']);
+
+        $this->assertCount(3, $penyisihanSlots);
+        $this->assertSame(['1', '2', '3'], $penyisihanSlots->pluck('bib')->all());
+
+        foreach (['perempat-final', 'semifinal', 'final'] as $stage) {
+            $slots = collect($columns[$stage]['heats'])->flatMap(fn (array $heat) => $heat['slots']);
+            $this->assertTrue($slots->every(fn (array $slot): bool => $slot['empty'] === true), $stage.' harus kosong.');
         }
+
+        $this->assertTrue(collect($response->viewData('podium'))->every(fn (array $winner): bool => $winner['empty']));
     }
 
     public function test_the_bracket_fills_the_final_and_champion_columns_once_results_exist(): void
@@ -939,10 +947,16 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('Juara 1')
             ->assertSee('Juara 2');
 
-        $winners = $response->viewData('winners');
+        $columns = collect($response->viewData('columns'))->keyBy('key');
+        $finalSlots = collect($columns['final']['heats'])->flatMap(fn (array $heat) => $heat['slots']);
 
-        $this->assertCount(4, $winners['final']);
-        $this->assertCount(2, $winners['juara']);
+        $this->assertCount(4, $finalSlots);
+        $this->assertTrue($finalSlots->every(fn (array $slot): bool => $slot['empty'] === false));
+
+        $podium = collect($response->viewData('podium'));
+
+        $this->assertCount(2, $podium);
+        $this->assertCount(2, $podium->where('empty', false));
     }
 
     public function test_auto_grouping_sizes_each_heat_so_every_child_gets_a_medal(): void
