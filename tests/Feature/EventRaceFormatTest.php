@@ -1056,6 +1056,40 @@ class EventRaceFormatTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_participant_sees_lihat_bagan_turnamen_on_race_order_when_bracket_is_released(): void
+    {
+        $participant = User::factory()->create();
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+        $event->update(['participants_published' => true]);
+
+        $this->makeEntrants($event, 1);
+        $event->registrations()->first()->update(['user_id' => $participant->id]);
+
+        $rosterUrl = route('events.registrations.index', $event);
+
+        $this->actingAs($participant)
+            ->get($rosterUrl)
+            ->assertOk()
+            ->assertDontSee('Lihat Bagan Turnamen');
+
+        $event->raceSettings()->create([
+            'category' => 'Junior',
+            'race' => 'Classic Slalom',
+            'bracket_released_at' => now(),
+        ]);
+
+        $response = $this->actingAs($participant)
+            ->get($rosterUrl)
+            ->assertOk()
+            ->assertSee('Lihat Bagan Turnamen');
+
+        $this->assertStringContainsString(
+            '/dasbor-peserta/kejuaraan/'.$event->id.'/perlombaan/bagan?kategori=Junior&mata_lomba=Classic%20Slalom&gender=male',
+            html_entity_decode($response->getContent())
+        );
+    }
+
     public function test_the_bracket_pyramid_multiplies_qualifiers_by_the_number_of_heats(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

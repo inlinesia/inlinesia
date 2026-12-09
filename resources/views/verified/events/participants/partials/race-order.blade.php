@@ -56,6 +56,12 @@
                         <input type="hidden" name="order[{{ $loop->index }}][category]" value="{{ $item['category'] }}">
                         <input type="hidden" name="order[{{ $loop->index }}][gender]" value="{{ $item['gender'] }}">
                         <input type="hidden" name="order[{{ $loop->index }}][race]" value="{{ $item['race'] }}">
+                    @elseif ($item['race'] !== '' && $event->releasedBracketFor($item['category'], [$item['race']]))
+                        <a
+                            class="race-order-scheme-link"
+                            draggable="false"
+                            href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race'], 'gender' => $item['gender']]) }}"
+                        >Lihat Bagan Turnamen</a>
                     @endif
                 </li>
             @endforeach
