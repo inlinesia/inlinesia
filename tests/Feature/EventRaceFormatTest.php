@@ -1056,6 +1056,24 @@ class EventRaceFormatTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_released_bracket_for_bypasses_stale_cached_race_settings(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $event->raceSettings; // Sengaja men-cache relasi kosong.
+
+        $event->raceSettings()->create([
+            'category' => 'Junior',
+            'race' => 'Classic Slalom',
+            'bracket_released_at' => now(),
+        ]);
+
+        $matching = $event->releasedBracketFor('Junior', ['Classic Slalom']);
+
+        $this->assertNotNull($matching);
+    }
+
     public function test_participant_sees_lihat_bagan_turnamen_on_race_order_when_bracket_is_released(): void
     {
         $participant = User::factory()->create();

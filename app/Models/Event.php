@@ -200,11 +200,12 @@ class Event extends Model
             return null;
         }
 
-        return $this->raceSettings->first(
-            fn (EventCategoryRaceSetting $setting): bool => $setting->isBracketReleased()
-                && $setting->category === $category
-                && $races->contains((string) $setting->race)
-        );
+        return EventCategoryRaceSetting::query()
+            ->where('event_id', $this->id)
+            ->where('category', $category)
+            ->whereNotNull('bracket_released_at')
+            ->whereIn('race', $races->all())
+            ->first();
     }
 
     /**
