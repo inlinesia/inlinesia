@@ -62,22 +62,6 @@
                             draggable="false"
                             href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $item['category'], 'mata_lomba' => $item['race'], 'gender' => $item['gender']]) }}"
                         >Lihat Bagan Turnamen</a>
-                    @elseif (! $canManage)
-                        @php
-                            $bracketDebug = [
-                                'event_id' => $event->id,
-                                'category' => $item['category'],
-                                'race' => $item['race'],
-                                'race_nonempty' => $item['race'] !== '',
-                                'match' => $item['race'] !== '' && $event->releasedBracketFor($item['category'], [$item['race']]) !== null,
-                                'released' => \App\Models\EventCategoryRaceSetting::query()
-                                    ->where('event_id', $event->id)
-                                    ->whereNotNull('bracket_released_at')
-                                    ->get(['category', 'race', 'bracket_released_at'])
-                                    ->toArray(),
-                            ];
-                        @endphp
-                        <span class="race-order-debug" style="display:block;font-size:10px">{{ json_encode($bracketDebug) }}</span>
                     @endif
                 </li>
             @endforeach
