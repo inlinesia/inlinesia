@@ -497,7 +497,7 @@ class EventRaceBracketController extends Controller
      * yang sama dengan penyusun babak: diterima panitia, sudah membayar
      * (kecuali event gratis), dan pendaftarannya tidak dibatalkan.
      *
-     * @return Collection<int, array{bib: ?string, name: string}>
+     * @return Collection<int, array{bib: ?string, name: string, registration_id: int}>
      */
     private function athletes(Event $event, string $category, string $race, string $gender): Collection
     {
@@ -526,6 +526,7 @@ class EventRaceBracketController extends Controller
             ->map(fn (EventRegistration $registration): array => [
                 'bib' => $this->bib($registration->bib_number),
                 'name' => (string) $registration->participant_name,
+                'registration_id' => (int) $registration->id,
             ])
             ->values();
     }
@@ -602,7 +603,7 @@ class EventRaceBracketController extends Controller
      * daftar kotak heat. Kolom yang formatnya tidak dipakai tetap tampil
      * supaya alur penyisihan → juara konsisten.
      *
-     * @param  Collection<int, array{bib: ?string, name: string}>  $athletes
+     * @param  Collection<int, array{bib: ?string, name: string, registration_id: ?int, entry_id: ?int}>  $athletes
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
      * @param  array<string, array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}>  $projection
      * @return array<int, array<string, mixed>>
@@ -701,9 +702,9 @@ class EventRaceBracketController extends Controller
      * Nama yang mengisi tiap slot: atlet berkategori pada penyisihan, lalu
      * hasil babak yang sudah tersusun pada tahap berikutnya.
      *
-     * @param  Collection<int, array{bib: ?string, name: string}>  $athletes
+     * @param  Collection<int, array{bib: ?string, name: string, registration_id: int}>  $athletes
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int}>
+     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int}>
      */
     private function sourceRows(string $key, Collection $athletes, Collection $heats): Collection
     {
@@ -717,10 +718,20 @@ class EventRaceBracketController extends Controller
             ->filter(fn (array $row): bool => $row['qualified'])
             ->keyBy(fn (array $row): string => ($row['bib'] ?? '').'|'.$row['name']);
 
+        // Bangun peta entry_id berdasarkan registration_id dari baris aktual
+        $entryIdByRegId = $actual
+            ->filter(fn (array $row): bool => $row['registration_id'] !== null && $row['entry_id'] !== null)
+            ->keyBy(fn (array $row): int => (int) $row['registration_id'])
+            ->map(fn (array $row): int => (int) $row['entry_id']);
+
         return $athletes
             ->map(fn (array $athlete): array => [
                 'bib' => $athlete['bib'],
                 'name' => $athlete['name'],
+                'registration_id' => $athlete['registration_id'] ?? null,
+                'entry_id' => $athlete['registration_id'] !== null && $entryIdByRegId->has($athlete['registration_id'])
+                    ? $entryIdByRegId->get($athlete['registration_id'])
+                    : null,
                 'qualified' => $qualified->has(($athlete['bib'] ?? '').'|'.$athlete['name']),
                 'place' => null,
             ])
@@ -729,7 +740,7 @@ class EventRaceBracketController extends Controller
 
     /**
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int}>
+     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int}>
      */
     private function stageRows(string $key, Collection $heats): Collection
     {
@@ -747,6 +758,8 @@ class EventRaceBracketController extends Controller
             ->map(fn (EventRaceEntry $entry): array => [
                 'bib' => $this->bib($entry->registration?->bib_number),
                 'name' => (string) ($entry->registration?->participant_name ?? 'Peserta'),
+                'registration_id' => (int) $entry->event_registration_id,
+                'entry_id' => (int) $entry->id,
                 'qualified' => (bool) $entry->is_qualified,
                 'place' => $entry->place,
             ])
@@ -755,9 +768,9 @@ class EventRaceBracketController extends Controller
 
     /**
      * @param  array<int, int>  $sizes
-     * @param  Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int}>  $source
+     * @param  Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int}>  $source
      * @param  array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}  $info
-     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int}>}>
+     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int, registration_id: ?int, entry_id: ?int}>}>
      */
     private function heatBoxes(array $sizes, Collection $source, array $info): array
     {
@@ -777,6 +790,8 @@ class EventRaceBracketController extends Controller
                     'name' => $row['name'] ?? '',
                     'qualified' => (bool) ($row['qualified'] ?? false),
                     'place' => $row['place'] ?? null,
+                    'registration_id' => $row['registration_id'] ?? null,
+                    'entry_id' => $row['entry_id'] ?? null,
                     'empty' => $row === null,
                 ];
             }

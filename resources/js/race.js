@@ -1,4 +1,4 @@
-// Pengaturan perlombaan + halaman hari lomba.
+﻿// Pengaturan perlombaan + halaman hari lomba.
 //
 // Tiga hal yang perlu bantuan JavaScript di sini:
 // 1. Kartu pengaturan menyembunyikan kolom semifinal kecuali format tahap
@@ -26,9 +26,9 @@ const SCORING_HINTS = {
 // Petunjuk format tahap dikirim dari server lewat window.RACE_STAGE_HINTS
 // supaya teks di halaman dan teks di JavaScript tidak pernah berbeda.
 const STAGE_HINTS = window.RACE_STAGE_HINTS ?? {
-    qualification_round: 'Tangga paling panjang: babak awal → penyisihan → semifinal → final.',
-    semi_final: 'Babak awal → semifinal → final.',
-    direct_final: 'Babak awal → final langsung, tanpa semifinal.',
+    qualification_round: 'Tangga paling panjang: babak awal â†’ penyisihan â†’ semifinal â†’ final.',
+    semi_final: 'Babak awal â†’ semifinal â†’ final.',
+    direct_final: 'Babak awal â†’ final langsung, tanpa semifinal.',
     no_final: 'Babak awal saja. Tiap babak mengumumkan juara 1, 2, 3 sendiri.',
 };
 
@@ -82,7 +82,7 @@ document.querySelectorAll('[data-race-format-card]').forEach((card) => {
     const autoNumbers = () => {
         const champions = Number.parseInt(championInput?.value ?? '3', 10) || 3;
         // Ukuran babak dibuat sama dengan jumlah juara supaya tiap anak di
-        // satu babak pasti mendapat medali (90 peserta, 3 juara → 30 × 3).
+        // satu babak pasti mendapat medali (90 peserta, 3 juara â†’ 30 Ã— 3).
         const runners = Math.max(2, Math.min(stagesSelect?.value === 'no_final' ? champions : 6, entrants));
         // Satu grup berisi kira-kira lima babak, jadi menjadi blok jadwal
         // yang wajar untuk disiapkan panitia sekaligus.
@@ -118,7 +118,7 @@ document.querySelectorAll('[data-race-format-card]').forEach((card) => {
         if (semiInput instanceof HTMLInputElement) semiInput.value = manual.semi;
         if (finalistsInput instanceof HTMLInputElement) finalistsInput.value = manual.finalists;
         if (groupingHint) {
-            groupingHint.textContent = 'Semua angka di bawah diisi sendiri. Pilih “Otomatis” supaya sistem menghitungnya dari jumlah peserta yang benar-benar masuk.';
+            groupingHint.textContent = 'Semua angka di bawah diisi sendiri. Pilih â€œOtomatisâ€ supaya sistem menghitungnya dari jumlah peserta yang benar-benar masuk.';
         }
     };
 
@@ -237,7 +237,7 @@ document.querySelectorAll('[data-apply-race]').forEach((button) => {
         const status = card.querySelector('[data-apply-status]');
         if (status) {
             status.textContent = targets > 0
-                ? `Disalin ke ${targets} kartu lain. Tekan “Simpan pengaturan” untuk menyimpan.`
+                ? `Disalin ke ${targets} kartu lain. Tekan â€œSimpan pengaturanâ€ untuk menyimpan.`
                 : 'Belum ada kategori lain yang memakai mata lomba ini.';
         }
     });
@@ -327,7 +327,73 @@ document.querySelectorAll('[data-race-heat]').forEach((heat) => {
             });
         });
 
+        // Handle data-race-quick buttons on bracket slot rows - fill execute heat form
+        const quickButtons = heat.querySelectorAll('[data-race-quick]');
+        quickButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const action = button.dataset.raceQuick;
+
+                // Find the execute heat form and update the correct entry select
+                const executeForm = heat.closest('form.execute-heat-form');
+                if (!(executeForm instanceof HTMLFormElement)) return;
+
+                const entryId = button.dataset.entryId;
+                const statusSelect = executeForm.querySelector(`select[name="entries[${entryId}][status]"]`);
+                if (!(statusSelect instanceof HTMLSelectElement)) return;
+
+                statusSelect.value = STATUS_BY_QUICK[action] ?? 'pending';
+                syncRow.executeHeatRow(statusSelect.closest('[data-race-lane]'));
+            });
+        });
+
         syncRow(row);
+    });
+});
+
+// Handler tombol cepat untuk slot bagan (bracket)
+document.querySelectorAll('[data-race-bracket-slot]').forEach((slot) => {
+    const heatBox = slot.closest('.heat-box');
+    if (!heatBox) return;
+
+    const executeForm = heatBox.querySelector('form.execute-heat-form');
+    if (!(executeForm instanceof HTMLFormElement)) return;
+
+    slot.querySelectorAll('[data-race-quick]').forEach((button) => {
+        if (!(button instanceof HTMLButtonElement)) return;
+
+        button.addEventListener('click', () => {
+            const action = button.dataset.raceQuick;
+            const entryId = button.dataset.entryId;
+            if (!entryId) return;
+
+            const statusSelect = executeForm.querySelector(`select[name="entries[${entryId}][status]"]`);
+            if (!(statusSelect instanceof HTMLSelectElement)) return;
+
+            statusSelect.value = STATUS_BY_QUICK[action] ?? 'pending';
+
+            // Trigger change event so any listeners update place input
+            const row = statusSelect.closest('.execute-heat-row');
+            if (row) {
+                const placeInput = row.querySelector('input[name^="entries["][name$="[place]"]');
+                if (placeInput instanceof HTMLInputElement && statusSelect.value === 'finished' && !placeInput.value) {
+                    // Auto-fill place if empty and status is finished
+                    const allRows = Array.from(executeForm.querySelectorAll('.execute-heat-row'));
+                    const taken = new Set(
+                        allRows
+                            .filter((r) => r !== row)
+                            .map((r) => Number.parseInt(r.querySelector('input[name^="entries["][name$="[place]"]')?.value ?? '', 10))
+                            .filter((v) => Number.isFinite(v))
+                    );
+                    const maxPlace = allRows.length;
+                    for (let candidate = 1; candidate <= maxPlace; candidate += 1) {
+                        if (!taken.has(candidate)) {
+                            placeInput.value = String(candidate);
+                            break;
+                        }
+                    }
+                }
+            }
+        });
     });
 });
 
@@ -336,3 +402,5 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         if (!window.confirm(form.dataset.confirm ?? 'Lanjutkan?')) event.preventDefault();
     });
 });
+
+

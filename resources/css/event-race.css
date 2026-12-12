@@ -587,6 +587,39 @@
     color: var(--race-warn);
 }
 
+.bracket-btn-small {
+    padding: 3px 6px;
+    border: 1px solid var(--race-line);
+    border-radius: 10px 4px 10px 5px;
+    background: rgba(255, 255, 255, .04);
+    color: #b6b9c0;
+    font: inherit;
+    font-size: 9.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+
+.bracket-btn-small:hover {
+    color: #f5f5f4;
+    background: rgba(255, 255, 255, .1);
+}
+
+.bracket-btn-small:focus-visible {
+    outline: 2px solid var(--race-win);
+    outline-offset: 2px;
+}
+
+@media (hover: none) {
+    .bracket-btn-small:focus-visible {
+        outline: none;
+    }
+    .bracket-btn-small:active {
+        background: rgba(255, 255, 255, .1);
+        color: #f5f5f4;
+    }
+}
+
 /* ------------------------- SUSUNAN DI ATUR PERLOMBAAN --------------------- */
 
 .race-plan-section {

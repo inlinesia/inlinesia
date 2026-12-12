@@ -621,11 +621,32 @@
         font-size: 0.78rem;
         font-weight: 700;
         overflow-wrap: anywhere;
+        position: relative;
     }
 
     .tournament-bracket-page .slot-name.is-empty {
         color: var(--text-secondary, #475569);
         font-weight: 500;
+    }
+
+    .tournament-bracket-page .slot-name .quick-action {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.15s ease, visibility 0.15s ease;
+        z-index: 10;
+    }
+
+    .tournament-bracket-page .slot-row:hover .slot-name .quick-action {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .tournament-bracket-page .slot-name.is-empty .quick-action {
+        display: none;
     }
 
     .tournament-bracket-page .slot-place {
@@ -1145,13 +1166,29 @@
                                     </div>
                                     <div class="heat-slots">
                                         @foreach ($heat['slots'] as $slot)
-                                            <div @class(['slot-row', 'is-qualified' => $slot['qualified'], 'is-empty' => $slot['empty']])>
+                                            <div @class(['slot-row', 'is-qualified' => $slot['qualified'], 'is-empty' => $slot['empty']]) data-race-bracket-slot>
                                                 <span class="slot-num">{{ $slot['number'] }}.</span>
                                                 @if ($slot['empty'])
                                                     <span class="slot-name is-empty">Menunggu peserta</span>
                                                 @else
                                                     <span class="slot-bib">{{ $slot['bib'] ?: '?' }}</span>
-                                                    <span class="slot-name">{{ $slot['name'] }}</span>
+                                                    <span class="slot-name">
+                                                        {{ $slot['name'] }}
+                                                        @if ($canManage && ! $slot['empty'] && $slot['entry_id'])
+                                                            <span class="quick-action">
+                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="win" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status finis {{ $slot['name'] }}">Finis</button>
+                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="no_show" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status tidak muncul {{ $slot['name'] }}">Tidak muncul</button>
+                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="dnf" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status DNF {{ $slot['name'] }}">DNF</button>
+                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="dsq" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status DSQ {{ $slot['name'] }}">DSQ</button>
+                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="pending" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status ulangi {{ $slot['name'] }}">Ulangi</button>
+                                                                <form method="POST" action="{{ route('owner.events.race.entry.postpone', [$event, $slot['entry_id']]) }}" class="quick-action-form" style="display:inline" data-confirm="Tunda {{ $slot['name'] }}?">
+                                                                    @csrf
+                                                                    <button type="submit" class="bracket-btn bracket-btn-small" aria-label="Tunda {{ $slot['name'] }}">Tunda</button>
+                                                                </form>
+                                                            </span>
+                                                            @endif
+                                                        </span>
+                                                    </span>
                                                     @if ($slot['place'])
                                                         <span class="slot-place">#{{ $slot['place'] }}</span>
                                                     @elseif ($slot['qualified'])
@@ -1173,7 +1210,7 @@
                                                     <span class="slot-num">{{ $execSlot['number'] }}.</span>
                                                     <label for="place-{{ $execSlot['entry_id'] }}">{{ $execSlot['name'] }}</label>
                                                     <select id="status-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][status]" aria-label="Status {{ $execSlot['name'] }}">
-                                                        @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ'] as $value => $label)
+                                                        @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
                                                             <option value="{{ $value }}" @selected($execSlot['status'] === $value)>{{ $label }}</option>
                                                         @endforeach
                                                     </select>
