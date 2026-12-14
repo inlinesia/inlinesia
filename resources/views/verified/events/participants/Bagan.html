@@ -1,0 +1,1383 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piramid Babak Turnamen & Podium</title>
+    <style>
+        /* =========================================================
+           PENGATURAN DASAR & GAYA STANDAR PUTIH-HITAM TEGAS
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            padding: 20px 14px 56px 14px;
+            min-height: 100vh;
+        }
+
+        /* Header Utama */
+        .header {
+            text-align: center;
+            max-width: 1160px;
+            margin: 0 auto 18px auto;
+            border-bottom: 2.5px solid #000000;
+            padding-bottom: 14px;
+        }
+
+        .header h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            font-size: 0.88rem;
+            color: #222222;
+            line-height: 1.45;
+        }
+
+        /* Toolbar Kontrol Global */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            max-width: 1160px;
+            margin: 0 auto 14px auto;
+        }
+
+        .global-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid #000000;
+            padding: 6px 12px;
+            border-radius: 6px;
+            background-color: #ffffff;
+        }
+
+        .global-control label {
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .global-control input {
+            width: 68px;
+            padding: 4px 6px;
+            border: 1.5px solid #000000;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-align: center;
+            background-color: #ffffff;
+            color: #000000;
+        }
+
+        .btn {
+            background-color: #ffffff;
+            color: #000000;
+            border: 2px solid #000000;
+            padding: 7px 14px;
+            font-size: 0.83rem;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .btn:hover,
+        .btn:active {
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        .btn-primary {
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover,
+        .btn-primary:active {
+            background-color: #333333;
+        }
+
+        /* Kotak Notifikasi Pesan (Pengganti alert) */
+        .toast-banner {
+            display: none;
+            max-width: 720px;
+            margin: 0 auto 12px auto;
+            padding: 8px 14px;
+            border: 2px solid #000000;
+            border-radius: 6px;
+            background-color: #f4f4f5;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .toast-banner.show {
+            display: block;
+        }
+
+        /* Petunjuk Geser Layar HP */
+        .mobile-hint {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .mobile-hint span {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #111111;
+            background-color: #f4f4f5;
+            border: 1.5px solid #000000;
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        /* =========================================================
+           KONTAINER GESER HORIZONTAL (RESPONSIF HP & DESKTOP)
+           ========================================================= */
+        .bracket-scroll-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            background-color: #ffffff;
+            padding: 20px;
+        }
+
+        .bracket-scroll-wrapper::-webkit-scrollbar {
+            height: 10px;
+        }
+
+        .bracket-scroll-wrapper::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .bracket-scroll-wrapper::-webkit-scrollbar-thumb {
+            background: #666666;
+            border-radius: 4px;
+        }
+
+        .bracket-scroll-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #000000;
+        }
+
+        /* Papan Utama Piramid Babak */
+        .bracket-board {
+            position: relative;
+            display: inline-flex;
+            align-items: stretch;
+            gap: 68px; /* Ruang garis penghubung antar kolom */
+            min-width: max-content;
+            padding-bottom: 10px;
+        }
+
+        /* Layer SVG Garis Penghubung Hitam */
+        .connector-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* =========================================================
+           KOLOM BABAK & PANEL SETTING DI ATAS SETIAP BABAK
+           ========================================================= */
+        .stage-column {
+            display: flex;
+            flex-direction: column;
+            width: 280px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Setting Card per Babak */
+        .stage-settings {
+            border: 2px solid #000000;
+            border-radius: 6px;
+            background-color: #ffffff;
+            padding: 10px 12px;
+            margin-bottom: 24px;
+            box-shadow: 3px 3px 0px #000000;
+        }
+
+        .stage-title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #000000;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+
+        .stage-title {
+            font-size: 0.92rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .stage-badge {
+            font-size: 0.66rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border: 1.5px solid #000000;
+            border-radius: 4px;
+            text-transform: uppercase;
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        .stage-badge.skipped {
+            background-color: #ffffff;
+            color: #444444;
+            border-style: dashed;
+        }
+
+        .setting-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .setting-field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .setting-field.full-width {
+            grid-column: span 2;
+        }
+
+        .setting-field label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .setting-field input[type="number"],
+        .setting-field select {
+            width: 100%;
+            padding: 5px 6px;
+            border: 1.5px solid #000000;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background-color: #ffffff;
+            color: #000000;
+        }
+
+        .setting-field input:disabled,
+        .setting-field select:disabled {
+            background-color: #f3f4f6;
+            color: #777777;
+            border-color: #999999;
+            cursor: not-allowed;
+        }
+
+        .stage-summary {
+            font-size: 0.72rem;
+            color: #111111;
+            font-weight: 600;
+            border-top: 1px dashed #666666;
+            padding-top: 6px;
+            line-height: 1.35;
+        }
+
+        /* Status Babak Dilewati */
+        .stage-column.is-skipped .stage-settings {
+            border-style: dashed;
+            box-shadow: none;
+            background-color: #fafafa;
+        }
+
+        .stage-column.is-skipped .heats-list {
+            opacity: 0.45;
+        }
+
+        .stage-column.is-skipped .heat-box {
+            border-style: dashed;
+        }
+
+        /* =========================================================
+           DAFTAR KOTAK HEAT & SLOT PESERTA
+           ========================================================= */
+        .heats-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            justify-content: space-around;
+            flex-grow: 1;
+        }
+
+        .heat-box {
+            border: 2px solid #000000;
+            border-radius: 6px;
+            background-color: #ffffff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .heat-header {
+            background-color: #000000;
+            color: #ffffff;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: 0.3px;
+        }
+
+        .stage-column.is-skipped .heat-header {
+            background-color: #666666;
+        }
+
+        .heat-header span.quota {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .heat-slots {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slot-row {
+            display: flex;
+            align-items: center;
+            min-height: 38px;
+            padding: 3px 8px;
+            border-bottom: 1px solid #000000;
+            background-color: #ffffff;
+            gap: 6px;
+            transition: background-color 0.15s;
+        }
+
+        .slot-row:last-child {
+            border-bottom: none;
+        }
+
+        .slot-row.is-qualified {
+            background-color: #f4f4f5;
+        }
+
+        .slot-num {
+            font-size: 0.74rem;
+            font-weight: 800;
+            width: 18px;
+            flex-shrink: 0;
+            color: #000000;
+        }
+
+        .slot-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #000000;
+            background: transparent;
+        }
+
+        .slot-input::placeholder {
+            color: #888888;
+            font-weight: 400;
+        }
+
+        /* Tombol Toggle Lolos per Peserta */
+        .qualify-btn {
+            border: 1.5px solid #000000;
+            background-color: #ffffff;
+            color: #000000;
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 3px 7px;
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.12s;
+        }
+
+        .qualify-btn:hover:not(:disabled) {
+            background-color: #e4e4e7;
+        }
+
+        .qualify-btn.active {
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        .qualify-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* =========================================================
+           KOLOM PODIUM KLASIK PIRAMID (JUARA 1, 2, 3)
+           ========================================================= */
+        .podium-column {
+            width: 350px;
+        }
+
+        .podium-header-card {
+            border: 2px solid #000000;
+            border-radius: 6px;
+            background-color: #000000;
+            color: #ffffff;
+            padding: 12px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .podium-header-card h2 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .podium-header-card p {
+            font-size: 0.72rem;
+            color: #e4e4e7;
+            margin-top: 3px;
+        }
+
+        .podium-stage-area {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        /* Kartu Target Penghubung Podium */
+        .podium-wrapper-box {
+            border: 2px solid #000000;
+            border-radius: 8px;
+            padding: 18px 12px 14px 12px;
+            background-color: #ffffff;
+            box-shadow: 4px 4px 0px #000000;
+        }
+
+        /* Susunan Tangga Piramid Podium: Kiri (2), Tengah (1), Kanan (3) */
+        .podium-pyramid {
+            display: grid;
+            grid-template-columns: 1fr 1.12fr 1fr;
+            align-items: end;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .podium-pedestal {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .podium-name-card {
+            width: 100%;
+            border: 2px solid #000000;
+            border-radius: 5px;
+            padding: 6px 5px;
+            margin-bottom: 6px;
+            background-color: #ffffff;
+            text-align: center;
+        }
+
+        .podium-pedestal.rank-1 .podium-name-card {
+            background-color: #fef9c3; /* Aksen lembut emas pada kartu Juara 1 */
+        }
+
+        .podium-pedestal.rank-2 .podium-name-card {
+            background-color: #f4f4f5; /* Aksen perak lembut */
+        }
+
+        .podium-pedestal.rank-3 .podium-name-card {
+            background-color: #ffedd5; /* Aksen perunggu lembut */
+        }
+
+        .podium-medal {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+
+        .podium-name-input {
+            width: 100%;
+            border: none;
+            border-bottom: 1px dashed #000000;
+            outline: none;
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-align: center;
+            background: transparent;
+            color: #000000;
+            padding: 2px 0;
+        }
+
+        .podium-name-input::placeholder {
+            color: #666666;
+            font-weight: 500;
+        }
+
+        /* Balok Tangga Podium */
+        .podium-block {
+            width: 100%;
+            border: 2px solid #000000;
+            border-bottom-width: 3px;
+            border-radius: 5px 5px 0 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: #000000;
+        }
+
+        .podium-pedestal.rank-1 .podium-block {
+            height: 112px;
+            background-color: #facc15; /* Emas klasik */
+        }
+
+        .podium-pedestal.rank-2 .podium-block {
+            height: 82px;
+            background-color: #e4e4e7; /* Perak klasik */
+        }
+
+        .podium-pedestal.rank-3 .podium-block {
+            height: 62px;
+            background-color: #fdba74; /* Perunggu klasik */
+        }
+
+        .podium-block .rank-num {
+            font-size: 1.35rem;
+            line-height: 1;
+        }
+
+        .podium-block .rank-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            margin-top: 3px;
+            letter-spacing: 0.4px;
+        }
+
+        .podium-footer-note {
+            margin-top: 12px;
+            padding-top: 8px;
+            border-top: 1px dashed #000000;
+            font-size: 0.71rem;
+            color: #222222;
+            text-align: center;
+            line-height: 1.35;
+        }
+
+        /* Pengaturan Cetak / Print */
+        @media print {
+            body {
+                padding: 0;
+            }
+            .toolbar,
+            .mobile-hint,
+            .toast-banner {
+                display: none !important;
+            }
+            .bracket-scroll-wrapper {
+                border: none;
+                overflow: visible;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Utama -->
+    <div class="header">
+        <h1>Piramid Babak Turnamen &amp; Podium</h1>
+        <p>Atur jumlah peserta, kapasitas orang per heat, kuota lolos, atau pilih mode <strong>Lewati Babak</strong> / <strong>Langsung Podium</strong>. Klik <strong>Lolos</strong> pada peserta untuk memajukan otomatis ke babak berikutnya.</p>
+    </div>
+
+    <!-- Kontrol Global -->
+    <div class="toolbar">
+        <div class="global-control">
+            <label for="totalParticipantsInput">Jumlah Peserta Awal:</label>
+            <input type="number" id="totalParticipantsInput" value="16" min="2" max="128">
+        </div>
+        <button type="button" class="btn btn-primary" onclick="handleGenerateReset()">Generate / Reset Bagan</button>
+        <button type="button" class="btn" onclick="fillSampleParticipants()">Isi Contoh Nama Peserta</button>
+        <button type="button" class="btn" onclick="clearQualifiedOnly()">Reset Pilihan Lolos</button>
+        <button type="button" class="btn" onclick="window.print()">Cetak / PDF</button>
+    </div>
+
+    <!-- Banner Informasi Ringkas -->
+    <div class="toast-banner" id="toastBanner"></div>
+
+    <!-- Petunjuk Geser di Layar HP -->
+    <div class="mobile-hint">
+        <span>⇄ Geser bagan ke kiri / kanan untuk melihat seluruh babak piramid di layar HP</span>
+    </div>
+
+    <!-- Area Horizontal Scroll -->
+    <div class="bracket-scroll-wrapper" id="scrollWrapper">
+        <div class="bracket-board" id="bracketBoard">
+            <!-- SVG Garis Penghubung Hitam Presisi -->
+            <svg class="connector-svg" id="connectorSvg"></svg>
+            <!-- Kolom-kolom babak & podium dirender di sini -->
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // KONFIGURASI DEFAULT BABAK PIRAMID
+        // =========================================================
+        const DEFAULT_STAGES = [
+            {
+                id: 'penyisihan',
+                name: 'Penyisihan',
+                perHeat: 4,
+                advancePerHeat: 2,
+                mode: 'normal' // 'normal' | 'skip' | 'podium'
+            },
+            {
+                id: 'perempat',
+                name: 'Perempat Final',
+                perHeat: 4,
+                advancePerHeat: 2,
+                mode: 'normal'
+            },
+            {
+                id: 'semi',
+                name: 'Semi Final',
+                perHeat: 2,
+                advancePerHeat: 1,
+                mode: 'normal'
+            },
+            {
+                id: 'final',
+                name: 'Final',
+                perHeat: 2,
+                advancePerHeat: 2,
+                mode: 'normal'
+            }
+        ];
+
+        // State Aktif Aplikasi
+        let stagesState = JSON.parse(JSON.stringify(DEFAULT_STAGES));
+        let manualNames = {};       // Menyimpan nama yang diketik manual per slotKey
+        let qualifiedSelections = {}; // Menyimpan status lolos: { "penyisihan_h1_s1": true, ... }
+        let podiumManualNames = { 1: '', 2: '', 3: '' };
+        let toastTimer = null;
+
+        // =========================================================
+        // HELPER NOTIFIKASI (PENGGANTI ALERT)
+        // =========================================================
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            banner.textContent = msg;
+            banner.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.remove('show');
+            }, 3400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        // =========================================================
+        // KONTROL GLOBAL (GENERATE / RESET / ISI CONTOH)
+        // =========================================================
+        function handleGenerateReset() {
+            let val = parseInt(document.getElementById('totalParticipantsInput').value, 10);
+            if (isNaN(val) || val < 2) {
+                val = 16;
+                document.getElementById('totalParticipantsInput').value = 16;
+            } else if (val > 128) {
+                val = 128;
+                document.getElementById('totalParticipantsInput').value = 128;
+            }
+
+            stagesState = JSON.parse(JSON.stringify(DEFAULT_STAGES));
+            manualNames = {};
+            qualifiedSelections = {};
+            podiumManualNames = { 1: '', 2: '', 3: '' };
+
+            renderBracket();
+            showToast(`Bagan turnamen berhasil di-reset untuk ${val} peserta awal.`);
+        }
+
+        function fillSampleParticipants() {
+            const total = parseInt(document.getElementById('totalParticipantsInput').value, 10) || 16;
+            const perHeat = stagesState[0].perHeat;
+            const heatCount = Math.max(1, Math.ceil(total / perHeat));
+
+            let counter = 1;
+            for (let h = 1; h <= heatCount; h++) {
+                for (let s = 1; s <= perHeat; s++) {
+                    if (counter <= total) {
+                        manualNames[`penyisihan_h${h}_s${s}`] = `Peserta #${counter}`;
+                        counter++;
+                    }
+                }
+            }
+            renderBracket();
+            showToast(`Contoh nama untuk ${total} peserta berhasil diisi pada babak Penyisihan.`);
+        }
+
+        function clearQualifiedOnly() {
+            qualifiedSelections = {};
+            podiumManualNames = { 1: '', 2: '', 3: '' };
+            renderBracket();
+            showToast('Semua tanda Lolos & Podium telah dikosongkan.');
+        }
+
+        // =========================================================
+        // PERUBAHAN SETTING PER BABAK
+        // =========================================================
+        function updateStageSetting(stageIdx, field, rawVal) {
+            const stage = stagesState[stageIdx];
+
+            if (field === 'perHeat') {
+                let v = parseInt(rawVal, 10);
+                if (isNaN(v) || v < 1) v = 1;
+                if (v > 20) v = 20;
+                stage.perHeat = v;
+                if (stage.advancePerHeat > v) {
+                    stage.advancePerHeat = v;
+                }
+            } else if (field === 'advancePerHeat') {
+                let v = parseInt(rawVal, 10);
+                if (isNaN(v) || v < 1) v = 1;
+                if (v > stage.perHeat) v = stage.perHeat;
+                stage.advancePerHeat = v;
+            } else if (field === 'mode') {
+                stage.mode = rawVal;
+                if (rawVal === 'podium') {
+                    showToast(`Babak "${stage.name}" diatur ke mode Langsung Podium (Juara 1, 2, 3).`);
+                } else if (rawVal === 'skip') {
+                    showToast(`Babak "${stage.name}" dilewati. Peserta otomatis diteruskan ke babak berikutnya.`);
+                }
+            }
+
+            // Bersihkan pilihan lolos yang melebihi kuota baru pada babak tersebut
+            trimExcessSelectionsForStage(stage);
+            renderBracket();
+        }
+
+        function trimExcessSelectionsForStage(stage) {
+            const maxAllowed = stage.mode === 'podium' ? Math.min(3, stage.perHeat) : stage.advancePerHeat;
+            // Kelompokkan berdasarkan heat
+            const heatGroups = {};
+            Object.keys(qualifiedSelections).forEach(key => {
+                if (key.startsWith(`${stage.id}_h`) && qualifiedSelections[key]) {
+                    const heatPart = key.split('_s')[0]; // misal: penyisihan_h1
+                    if (!heatGroups[heatPart]) heatGroups[heatPart] = [];
+                    heatGroups[heatPart].push(key);
+                }
+            });
+
+            Object.keys(heatGroups).forEach(heatPart => {
+                const selectedKeys = heatGroups[heatPart];
+                if (selectedKeys.length > maxAllowed) {
+                    selectedKeys.slice(maxAllowed).forEach(k => {
+                        delete qualifiedSelections[k];
+                    });
+                }
+            });
+        }
+
+        // =========================================================
+        // KALKULASI STRUKTUR BABAK & PROPAGASI PESERTA LOLOS OTOMATIS
+        // =========================================================
+        function computeTournamentData() {
+            let totalInitial = parseInt(document.getElementById('totalParticipantsInput').value, 10);
+            if (isNaN(totalInitial) || totalInitial < 2) totalInitial = 16;
+
+            let currentPoolSize = totalInitial;
+            let podiumTriggeredAt = -1;
+
+            // Tahap 1: Hitung struktur dimensi tiap babak (jumlah heat, kapasitas, status skip/podium)
+            const computedStages = stagesState.map((stage, idx) => {
+                const forcedSkippedByPodium = (podiumTriggeredAt !== -1 && idx > podiumTriggeredAt);
+                let effectiveMode = forcedSkippedByPodium ? 'skipped_by_podium' : stage.mode;
+
+                const perHeat = Math.max(1, stage.perHeat);
+                const advancePerHeat = Math.min(perHeat, Math.max(1, stage.advancePerHeat));
+                const heatCount = Math.max(1, Math.ceil(currentPoolSize / perHeat));
+
+                let advancingCount = currentPoolSize;
+                if (effectiveMode === 'normal') {
+                    let totalPass = 0;
+                    for (let h = 0; h < heatCount; h++) {
+                        const rem = currentPoolSize - h * perHeat;
+                        const inHeat = rem > 0 ? Math.min(perHeat, rem) : perHeat;
+                        totalPass += Math.min(advancePerHeat, inHeat);
+                    }
+                    advancingCount = Math.max(1, totalPass);
+                } else if (effectiveMode === 'podium') {
+                    podiumTriggeredAt = idx;
+                    advancingCount = 3;
+                } else {
+                    // skip / skipped_by_podium
+                    advancingCount = currentPoolSize;
+                }
+
+                const info = {
+                    ...stage,
+                    effectiveMode,
+                    incomingCount: currentPoolSize,
+                    heatCount,
+                    perHeat,
+                    advancePerHeat,
+                    advancingCount,
+                    slots: {} // akan diisi di Tahap 2
+                };
+
+                if (effectiveMode !== 'podium') {
+                    currentPoolSize = advancingCount;
+                }
+
+                return info;
+            });
+
+            // Tahap 2: Propagasi nama peserta dari kiri ke kanan (Penyisihan -> ... -> Podium)
+            let incomingNamesQueue = [];
+            for (let i = 0; i < totalInitial; i++) {
+                incomingNamesQueue.push(''); // slot awal kosong kecuali diisi manualNames
+            }
+
+            let autoPodiumWinners = [];
+
+            computedStages.forEach((stage, stageIdx) => {
+                const isSkipped = (stage.effectiveMode === 'skip' || stage.effectiveMode === 'skipped_by_podium');
+                const isDirectPodium = (stage.effectiveMode === 'podium');
+                const maxPassPerHeat = isDirectPodium ? Math.min(3, stage.perHeat) : stage.advancePerHeat;
+
+                let nextQueue = [];
+                let queueIdx = 0;
+
+                for (let h = 1; h <= stage.heatCount; h++) {
+                    for (let s = 1; s <= stage.perHeat; s++) {
+                        const slotKey = `${stage.id}_h${h}_s${s}`;
+                        const inheritedName = incomingNamesQueue[queueIdx] || '';
+                        queueIdx++;
+
+                        // Prioritaskan input manual user jika ada; jika kosong pakai nama terusan babak sebelumnya
+                        const hasManual = Object.prototype.hasOwnProperty.call(manualNames, slotKey) && manualNames[slotKey] !== '';
+                        const displayName = hasManual ? manualNames[slotKey] : inheritedName;
+                        const isQualified = !isSkipped && Boolean(qualifiedSelections[slotKey]);
+
+                        stage.slots[slotKey] = {
+                            slotKey,
+                            heatNum: h,
+                            slotNum: s,
+                            displayName,
+                            inheritedName,
+                            isQualified
+                        };
+
+                        if (isSkipped) {
+                            // Jika babak dilewati, teruskan seluruh nama peserta ke babak berikutnya
+                            if (displayName) {
+                                nextQueue.push(displayName);
+                            } else {
+                                nextQueue.push('');
+                            }
+                        } else if (isQualified) {
+                            if (isDirectPodium) {
+                                autoPodiumWinners.push(displayName || `Lolos Heat ${h} (#${s})`);
+                            } else {
+                                nextQueue.push(displayName || `Lolos ${stage.name} H${h}`);
+                            }
+                        }
+                    }
+                }
+
+                // Cek apakah ini adalah babak aktif terakhir sebelum kolom Podium
+                const remainingActiveStages = computedStages.slice(stageIdx + 1).filter(st => st.effectiveMode === 'normal' || st.effectiveMode === 'podium');
+                if (!isSkipped && !isDirectPodium && remainingActiveStages.length === 0) {
+                    // Babak aktif terakhir -> pemenang yang dipilih lolos langsung mengisi Podium 1, 2, 3
+                    autoPodiumWinners = nextQueue.filter(n => n !== '');
+                }
+
+                if (!isDirectPodium) {
+                    incomingNamesQueue = nextQueue;
+                }
+            });
+
+            return {
+                computedStages,
+                autoPodiumWinners
+            };
+        }
+
+        // =========================================================
+        // HANDLER INPUT NAMA & TOMBOL LOLOS PESERTA
+        // =========================================================
+        function handleSlotNameInput(slotKey, value) {
+            manualNames[slotKey] = value;
+            // Perbarui propagasi ke babak berikutnya tanpa menghilangkan fokus ketik
+            refreshDownstreamValuesOnly();
+        }
+
+        function handlePodiumManualInput(rank, value) {
+            podiumManualNames[rank] = value;
+        }
+
+        function toggleQualify(stageId, heatNum, slotNum) {
+            const stage = stagesState.find(s => s.id === stageId);
+            if (!stage) return;
+
+            const slotKey = `${stageId}_h${heatNum}_s${slotNum}`;
+            const currentlySelected = Boolean(qualifiedSelections[slotKey]);
+
+            if (currentlySelected) {
+                delete qualifiedSelections[slotKey];
+                renderBracket();
+                return;
+            }
+
+            // Hitung berapa peserta yang sudah dipilih lolos pada heat ini
+            const maxAllowed = stage.mode === 'podium' ? Math.min(3, stage.perHeat) : stage.advancePerHeat;
+            let countInHeat = 0;
+            for (let s = 1; s <= stage.perHeat; s++) {
+                if (qualifiedSelections[`${stageId}_h${heatNum}_s${s}`]) {
+                    countInHeat++;
+                }
+            }
+
+            if (countInHeat >= maxAllowed) {
+                showToast(`Maksimal ${maxAllowed} peserta yang dapat diloloskan pada Heat ${heatNum} (${stage.name}).`);
+                return;
+            }
+
+            qualifiedSelections[slotKey] = true;
+            renderBracket();
+        }
+
+        // Memperbarui nilai nama terusan pada input lain tanpa me-reset fokus input yang sedang diketik
+        function refreshDownstreamValuesOnly() {
+            const { computedStages, autoPodiumWinners } = computeTournamentData();
+            const activeEl = document.activeElement;
+            const activeKey = activeEl ? activeEl.dataset.slotKey : null;
+
+            computedStages.forEach(stage => {
+                Object.values(stage.slots).forEach(slot => {
+                    if (slot.slotKey !== activeKey) {
+                        const inputEl = document.querySelector(`input[data-slot-key="${slot.slotKey}"]`);
+                        if (inputEl) {
+                            inputEl.value = slot.displayName;
+                        }
+                    }
+                });
+            });
+
+            // Perbarui tampilan Podium
+            [1, 2, 3].forEach(rank => {
+                const pInput = document.querySelector(`input[data-podium-rank="${rank}"]`);
+                if (pInput && document.activeElement !== pInput) {
+                    const finalName = podiumManualNames[rank] !== ''
+                        ? podiumManualNames[rank]
+                        : (autoPodiumWinners[rank - 1] || '');
+                    pInput.value = finalName;
+                }
+            });
+        }
+
+        // =========================================================
+        // RENDER UTAMA DOM & GARIS PENGHUBUNG
+        // =========================================================
+        function renderBracket() {
+            const board = document.getElementById('bracketBoard');
+            const { computedStages, autoPodiumWinners } = computeTournamentData();
+
+            board.innerHTML = '<svg class="connector-svg" id="connectorSvg"></svg>';
+
+            // 1. Render Kolom Babak (Penyisihan, Perempat Final, Semi Final, Final)
+            computedStages.forEach((stage, stageIdx) => {
+                const isSkipped = (stage.effectiveMode === 'skip' || stage.effectiveMode === 'skipped_by_podium');
+                const isDirectPodium = (stage.effectiveMode === 'podium');
+
+                const col = document.createElement('div');
+                col.className = `stage-column ${isSkipped ? 'is-skipped' : ''}`;
+                col.dataset.stageId = stage.id;
+                col.dataset.effectiveMode = stage.effectiveMode;
+
+                // Badge Status Babak
+                let badgeText = 'AKTIF';
+                let badgeClass = '';
+                if (stage.effectiveMode === 'skip') {
+                    badgeText = 'DILEWATI';
+                    badgeClass = 'skipped';
+                } else if (stage.effectiveMode === 'skipped_by_podium') {
+                    badgeText = 'OTOMATIS LEWAT';
+                    badgeClass = 'skipped';
+                } else if (isDirectPodium) {
+                    badgeText = 'LANGSUNG PODIUM';
+                }
+
+                const maxPass = isDirectPodium ? Math.min(3, stage.perHeat) : stage.advancePerHeat;
+                let summaryText = `${stage.heatCount} Heat • ${stage.incomingCount} Peserta → Lolos ${stage.advancingCount}`;
+                if (isSkipped) {
+                    summaryText = `Babak dilewati (${stage.incomingCount} peserta diteruskan langsung)`;
+                } else if (isDirectPodium) {
+                    summaryText = `${stage.heatCount} Heat • Lolos langsung ke Podium Juara 1, 2, 3`;
+                }
+
+                // Kartu Pengaturan per Babak
+                const settingsHtml = `
+                    <div class="stage-settings">
+                        <div class="stage-title-bar">
+                            <span class="stage-title">${stage.name}</span>
+                            <span class="stage-badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                        <div class="setting-grid">
+                            <div class="setting-field">
+                                <label>Orang per Heat</label>
+                                <input type="number" min="1" max="20" value="${stage.perHeat}"
+                                    ${isSkipped ? 'disabled' : ''}
+                                    onchange="updateStageSetting(${stageIdx}, 'perHeat', this.value)">
+                            </div>
+                            <div class="setting-field">
+                                <label>${isDirectPodium ? 'Kuota Podium' : 'Yang Lolos per Heat'}</label>
+                                <input type="number" min="1" max="${stage.perHeat}" value="${maxPass}"
+                                    ${(isSkipped || isDirectPodium) ? 'disabled' : ''}
+                                    onchange="updateStageSetting(${stageIdx}, 'advancePerHeat', this.value)">
+                            </div>
+                            <div class="setting-field full-width">
+                                <label>Aksi Babak</label>
+                                <select ${stage.effectiveMode === 'skipped_by_podium' ? 'disabled' : ''}
+                                    onchange="updateStageSetting(${stageIdx}, 'mode', this.value)">
+                                    <option value="normal" ${stage.mode === 'normal' ? 'selected' : ''}>Normal (Mainkan Babak)</option>
+                                    <option value="skip" ${stage.mode === 'skip' ? 'selected' : ''}>Lewati Babak</option>
+                                    <option value="podium" ${stage.mode === 'podium' ? 'selected' : ''}>Langsung Podium</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="stage-summary">${summaryText}</div>
+                    </div>
+                `;
+
+                // Daftar Kotak Heat
+                const heatsList = document.createElement('div');
+                heatsList.className = 'heats-list';
+
+                let participantCounter = 1;
+                for (let h = 1; h <= stage.heatCount; h++) {
+                    const heatBox = document.createElement('div');
+                    heatBox.className = 'heat-box';
+
+                    // Hitung jumlah yang sudah dipilih lolos pada heat ini
+                    let selectedCountInHeat = 0;
+                    for (let s = 1; s <= stage.perHeat; s++) {
+                        if (stage.slots[`${stage.id}_h${h}_s${s}`]?.isQualified) {
+                            selectedCountInHeat++;
+                        }
+                    }
+
+                    const quotaText = isSkipped
+                        ? 'Dilewati'
+                        : `Lolos: ${selectedCountInHeat}/${maxPass}`;
+
+                    let slotsHtml = '';
+                    for (let s = 1; s <= stage.perHeat; s++) {
+                        const slotKey = `${stage.id}_h${h}_s${s}`;
+                        const slotData = stage.slots[slotKey];
+                        const isQual = slotData.isQualified;
+                        const disableBtn = isSkipped || (!isQual && selectedCountInHeat >= maxPass);
+
+                        slotsHtml += `
+                            <div class="slot-row ${isQual ? 'is-qualified' : ''}">
+                                <span class="slot-num">${s}.</span>
+                                <input type="text"
+                                    class="slot-input"
+                                    data-slot-key="${slotKey}"
+                                    value="${escapeHtml(slotData.displayName)}"
+                                    placeholder="${isSkipped ? 'Diteruskan...' : 'Peserta ' + participantCounter}"
+                                    ${isSkipped ? 'disabled' : ''}
+                                    oninput="handleSlotNameInput('${slotKey}', this.value)">
+                                ${!isSkipped ? `
+                                    <button type="button"
+                                        class="qualify-btn ${isQual ? 'active' : ''}"
+                                        ${disableBtn ? 'disabled' : ''}
+                                        onclick="toggleQualify('${stage.id}', ${h}, ${s})">
+                                        ${isQual ? '✓ Lolos' : 'Lolos'}
+                                    </button>
+                                ` : ''}
+                            </div>
+                        `;
+                        participantCounter++;
+                    }
+
+                    heatBox.innerHTML = `
+                        <div class="heat-header">
+                            <span>HEAT ${h}</span>
+                            <span class="quota">${quotaText}</span>
+                        </div>
+                        <div class="heat-slots">
+                            ${slotsHtml}
+                        </div>
+                    `;
+
+                    heatsList.appendChild(heatBox);
+                }
+
+                col.innerHTML = settingsHtml;
+                col.appendChild(heatsList);
+                board.appendChild(col);
+            });
+
+            // 2. Render Kolom Podium (Juara 1 Emas/Tengah, Juara 2 Perak/Kiri, Juara 3 Perunggu/Kanan)
+            const podiumCol = document.createElement('div');
+            podiumCol.className = 'stage-column podium-column';
+            podiumCol.dataset.stageId = 'podium';
+            podiumCol.dataset.effectiveMode = 'podium_target';
+
+            const juara1Val = podiumManualNames[1] !== '' ? podiumManualNames[1] : (autoPodiumWinners[0] || '');
+            const juara2Val = podiumManualNames[2] !== '' ? podiumManualNames[2] : (autoPodiumWinners[1] || '');
+            const juara3Val = podiumManualNames[3] !== '' ? podiumManualNames[3] : (autoPodiumWinners[2] || '');
+
+            podiumCol.innerHTML = `
+                <div class="podium-header-card">
+                    <h2>🏆 Podium Juara</h2>
+                    <p>Klasemen Akhir Juara 1, 2, dan 3</p>
+                </div>
+                <div class="podium-stage-area">
+                    <div class="podium-wrapper-box" id="podiumTargetBox">
+                        <div class="podium-pyramid">
+                            <!-- JUARA 2 (PERAK / KIRI) -->
+                            <div class="podium-pedestal rank-2">
+                                <div class="podium-name-card">
+                                    <span class="podium-medal">🥈 Juara 2</span>
+                                    <input type="text"
+                                        class="podium-name-input"
+                                        data-podium-rank="2"
+                                        value="${escapeHtml(juara2Val)}"
+                                        placeholder="Nama Juara 2"
+                                        oninput="handlePodiumManualInput(2, this.value)">
+                                </div>
+                                <div class="podium-block">
+                                    <span class="rank-num">2</span>
+                                    <span class="rank-label">Perak</span>
+                                </div>
+                            </div>
+
+                            <!-- JUARA 1 (EMAS / TENGAH) -->
+                            <div class="podium-pedestal rank-1">
+                                <div class="podium-name-card">
+                                    <span class="podium-medal">🥇 Juara 1</span>
+                                    <input type="text"
+                                        class="podium-name-input"
+                                        data-podium-rank="1"
+                                        value="${escapeHtml(juara1Val)}"
+                                        placeholder="Nama Juara 1"
+                                        oninput="handlePodiumManualInput(1, this.value)">
+                                </div>
+                                <div class="podium-block">
+                                    <span class="rank-num">1</span>
+                                    <span class="rank-label">Emas</span>
+                                </div>
+                            </div>
+
+                            <!-- JUARA 3 (PERUNGGU / KANAN) -->
+                            <div class="podium-pedestal rank-3">
+                                <div class="podium-name-card">
+                                    <span class="podium-medal">🥉 Juara 3</span>
+                                    <input type="text"
+                                        class="podium-name-input"
+                                        data-podium-rank="3"
+                                        value="${escapeHtml(juara3Val)}"
+                                        placeholder="Nama Juara 3"
+                                        oninput="handlePodiumManualInput(3, this.value)">
+                                </div>
+                                <div class="podium-block">
+                                    <span class="rank-num">3</span>
+                                    <span class="rank-label">Perunggu</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="podium-footer-note">
+                            Terisi otomatis dari peserta yang dipilih <strong>Lolos</strong> pada babak terakhir, atau ketik langsung di kartu juara.
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            board.appendChild(podiumCol);
+
+            // Gambar ulang garis penghubung hitam presisi setelah layout terpasang
+            requestAnimationFrame(drawConnectorLines);
+        }
+
+        // =========================================================
+        // MENGGAMBAR GARIS PENGHUBUNG HITAM PRESISI ANTAR BABAK
+        // =========================================================
+        function drawConnectorLines() {
+            const board = document.getElementById('bracketBoard');
+            const svg = document.getElementById('connectorSvg');
+            if (!board || !svg) return;
+
+            const boardRect = board.getBoundingClientRect();
+            svg.setAttribute('width', board.scrollWidth);
+            svg.setAttribute('height', board.scrollHeight);
+            svg.innerHTML = '';
+
+            const allColumns = Array.from(board.querySelectorAll('.stage-column'));
+
+            // Hanya hubungkan kolom yang aktif (lewati babak yang diset "Lewati Babak" atau otomatis terlewati)
+            const activeColumns = allColumns.filter(col => {
+                const mode = col.dataset.effectiveMode;
+                return mode !== 'skip' && mode !== 'skipped_by_podium';
+            });
+
+            for (let i = 0; i < activeColumns.length - 1; i++) {
+                const sourceCol = activeColumns[i];
+                const targetCol = activeColumns[i + 1];
+
+                const sourceBoxes = Array.from(sourceCol.querySelectorAll('.heat-box'));
+                const targetBoxes = targetCol.dataset.stageId === 'podium'
+                    ? [document.getElementById('podiumTargetBox')].filter(Boolean)
+                    : Array.from(targetCol.querySelectorAll('.heat-box'));
+
+                if (sourceBoxes.length === 0 || targetBoxes.length === 0) continue;
+
+                const ratio = sourceBoxes.length / targetBoxes.length;
+
+                if (ratio >= 1) {
+                    // Beberapa kotak sumber menyatu pas di titik tengah kiri kotak tujuan
+                    for (let t = 0; t < targetBoxes.length; t++) {
+                        const startIdx = Math.floor(t * ratio);
+                        const endIdx = Math.floor((t + 1) * ratio);
+                        const groupSources = sourceBoxes.slice(startIdx, Math.max(startIdx + 1, endIdx));
+                        connectGroupToSingleTarget(svg, boardRect, groupSources, targetBoxes[t]);
+                    }
+                } else {
+                    // 1 kotak sumber bercabang ke beberapa kotak tujuan
+                    const revRatio = targetBoxes.length / sourceBoxes.length;
+                    for (let s = 0; s < sourceBoxes.length; s++) {
+                        const startIdx = Math.floor(s * revRatio);
+                        const endIdx = Math.floor((s + 1) * revRatio);
+                        const groupTargets = targetBoxes.slice(startIdx, Math.max(startIdx + 1, endIdx));
+                        connectSingleSourceToGroup(svg, boardRect, sourceBoxes[s], groupTargets);
+                    }
+                }
+            }
+        }
+
+        function connectGroupToSingleTarget(svg, boardRect, sourceBoxes, targetBox) {
+            const targetRect = targetBox.getBoundingClientRect();
+            const endX = targetRect.left - boardRect.left;
+            const endY = (targetRect.top - boardRect.top) + (targetRect.height / 2);
+
+            const sourcePoints = sourceBoxes.map(box => {
+                const r = box.getBoundingClientRect();
+                return {
+                    x: r.right - boardRect.left,
+                    y: (r.top - boardRect.top) + (r.height / 2)
+                };
+            });
+
+            const startX = sourcePoints[0].x;
+            const midX = startX + (endX - startX) / 2;
+
+            sourcePoints.forEach(pt => {
+                createSvgLine(svg, pt.x, pt.y, midX, pt.y);
+            });
+
+            const allYs = sourcePoints.map(p => p.y).concat([endY]);
+            const minY = Math.min(...allYs);
+            const maxY = Math.max(...allYs);
+            if (maxY - minY > 0.5) {
+                createSvgLine(svg, midX, minY, midX, maxY);
+            }
+
+            createSvgLine(svg, midX, endY, endX, endY);
+        }
+
+        function connectSingleSourceToGroup(svg, boardRect, sourceBox, targetBoxes) {
+            const sRect = sourceBox.getBoundingClientRect();
+            const startX = sRect.right - boardRect.left;
+            const startY = (sRect.top - boardRect.top) + (sRect.height / 2);
+
+            const targetPoints = targetBoxes.map(box => {
+                const r = box.getBoundingClientRect();
+                return {
+                    x: r.left - boardRect.left,
+                    y: (r.top - boardRect.top) + (r.height / 2)
+                };
+            });
+
+            const endX = targetPoints[0].x;
+            const midX = startX + (endX - startX) / 2;
+
+            createSvgLine(svg, startX, startY, midX, startY);
+
+            const allYs = targetPoints.map(p => p.y).concat([startY]);
+            const minY = Math.min(...allYs);
+            const maxY = Math.max(...allYs);
+            if (maxY - minY > 0.5) {
+                createSvgLine(svg, midX, minY, midX, maxY);
+            }
+
+            targetPoints.forEach(pt => {
+                createSvgLine(svg, midX, pt.y, pt.x, pt.y);
+            });
+        }
+
+        function createSvgLine(svg, x1, y1, x2, y2) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('stroke', '#000000');
+            line.setAttribute('stroke-width', '2');
+            line.setAttribute('stroke-linecap', 'square');
+            svg.appendChild(line);
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.onload = function () {
+            renderBracket();
+        };
+
+        window.addEventListener('resize', () => {
+            requestAnimationFrame(drawConnectorLines);
+        });
+    </script>
+</body>
+</html>
+```

@@ -213,6 +213,8 @@
     border-radius: 9px;
     background: var(--race-chip);
     color: var(--race-warn);
+    font-size: 11px;
+    line-height: 1.55;
 }
 
 .race-warnings strong {
@@ -587,6 +589,8 @@
     color: var(--race-warn);
 }
 
+/* BUTTON KECEPAT DI BAGAN TURNAMEN */
+
 .bracket-btn-small {
     padding: 3px 6px;
     border: 1px solid var(--race-line);
@@ -618,6 +622,12 @@
         background: rgba(255, 255, 255, .1);
         color: #f5f5f4;
     }
+}
+
+/* Focus within support for touch/keyboard navigation */
+.tournament-bracket-page .slot-name:focus-within .quick-action {
+    opacity: 1;
+    visibility: visible;
 }
 
 /* ------------------------- SUSUNAN DI ATUR PERLOMBAAN --------------------- */
@@ -660,7 +670,6 @@
 }
 
 
-
 /* --------------------------- HALAMAN URUTAN LOMBA ------------------------- */
 
 .race-order-schedule {
@@ -692,7 +701,6 @@
     border: 1px solid var(--race-line);
     border-radius: 8px;
     color: #d4d6da;
-    background: rgba(0, 0, 0, .12);
     font-size: 11px;
     line-height: 1.5;
 }
