@@ -348,6 +348,12 @@
         font-weight: 700;
     }
 
+    /* Field modal mengikuti sistem aktif: yang tidak relevan disembunyikan
+       penuh (display:grid di atas tidak boleh mengalahkan atribut hidden). */
+    .tournament-bracket-page .bracket-dialog-field[hidden] {
+        display: none !important;
+    }
+
     .tournament-bracket-page .bracket-dialog-field input {
         width: 100%;
         min-width: 0;
@@ -1281,7 +1287,8 @@
             </form>
         @endif
 
-        {{-- Toolbar ringan: sistem nilai, simpan pengaturan, reset, dan cetak. --}}
+        {{-- Toolbar ringan: sistem nilai, reset, dan cetak. Pengaturan
+             tersimpan otomatis saat diubah (script di bawah modal). --}}
         <div class="bracket-toolbar">
             <div class="bracket-global-control">
                 <span>{{ $setting->stageLabel() }}</span>
@@ -1297,7 +1304,6 @@
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" form="bracket-settings-form" class="bracket-btn bracket-btn-primary">Simpan pengaturan</button>
                 <form method="POST" action="{{ route('owner.events.race.heats.reset', $event) }}" onsubmit="return confirm('Reset seluruh susunan dan hasil untuk kategori dan mata lomba ini? Semua hasil yang sudah dieksekusi akan dihapus dan tidak bisa dikembalikan. Pengaturan babak tetap tersimpan.')">
                     @csrf
                     @method('DELETE')
@@ -1786,6 +1792,35 @@
         bracketDialog.addEventListener('click', (event) => {
             if (event.target === bracketDialog) {
                 closeDialog();
+            }
+        });
+    })();
+</script>
+
+<script>
+    // Pengaturan bagan tersimpan otomatis segera setelah diubah: mengganti
+    // sistem nilai (gugur/poin/timer), mode babak, orang per heat, atau
+    // yang lolos langsung mengirim formulir pengaturannya. Setelah simpan,
+    // halaman dimuat ulang sehingga field eksekusi di modal mengikuti
+    // sistem yang baru saja dipilih.
+    (function () {
+        const settingsForm = document.getElementById('bracket-settings-form');
+        if (!(settingsForm instanceof HTMLFormElement)) {
+            return;
+        }
+
+        let saving = false;
+        document.addEventListener('change', (event) => {
+            const field = event.target;
+            if (saving || !(field instanceof Element) || field.form !== settingsForm) {
+                return;
+            }
+
+            saving = true;
+            if (typeof settingsForm.requestSubmit === 'function') {
+                settingsForm.requestSubmit();
+            } else {
+                settingsForm.submit();
             }
         });
     })();

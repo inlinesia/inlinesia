@@ -1297,6 +1297,9 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('>DNF<', false)
             ->assertDontSee('>DSQ<', false)
             ->assertDontSee('Eksekusi heat')
+            ->assertDontSee('>Simpan pengaturan<', false)
+            ->assertSee('Pengaturan bagan tersimpan otomatis', false)
+            ->assertSee('.bracket-dialog-field[hidden]', false)
             ->assertSee('Reset Susunan dan Hasil')
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Susun peserta sekarang')
@@ -1399,6 +1402,7 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('data-bracket-athlete', false)
             ->assertDontSee('id="bracketAthleteDialog"', false)
             ->assertDontSee('Siapkan peserta')
+            ->assertDontSee('>Simpan pengaturan<', false)
             ->assertDontSee('Reset Susunan dan Hasil')
             ->assertDontSee('Eksekusi heat');
     }
