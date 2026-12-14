@@ -311,31 +311,6 @@
         line-height: 1.45;
     }
 
-    .tournament-bracket-page .bracket-prepare-note {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px 8px;
-    }
-
-    .tournament-bracket-page .bracket-stage-action {
-        display: grid;
-        gap: 6px;
-        margin-bottom: 24px;
-        padding: 10px 14px;
-        border: 2.5px dashed var(--border-ink, #2b2d42);
-        border-radius: var(--radius-md, 18px);
-        background: var(--bg-soft-sky, #eef9ff);
-        color: var(--text-secondary, #475569);
-        font-size: 0.68rem;
-        font-weight: 700;
-        line-height: 1.4;
-    }
-
-    .tournament-bracket-page .bracket-stage-action p {
-        margin: 0;
-    }
-
     .tournament-bracket-page .execute-heat-btn {
         margin: 6px 8px 8px;
     }
@@ -1107,24 +1082,6 @@
     @endif
 
     @if ($canManage)
-        {{-- Susun peserta langsung dari bagan: halaman ini menjalankan
-             seluruh alur perlombaan (susun, siapkan, eksekusi, lanjut
-             babak) tanpa mampir ke halaman lain. --}}
-        @if ($canBuildHeats)
-            <div class="bracket-release-bar">
-                <div class="bracket-release-copy">
-                    <strong>Susun peserta {{ $category }} · {{ $race }}</strong>
-                    <span>Atlet dikelompokkan ke heat dan grup sesuai pengaturan babak. Setelah tersusun, tekan “Siapkan peserta” pada grupnya di bagan ini untuk membuka tombol eksekusi atlet.</span>
-                </div>
-                <form method="POST" action="{{ route('owner.events.race.heats.build', $event) }}" data-confirm="Susun peserta {{ $category }} · {{ $race }} sekarang?">
-                    @csrf
-                    <input type="hidden" name="kategori" value="{{ $category }}">
-                    <input type="hidden" name="mata_lomba" value="{{ $race }}">
-                    <button type="submit" class="bracket-btn bracket-btn-primary">Susun peserta</button>
-                </form>
-            </div>
-        @endif
-
         @if (session('status'))
             <p class="bracket-empty-note" role="status">{{ session('status') }}</p>
         @endif
@@ -1241,57 +1198,20 @@
                             <div class="stage-summary">{{ $column['summary'] }}</div>
                         </div>
 
-                        @if ($canManage && ($column['advance_action'] ?? null))
-                            {{-- Tahap ini belum tersusun: susun dari bagan ini
-                                 begitu tahap sebelumnya selesai, tanpa halaman lain. --}}
-                            <div class="bracket-stage-action">
-                                <p>{{ $column['advance_action']['done'] }}/{{ $column['advance_action']['total'] }} heat {{ $column['advance_action']['previous_label'] }} selesai.</p>
-                                <form method="POST" action="{{ route('owner.events.race.advance', $event) }}" data-confirm="Susun {{ $column['advance_action']['label'] }} untuk {{ $category }} · {{ $race }}?">
-                                    @csrf
-                                    <input type="hidden" name="kategori" value="{{ $category }}">
-                                    <input type="hidden" name="mata_lomba" value="{{ $race }}">
-                                    <input type="hidden" name="stage" value="{{ $column['advance_action']['stage'] }}">
-                                    <button type="submit" class="bracket-btn bracket-btn-primary" @disabled(! $column['advance_action']['can_advance'])>Susun {{ $column['advance_action']['label'] }}</button>
-                                </form>
-                                @unless ($column['advance_action']['can_advance'])
-                                    <span>Selesaikan dulu semua heat {{ $column['advance_action']['previous_label'] }} untuk membuka tombol ini.</span>
-                                @endunless
-                            </div>
-                        @endif
-
                         {{-- Kotak heat: baris peserta dan tanda lolos. --}}
                         <div class="heats-list">
-                            @php
-                                $shownPrepareGroups = [];
-                            @endphp
                             @forelse ($column['heats'] as $heat)
                                 <div class="heat-box">
                                     <div class="heat-header">
                                         <span>{{ $heat['label'] }}</span>
                                         <span class="quota">{{ $heat['quota'] }}</span>
                                     </div>
-                                    @if ($canManage && $heat['id'] && ! ($heat['group_prepared'] ?? false) && $heat['group_id'] && ! in_array($heat['group_id'], $shownPrepareGroups, true))
-                                        @php
-                                            $shownPrepareGroups[] = $heat['group_id'];
-                                        @endphp
-                                        {{-- Gerbang yang sama dengan sebelumnya, kini di bagan
-                                             ini sendiri: satu tombol per grup membuka eksekusi
-                                             seluruh heat dalam grup tersebut. --}}
-                                        <div class="heat-box-note bracket-prepare-note">
-                                            <span>Grup heat ini belum disiapkan.</span>
-                                            <form method="POST" action="{{ route('owner.events.race.group.prepare', [$event, $heat['group_id']]) }}">
-                                                @csrf
-                                                <button type="submit" class="bracket-btn bracket-btn-primary bracket-btn-small">Siapkan peserta</button>
-                                            </form>
-                                            <span>Tombol eksekusi atlet pada grup ini terbuka setelah ditekan.</span>
-                                        </div>
-                                    @endif
                                     {{-- Eksekusi heat menyatu dengan baris atletnya: dropdown
                                          status, posisi/waktu, dan tombol cepat selalu terlihat
                                          untuk pengelola pada slot yang sudah punya entry.
                                          Formulir Tunda terpisah di bawah (tidak boleh bersarang
                                          di dalam formulir eksekusi) dan ditautkan lewat form=. --}}
-                                    @if ($canManage && $currentSystem && $heat['id'] && ($heat['group_prepared'] ?? false))
+                                    @if ($canManage && $currentSystem && $heat['id'])
                                         <form method="POST" action="{{ route('owner.events.race.bracket.heat.update', [$event, $heat['id']]) }}" class="execute-heat-form {{ $heat['done'] ? 'is-done' : '' }}">
                                             @csrf
                                             @method('PATCH')
@@ -1307,7 +1227,7 @@
                                                     <span class="slot-bib">{{ $slot['bib'] ?: '?' }}</span>
                                                     <div class="slot-name">
                                                         {{ $slot['name'] }}
-                                                        @if ($canManage && $currentSystem && $heat['id'] && ($heat['group_prepared'] ?? false) && $slot['entry_id'])
+                                                        @if ($canManage && $currentSystem && $heat['id'] && $slot['entry_id'])
                                                             <div class="slot-execute">
                                                                 <select id="status-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][status]" aria-label="Status {{ $slot['name'] }}">
                                                                     @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
@@ -1330,7 +1250,7 @@
                                                                 <button type="submit" class="bracket-btn bracket-btn-small" form="bracket-postpone-{{ $slot['entry_id'] }}" aria-label="Tunda {{ $slot['name'] }}">Tunda</button>
                                                             </div>
                                                         @elseif ($canManage && ! $slot['entry_id'])
-                                                            <span class="slot-execute-note">Belum masuk heat — belum bisa dieksekusi dari bagan.</span>
+                                                            <span class="slot-execute-note">Belum masuk heat — simpan ulang pengaturan babak agar ikut tersusun.</span>
                                                         @endif
                                                     </div>
                                                     @if ($slot['place'])
@@ -1343,7 +1263,7 @@
                                         @endforeach
                                     </div>
 
-                                    @if ($canManage && $currentSystem && $heat['id'] && ($heat['group_prepared'] ?? false))
+                                    @if ($canManage && $currentSystem && $heat['id'])
                                             <button type="submit" class="execute-heat-btn">Eksekusi heat</button>
                                         </form>
                                         @foreach ($heat['slots'] as $slot)
@@ -1354,7 +1274,7 @@
                                             @endif
                                         @endforeach
                                     @elseif ($canManage && ! $heat['id'])
-                                        <p class="heat-box-note">Heat ini belum tersusun. Gunakan tombol susun di halaman bagan ini — “Susun peserta” untuk penyisihan, atau “Susun {{ $column['label'] }}” pada kartu babak ini.</p>
+                                        <p class="heat-box-note">Heat ini belum tersusun. Penyisihan tersusun otomatis saat pengaturan babak disimpan; tahap berikutnya tersusun otomatis setelah tahap sebelumnya selesai dieksekusi.</p>
                                     @endif
                                 </div>
                             @empty

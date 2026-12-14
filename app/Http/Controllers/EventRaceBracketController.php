@@ -69,15 +69,21 @@ class EventRaceBracketController extends Controller
 
         $athletes = $this->athletes($event, $category, $race, $gender);
         $heats = $this->heats($event, $category, $race, $gender);
+
+        // Bagan yang sudah dirilis selalu bisa dieksekusi pengelola: bila
+        // heat penyisihan belum pernah tersusun (misalnya pengaturan dan
+        // rilis dilakukan sebelum penyusunan otomatis ada), susun sekarang
+        // dari pengaturan babak yang tersimpan — tanpa langkah susun
+        // terpisah di halaman mana pun.
+        if ($canManage && $setting->isBracketReleased() && $this->actualStageHeats('penyisihan', $heats)->isEmpty()) {
+            $this->arrangePenyisihanIfNeeded($event, $setting);
+            $heats = $this->heats($event, $category, $race, $gender);
+        }
+
         $config = $setting->bracketConfig();
         $projection = $this->projection($athletes->count(), $config);
-        $columns = $this->withAdvanceActions($this->columns($athletes, $heats, $projection), $event, $setting, $category, $race, $heats);
+        $columns = $this->columns($athletes, $heats, $projection);
         $podium = $this->podium($setting, $heats, $projection);
-
-        // Bagan adalah halaman eksekusi yang mandiri: peserta bisa disusun
-        // dari sini tanpa mampir ke halaman lain. Tombol susun hanya masuk
-        // akal bila ada atlet berkategori dan heat penyisihan belum tersusun.
-        $penyisihanArranged = $this->actualStageHeats('penyisihan', $heats)->isNotEmpty();
 
         return view('verified.events.race.bracket', [
             'canManage' => $canManage,
@@ -100,7 +106,6 @@ class EventRaceBracketController extends Controller
             'modes' => EventCategoryRaceSetting::BRACKET_MODES,
             'systems' => EventCategoryRaceSetting::BRACKET_SYSTEMS,
             'currentSystem' => $setting->bracketSystem(),
-            'canBuildHeats' => $canManage && $athletes->isNotEmpty() && ! $penyisihanArranged,
             'columns' => $columns,
             'podium' => $podium,
             'showsPodium' => $config['podium']['mode'] !== 'skip',
@@ -186,6 +191,11 @@ class EventRaceBracketController extends Controller
             'finalists' => max(2, (int) $setting->champion_count, $projection['final']['incoming']),
             'scoring_system' => $scheme ?: $setting->scoring_system,
         ])->save();
+
+        // Pengaturan babak yang disimpan langsung menyusun heat penyisihan
+        // di belakang layar, jadi tombol eksekusi di bagan bisa langsung
+        // dipakai tanpa langkah susun terpisah.
+        $this->arrangePenyisihanIfNeeded($event, $setting);
 
         return redirect()
             ->route('owner.events.race.bracket', array_filter([
@@ -338,6 +348,8 @@ class EventRaceBracketController extends Controller
 
         Cache::forget(ChampionHistory::CACHE_KEY);
 
+        $this->arrangeNextStageIfComplete($event, $heat, $setting, $nextStage);
+
         return back()->with('status', 'Hasil '.$heat->label.' tersimpan.');
     }
 
@@ -459,6 +471,59 @@ class EventRaceBracketController extends Controller
     }
 
     /**
+     * Susun heat penyisihan otomatis dari pengaturan babak yang tersimpan.
+     * Dipakai saat pengaturan disimpan, bagan dirilis, dan saat pengelola
+     * membuka bagan yang sudah dirilis tetapi heat-nya belum pernah
+     * tersusun. Bila peserta belum ada atau hasil sudah tersimpan, susunan
+     * yang ada tidak disentuh.
+     */
+    private function arrangePenyisihanIfNeeded(Event $event, EventCategoryRaceSetting $setting): void
+    {
+        if ($this->heats->entrantsFor($event, $setting->category, $setting->race)->isEmpty()) {
+            return;
+        }
+
+        if ($this->heats->hasResults($event, $setting)) {
+            return;
+        }
+
+        $this->heats->buildHeats($event, $setting);
+    }
+
+    /**
+     * Susun tahap berikutnya otomatis setelah seluruh heat tahap ini
+     * selesai dieksekusi dari bagan. Pengaturan babak yang tersimpan
+     * menentukan peserta dan ukuran heat tahap berikutnya; tidak ada
+     * tombol susun terpisah yang perlu ditekan panitia.
+     */
+    private function arrangeNextStageIfComplete(
+        Event $event,
+        EventRaceHeat $heat,
+        EventCategoryRaceSetting $setting,
+        ?string $nextStage,
+    ): void {
+        if ($nextStage === null) {
+            return;
+        }
+
+        $alreadyArranged = $event->raceHeats()
+            ->where('category', $heat->category)
+            ->where('race', $heat->race)
+            ->where('stage', $nextStage)
+            ->exists();
+        if ($alreadyArranged) {
+            return;
+        }
+
+        $progress = $this->standings->stageProgress($event, $heat->category, $heat->race, (string) $heat->stage);
+        if (! $progress['complete']) {
+            return;
+        }
+
+        $this->heats->advance($event, $setting, $nextStage);
+    }
+
+    /**
      * Simpan (rilis) atau tarik bagan untuk satu KU + mata lomba supaya
      * peserta bisa melihatnya dari dasbor mereka.
      */
@@ -479,6 +544,13 @@ class EventRaceBracketController extends Controller
 
         $release = $request->boolean('release');
         $setting->update(['bracket_released_at' => $release ? now() : null]);
+
+        if ($release) {
+            // Merilis bagan sekaligus menyusun heat penyisihan dari
+            // pengaturan yang tersimpan, supaya tombol eksekusi langsung
+            // muncul di bagan tanpa langkah susun terpisah.
+            $this->arrangePenyisihanIfNeeded($event, $setting);
+        }
 
         $query = array_filter([
             'kategori' => $category,
@@ -559,7 +631,6 @@ class EventRaceBracketController extends Controller
                     ->when($gender !== '', fn ($entries) => $entries->where('gender', $gender))
                     ->orderBy('lane'),
                 'entries.registration:id,participant_name,bib_number',
-                'group:id,event_id,category,race,gender,stage,number,started_at',
             ])
             ->orderBy('number')
             ->get()
@@ -707,65 +778,6 @@ class EventRaceBracketController extends Controller
     }
 
     /**
-     * Aksi "susun tahap berikutnya" untuk tiap kolom babak, dihitung dari
-     * kemajuan tahap sebelumnya. Dengan ini panitia bisa menjalankan
-     * seluruh tangga babak dari bagan tanpa halaman lain: susun peserta
-     * penyisihan, eksekusi, lalu susun perempat final/semifinal/final di
-     * sini begitu tahap sebelumnya selesai.
-     *
-     * @param  array<int, array<string, mixed>>  $columns
-     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return array<int, array<string, mixed>>
-     */
-    private function withAdvanceActions(
-        array $columns,
-        Event $event,
-        EventCategoryRaceSetting $setting,
-        string $category,
-        string $race,
-        Collection $heats,
-    ): array {
-        $targetByKey = [
-            'perempatfinal' => 'perempatfinal',
-            'semifinal' => 'semi_final',
-            'final' => 'final',
-        ];
-        $ladder = $setting->stageLadder();
-
-        foreach ($columns as &$column) {
-            $column['advance_action'] = null;
-
-            $target = $targetByKey[$column['key']] ?? null;
-            if ($target === null || ! $column['is_used'] || ! in_array($target, $ladder, true)) {
-                continue;
-            }
-
-            if ($this->actualStageHeats($column['key'], $heats)->isNotEmpty()) {
-                continue;
-            }
-
-            $previous = $setting->stageBefore($target);
-            if ($previous === null) {
-                continue;
-            }
-
-            $progress = $this->standings->stageProgress($event, $category, $race, $previous);
-
-            $column['advance_action'] = [
-                'stage' => $target,
-                'label' => self::STAGE_LABELS[$column['key']],
-                'previous_label' => EventRaceHeat::STAGES[$previous] ?? $previous,
-                'can_advance' => $progress['complete'],
-                'done' => $progress['done'],
-                'total' => $progress['total'],
-            ];
-        }
-        unset($column);
-
-        return $columns;
-    }
-
-    /**
      * Tambahkan id heat dan baris peserta asli untuk form eksekusi.
      *
      * @param  array<int, array<string, mixed>>  $boxes
@@ -781,8 +793,6 @@ class EventRaceBracketController extends Controller
             $heat = $actual->get($index);
             $box['id'] = $heat?->id;
             $box['done'] = $heat instanceof EventRaceHeat && $heat->hasResults();
-            $box['group_id'] = $heat?->group?->id;
-            $box['group_prepared'] = $heat?->group?->isPrepared() ?? false;
             $box['execution_slots'] = [];
 
             if (! $heat instanceof EventRaceHeat) {

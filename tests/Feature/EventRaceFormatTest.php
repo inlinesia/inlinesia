@@ -1240,38 +1240,42 @@ class EventRaceFormatTest extends TestCase
         ]);
         $this->makeEntrants($event, 4, ['Klub Inline Demo']);
 
-        // Sebelum heat tersusun, bagan sendiri menawarkan tombol susun —
-        // pengelola tidak disuruh mampir ke halaman lain.
+        // Sebelum pengaturan babak disimpan lewat bagan dan bagan dirilis,
+        // belum ada heat dan belum ada tombol eksekusi.
         $this->actingAs($owner)
             ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
             ->assertOk()
-            ->assertSee('Susun peserta')
             ->assertSee('Heat ini belum tersusun')
             ->assertDontSee('Kelola hasil')
             ->assertDontSee('data-race-quick', false);
 
+        // Cukup simpan pengaturan babak lalu rilis bagan: heat penyisihan
+        // tersusun otomatis di belakang layar, tanpa tombol susun atau
+        // siapkan terpisah.
         $this->actingAs($owner)
-            ->post(route('owner.events.race.heats.build', $event), [
+            ->post(route('owner.events.race.bracket.settings', $event), [
                 'kategori' => 'Junior',
                 'mata_lomba' => 'Classic Slalom',
+                'system' => 'qualification',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'perempatfinal' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'semifinal' => ['mode' => 'skip', 'per_heat' => 2, 'advance' => 1],
+                    'final' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.release', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'release' => '1',
             ])
             ->assertRedirect();
 
         $this->assertGreaterThan(0, $event->raceHeats()->where('stage', 'heat')->count());
-
-        // Eksekusi masih tertutup sampai grup disiapkan — tombol siapkan
-        // ada di bagan ini juga.
-        $this->actingAs($owner)
-            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
-            ->assertOk()
-            ->assertSee('Siapkan peserta')
-            ->assertDontSee('data-race-quick', false);
-
-        $group = $event->raceHeats()->where('stage', 'heat')->firstOrFail()->group;
-
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.group.prepare', [$event, $group]))
-            ->assertRedirect();
 
         // Balik urutan BIB terhadap urutan pembuatan heat: slot bagan harus
         // mengikuti heat asli (lane), bukan urutan BIB atlet.
@@ -1284,6 +1288,8 @@ class EventRaceFormatTest extends TestCase
             ->assertOk()
             ->assertSee('data-race-quick', false)
             ->assertSee('Eksekusi heat')
+            ->assertDontSee('Siapkan peserta')
+            ->assertDontSee('Susun peserta sekarang')
             ->assertDontSee('.slot-row:hover .slot-name .quick-action', false);
 
         $columns = collect($response->viewData('columns'))->keyBy('key');
@@ -1309,8 +1315,9 @@ class EventRaceFormatTest extends TestCase
             );
         }
 
-        // Selesaikan seluruh heat penyisihan lewat eksekusi bagan, lalu
-        // tahap berikutnya bisa disusun dari bagan ini juga.
+        // Selesaikan seluruh heat penyisihan lewat eksekusi bagan. Tahap
+        // berikutnya tersusun otomatis — tidak ada tombol susun tahap yang
+        // perlu ditekan.
         $bracketParams = ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom'];
 
         foreach ($event->raceHeats()->where('stage', 'heat')->orderBy('number')->get() as $heat) {
@@ -1327,23 +1334,28 @@ class EventRaceFormatTest extends TestCase
                 ->assertRedirect();
         }
 
-        $advance = collect($this->actingAs($owner)
+        $this->assertGreaterThan(
+            0,
+            $event->raceHeats()->where('stage', 'perempatfinal')->count(),
+            'Perempat final harus tersusun otomatis setelah penyisihan selesai.'
+        );
+
+        $perempatResponse = $this->actingAs($owner)
             ->get(route('owner.events.race.bracket', $bracketParams))
-            ->assertOk()
-            ->viewData('columns'))->keyBy('key')['perempatfinal']['advance_action'];
+            ->assertOk();
+        $perempatHeats = collect($perempatResponse->viewData('columns'))->keyBy('key')['perempatfinal']['heats'];
 
-        $this->assertNotNull($advance);
-        $this->assertTrue($advance['can_advance']);
+        foreach (collect($perempatHeats)->flatMap(fn (array $heat): array => $heat['slots']) as $slot) {
+            if ($slot['empty']) {
+                continue;
+            }
 
-        $this->actingAs($owner)
-            ->post(route('owner.events.race.advance', $event), [
-                'kategori' => 'Junior',
-                'mata_lomba' => 'Classic Slalom',
-                'stage' => 'perempatfinal',
-            ])
-            ->assertRedirect();
-
-        $this->assertGreaterThan(0, $event->raceHeats()->where('stage', 'perempatfinal')->count());
+            $this->assertNotNull($slot['entry_id']);
+            $this->assertStringContainsString(
+                'name="entries['.$slot['entry_id'].'][status]"',
+                $perempatResponse->getContent()
+            );
+        }
 
         // Peserta yang bagannya sudah dirilis hanya melihat susunan, tanpa
         // tombol eksekusi apa pun.
