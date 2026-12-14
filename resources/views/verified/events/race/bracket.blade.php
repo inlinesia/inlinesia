@@ -384,14 +384,15 @@
         background: var(--color-sky-deep, #22a689);
     }
 
-    /* Lebar kolom mengikuti layar: semua tahap berbagi ruang yang
-       tersedia dari kiri ke kanan, termasuk saat layar di-zoom. */
+    /* Papan bagan tidak dipaksa muat satu layar: lebar minimumnya dijaga
+       supaya nama atlet dan kontrolnya tetap terbaca saat layar di-zoom
+       atau sempit, dan pembungkusnya digeser kiri-kanan. */
     .tournament-bracket-page .bracket-board {
         position: relative;
         display: flex;
         align-items: stretch;
         width: 100%;
-        min-width: 0;
+        min-width: 1400px;
         gap: clamp(8px, 1.6vw, 68px);
         padding-bottom: 10px;
     }
@@ -607,6 +608,7 @@
 
     .tournament-bracket-page .slot-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         min-height: 38px;
         gap: 6px;
@@ -651,12 +653,12 @@
     }
 
     .tournament-bracket-page .slot-name {
-        flex: 1;
-        min-width: 0;
+        flex: 1 1 84px;
+        min-width: 84px;
         color: var(--text-primary, #1e293b);
         font-size: 0.78rem;
         font-weight: 700;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         position: relative;
     }
 
@@ -804,7 +806,7 @@
         color: var(--text-primary, #1e293b);
         font-size: 0.74rem;
         font-weight: 800;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
     }
 
     .tournament-bracket-page .podium-name.is-empty {
@@ -933,7 +935,7 @@
 
         .tournament-bracket-page .stage-title {
             font-size: 0.8rem;
-            overflow-wrap: anywhere;
+            overflow-wrap: break-word;
         }
 
         .tournament-bracket-page .stage-badge {
@@ -1049,6 +1051,10 @@
             border: none;
             overflow: visible;
             padding: 0;
+        }
+
+        .tournament-bracket-page .bracket-board {
+            min-width: 0;
         }
     }
 </style>

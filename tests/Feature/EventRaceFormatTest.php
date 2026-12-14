@@ -1292,6 +1292,8 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('Eksekusi heat')
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Susun peserta sekarang')
+            ->assertSee('min-width: 1400px', false)
+            ->assertDontSee('overflow-wrap: anywhere', false)
             ->assertDontSee('.slot-row:hover .slot-name .quick-action', false);
 
         $columns = collect($response->viewData('columns'))->keyBy('key');
