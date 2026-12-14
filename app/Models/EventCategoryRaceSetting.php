@@ -381,6 +381,20 @@ class EventCategoryRaceSetting extends Model
         return $config;
     }
 
+    /**
+     * Orang per heat yang benar-benar disetel panitia di pengaturan bagan
+     * untuk satu babak, atau null bila belum pernah disetel (hanya bawaan
+     * turunan dari pengaturan perlombaan). Babak lanjutan yang belum
+     * disetel memakai seluruh peserta lolos dalam satu heat secara default.
+     */
+    public function bracketStagePerHeat(string $stageKey): ?int
+    {
+        $saved = is_array($this->bracket_config) ? $this->bracket_config : [];
+        $perHeat = $saved[$stageKey]['per_heat'] ?? null;
+
+        return is_numeric($perHeat) ? max(1, min(50, (int) $perHeat)) : null;
+    }
+
     public function scoringLabel(): string
     {
         return self::SCORING_SYSTEMS[$this->scoring_system] ?? self::SCORING_SYSTEMS['qualification'];

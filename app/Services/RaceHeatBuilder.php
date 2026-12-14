@@ -256,14 +256,17 @@ class RaceHeatBuilder
         }
 
         $qualified = array_slice(array_values($finishers), 0, $fieldSize);
-        $bracketConfig = $setting->bracketConfig();
         $stageKey = match ($targetStage) {
             'perempatfinal' => 'perempatfinal',
             'semi_final' => 'semifinal',
             'final' => 'final',
             default => 'penyisihan',
         };
-        $perHeat = max(1, (int) ($bracketConfig[$stageKey]['per_heat'] ?? $setting->effectiveRunnersPerHeat(count($qualified))));
+        // Orang per heat babak ini hanya dipakai bila panitia menyetelnya
+        // di pengaturan bagan. Bila belum disetel, seluruh peserta lolos
+        // menjadi satu heat secara default (misalnya 15 peserta -> 3 heat
+        // @5, lolos 3 per heat -> 9 peserta dalam 1 heat perempat final).
+        $perHeat = max(1, $setting->bracketStagePerHeat($stageKey) ?? count($qualified));
 
         if ($setting->opponent_scope === 'same_club') {
             // Satu klub per babak: pecah berdasarkan klub supaya tidak ada

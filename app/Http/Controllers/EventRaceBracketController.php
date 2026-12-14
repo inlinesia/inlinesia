@@ -77,7 +77,7 @@ class EventRaceBracketController extends Controller
         }
 
         $config = $setting->bracketConfig();
-        $projection = $this->projection($athletes->count(), $config);
+        $projection = $this->projection($athletes->count(), $config, $setting);
         $columns = $this->columns($athletes, $heats, $projection);
         $podium = $this->podium($setting, $heats, $projection);
 
@@ -178,8 +178,22 @@ class EventRaceBracketController extends Controller
         $effectiveConfig['semifinal']['mode'] = $projection['semifinal']['mode'];
         $effectiveConfig['final']['mode'] = $projection['final']['mode'];
 
+        // Orang-per-heat babak lanjutan yang nilainya sama dengan bawaan
+        // yang tampil di formulir dan sebelumnya belum disetel tidak
+        // disimpan sebagai "sudah disetel": babak itu tetap memakai
+        // default satu heat berisi seluruh peserta lolosnya.
+        $previousConfig = $setting->bracketConfig();
+        $persistedConfig = $config;
+        foreach (self::STAGE_ORDER as $key) {
+            if ($key !== 'penyisihan'
+                && $setting->bracketStagePerHeat($key) === null
+                && (int) $validated['stages'][$key]['per_heat'] === (int) $previousConfig[$key]['per_heat']) {
+                unset($persistedConfig[$key]['per_heat']);
+            }
+        }
+
         $setting->fill([
-            'bracket_config' => $config,
+            'bracket_config' => $persistedConfig,
             'runners_per_heat' => $config['penyisihan']['per_heat'],
             'qualify_count' => $config['penyisihan']['advance'],
             'stages' => $this->stageFormat($effectiveConfig),
@@ -644,7 +658,7 @@ class EventRaceBracketController extends Controller
      * @param  array<string, array{mode: string, per_heat: int, advance: int}>  $config
      * @return array<string, array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}>
      */
-    private function projection(int $entrants, array $config): array
+    private function projection(int $entrants, array $config, ?EventCategoryRaceSetting $setting = null): array
     {
         $projection = [];
         $pool = max(0, $entrants);
@@ -654,6 +668,14 @@ class EventRaceBracketController extends Controller
             $stage = $config[$key];
             $mode = $stopped ? 'skip' : $stage['mode'];
             $perHeat = max(1, (int) $stage['per_heat']);
+
+            // Babak lanjutan yang orang-per-heat-nya belum disetel panitia
+            // menampung seluruh pesertanya dalam satu heat secara default
+            // (misalnya 9 peserta lolos -> 1 heat), sama seperti penyusunan
+            // babak berikutnya di RaceHeatBuilder.
+            if ($setting !== null && $key !== 'penyisihan' && $setting->bracketStagePerHeat($key) === null) {
+                $perHeat = max(1, $pool);
+            }
             $advance = max(1, min($perHeat, (int) $stage['advance']));
 
             $advancing = $this->advancingCount($pool, $perHeat, $advance);

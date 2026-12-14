@@ -1401,6 +1401,53 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('Eksekusi heat');
     }
 
+    public function test_nine_qualifiers_from_three_heats_default_to_one_next_heat_when_unset(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 5,
+            'qualify_count' => 3,
+            'stages' => 'perempatfinal',
+        ]);
+        $this->makeEntrants($event, 15, ['Klub Inline Demo']);
+        $this->buildHeats($event);
+
+        $this->assertSame(3, $event->raceHeats()->where('stage', 'heat')->count());
+
+        // Orang-per-heat perempat final belum disetel di pengaturan bagan:
+        // proyeksi bagan menaruh seluruh 9 peserta lolos dalam satu heat.
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk();
+        $perempat = collect($response->viewData('columns'))->keyBy('key')['perempatfinal'];
+
+        $this->assertCount(1, $perempat['heats']);
+        $this->assertCount(9, $perempat['heats'][0]['slots']);
+
+        foreach ($event->raceHeats()->where('stage', 'heat')->orderBy('number')->get() as $heat) {
+            $payload = [];
+            foreach ($heat->entries()->orderBy('lane')->get() as $index => $entry) {
+                $payload[$entry->id] = ['status' => 'finished', 'place' => $index + 1];
+            }
+
+            $this->actingAs($owner)
+                ->patch(route('owner.events.race.bracket.heat.update', [$event, $heat]), [
+                    'stage' => 'penyisihan',
+                    'entries' => $payload,
+                ])
+                ->assertRedirect();
+        }
+
+        $this->assertSame(9, $event->raceEntries()->where('is_qualified', true)->whereHas('heat', fn ($query) => $query->where('stage', 'heat'))->count());
+
+        $perempatHeats = $event->raceHeats()->where('stage', 'perempatfinal')->withCount('entries')->get();
+
+        $this->assertCount(1, $perempatHeats);
+        $this->assertSame(9, $perempatHeats->first()->entries_count);
+    }
+
     public function test_timer_system_ranks_qualifiers_by_shortest_time(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
