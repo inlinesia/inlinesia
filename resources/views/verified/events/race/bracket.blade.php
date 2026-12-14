@@ -1393,8 +1393,11 @@
                                                                     <option value="{{ $value }}" @selected($slot['status'] === $value)>{{ $label }}</option>
                                                                 @endforeach
                                                             </select>
-                                                            <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}" tabindex="-1">
-                                                            <input type="number" class="slot-points-input" id="points-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][points]" value="{{ $slot['status'] === 'finished' ? $slot['points'] : '' }}" min="0" max="9999" placeholder="Poin" aria-label="Poin {{ $slot['name'] }}" tabindex="-1">
+                                                            @if ($currentSystem === 'qualification')
+                                                                <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}" tabindex="-1">
+                                                            @elseif ($currentSystem === 'points')
+                                                                <input type="number" class="slot-points-input" id="points-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][points]" value="{{ $slot['status'] === 'finished' ? $slot['points'] : '' }}" min="0" max="9999" placeholder="Poin" aria-label="Poin {{ $slot['name'] }}" tabindex="-1">
+                                                            @endif
                                                             @if ($currentSystem === 'timer')
                                                                 <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}" tabindex="-1">
                                                             @endif
@@ -1549,18 +1552,22 @@
                 </div>
 
                 <div class="bracket-dialog-fields">
-                    <label class="bracket-dialog-field" id="bracketDialogPlaceField" @hidden($currentSystem !== 'qualification')>
-                        Urutan Finis
-                        <input type="number" id="bracketDialogPlace" min="1" max="99" inputmode="numeric" placeholder="1, 2, 3, …">
-                    </label>
-                    <label class="bracket-dialog-field" id="bracketDialogPointsField" @hidden($currentSystem !== 'points')>
-                        Poin
-                        <input type="number" id="bracketDialogPoints" min="0" max="9999" inputmode="numeric" placeholder="0, 5, 10, …">
-                    </label>
-                    <label class="bracket-dialog-field" id="bracketDialogTimeField" @hidden($currentSystem !== 'timer')>
-                        Waktu Finis
-                        <input type="text" id="bracketDialogTime" maxlength="20" inputmode="numeric" placeholder="1:23.45">
-                    </label>
+                    @if ($currentSystem === 'qualification')
+                        <label class="bracket-dialog-field" id="bracketDialogPlaceField">
+                            Urutan Finis
+                            <input type="number" id="bracketDialogPlace" min="1" max="99" inputmode="numeric" placeholder="1, 2, 3, …">
+                        </label>
+                    @elseif ($currentSystem === 'points')
+                        <label class="bracket-dialog-field" id="bracketDialogPointsField">
+                            Poin
+                            <input type="number" id="bracketDialogPoints" min="0" max="9999" inputmode="numeric" placeholder="0, 5, 10, …">
+                        </label>
+                    @elseif ($currentSystem === 'timer')
+                        <label class="bracket-dialog-field" id="bracketDialogTimeField">
+                            Waktu Finis
+                            <input type="text" id="bracketDialogTime" maxlength="20" inputmode="numeric" placeholder="1:23.45">
+                        </label>
+                    @endif
                 </div>
 
                 <p class="bracket-dialog-error" id="bracketDialogError" role="alert" hidden></p>
@@ -1685,7 +1692,7 @@
                 const points = Number.parseInt(button.dataset.points ?? '', 10) || 0;
                 if (dialogCurrent) {
                     dialogCurrent.textContent = 'Keputusan saat ini: ' + currentLabel
-                        + (activeSelect.value === 'finished' && points > 0 ? ' · ' + points + ' poin' : '');
+                        + (bracketDialog.dataset.system === 'points' && activeSelect.value === 'finished' && points > 0 ? ' · ' + points + ' poin' : '');
                 }
 
                 if (dialogPlace instanceof HTMLInputElement) {

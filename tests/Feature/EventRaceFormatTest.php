@@ -1594,6 +1594,57 @@ class EventRaceFormatTest extends TestCase
         $this->assertFalse($entries[2]->is_qualified);
     }
 
+    public function test_bracket_modal_only_renders_the_execution_field_for_the_active_system(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+
+        $expected = [
+            'qualification' => [
+                'visible' => 'bracketDialogPlaceField',
+                'hidden' => ['bracketDialogPointsField', 'bracketDialogTimeField'],
+                'hiddenSlotInputs' => ['points', 'time'],
+            ],
+            'points' => [
+                'visible' => 'bracketDialogPointsField',
+                'hidden' => ['bracketDialogPlaceField', 'bracketDialogTimeField'],
+                'hiddenSlotInputs' => ['place', 'time'],
+            ],
+            'timer' => [
+                'visible' => 'bracketDialogTimeField',
+                'hidden' => ['bracketDialogPlaceField', 'bracketDialogPointsField'],
+                'hiddenSlotInputs' => ['place', 'points'],
+            ],
+        ];
+
+        foreach ($expected as $system => $fields) {
+            $event = $this->createEvent($owner);
+            $this->saveFormat($event, [
+                'scoring_system' => $system === 'timer' ? 'qualification' : $system,
+            ]);
+            if ($system === 'timer') {
+                $event->raceSettingFor('Junior', 'Classic Slalom')
+                    ->forceFill(['bracket_config' => ['system' => 'timer']])
+                    ->save();
+            }
+            $this->makeEntrants($event, 1, ['Klub Inline Demo']);
+            $this->buildHeats($event);
+
+            $entryId = $event->raceEntries()->firstOrFail()->id;
+            $response = $this->actingAs($owner)
+                ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+                ->assertOk()
+                ->assertSee('id="'.$fields['visible'].'"', false);
+
+            foreach ($fields['hidden'] as $hiddenId) {
+                $response->assertDontSee('id="'.$hiddenId.'"', false);
+            }
+
+            foreach ($fields['hiddenSlotInputs'] as $hiddenInput) {
+                $response->assertDontSee('name="entries['.$entryId.']['.$hiddenInput.']"', false);
+            }
+        }
+    }
+
     public function test_nine_qualifiers_from_three_heats_default_to_one_next_heat_when_unset(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
