@@ -1,4 +1,4 @@
-﻿// Pengaturan perlombaan + halaman hari lomba.
+// Pengaturan perlombaan + halaman hari lomba.
 //
 // Tiga hal yang perlu bantuan JavaScript di sini:
 // 1. Kartu pengaturan menyembunyikan kolom semifinal kecuali format tahap
@@ -331,127 +331,9 @@ document.querySelectorAll('[data-race-heat]').forEach((heat) => {
     });
 });
 
-// Slot bagan: nama atlet adalah tombolnya. Klik membuka satu modal
-// bersama; tombol keputusan di modal menerapkan status (beserta urutan
-// finis/waktu dari modal) ke field baris atlet itu, lalu mengirim
-// formulir eksekusi heat-nya.
-const bracketDialog = document.getElementById('bracketAthleteDialog');
-if (bracketDialog instanceof HTMLDialogElement) {
-    const dialogTitle = document.getElementById('bracketAthleteDialogTitle');
-    const dialogMeta = document.getElementById('bracketAthleteDialogMeta');
-    const dialogCurrent = document.getElementById('bracketAthleteDialogCurrent');
-    const dialogPlace = document.getElementById('bracketDialogPlace');
-    const dialogTime = document.getElementById('bracketDialogTime');
-    const dialogTimeField = document.getElementById('bracketDialogTimeField');
-    const dialogError = document.getElementById('bracketDialogError');
-
-    let activeForm = null;
-    let activeSelect = null;
-    let activePlace = null;
-    let activeTime = null;
-
-    const freePlaceFor = (form, currentInput) => {
-        const taken = new Set(
-            Array.from(form.querySelectorAll('input[name$="[place]"]'))
-                .filter((input) => input !== currentInput)
-                .map((input) => Number.parseInt(input.value ?? '', 10))
-                .filter((value) => Number.isFinite(value))
-        );
-        const maxPlace = Math.max(1, form.querySelectorAll('select[name$="[status]"]').length);
-        for (let candidate = 1; candidate <= maxPlace; candidate += 1) {
-            if (!taken.has(candidate)) return candidate;
-        }
-        return maxPlace;
-    };
-
-    document.querySelectorAll('[data-bracket-athlete]').forEach((button) => {
-        if (!(button instanceof HTMLButtonElement)) return;
-
-        button.addEventListener('click', () => {
-            const slot = button.closest('[data-race-bracket-slot]');
-            if (!slot) return;
-
-            activeForm = slot.closest('form.execute-heat-form');
-            activeSelect = slot.querySelector('select[name$="[status]"]');
-            activePlace = slot.querySelector('input[name$="[place]"]');
-            activeTime = slot.querySelector('input[name$="[time]"]');
-            if (!(activeForm instanceof HTMLFormElement) || !(activeSelect instanceof HTMLSelectElement)) return;
-
-            if (dialogTitle) {
-                dialogTitle.textContent = button.dataset.athleteName ?? button.textContent.trim();
-            }
-
-            const metaParts = [button.dataset.heatLabel ?? '', button.dataset.bib ? `BIB ${button.dataset.bib}` : ''].filter(Boolean);
-            if (dialogMeta) dialogMeta.textContent = metaParts.join(' · ');
-
-            const currentLabel = activeSelect.options[activeSelect.selectedIndex]?.textContent?.trim() ?? '';
-            const points = Number.parseInt(button.dataset.points ?? '', 10) || 0;
-            if (dialogCurrent) {
-                dialogCurrent.textContent = `Keputusan saat ini: ${currentLabel}`
-                    + (activeSelect.value === 'finished' && points > 0 ? ` · ${points} poin` : '');
-            }
-
-            if (dialogPlace instanceof HTMLInputElement) {
-                dialogPlace.value = activePlace instanceof HTMLInputElement ? activePlace.value : '';
-                dialogPlace.max = button.dataset.heatSize ?? '';
-            }
-            if (dialogTime instanceof HTMLInputElement) {
-                dialogTime.value = activeTime instanceof HTMLInputElement ? activeTime.value : '';
-            }
-            if (dialogTimeField) {
-                dialogTimeField.hidden = bracketDialog.dataset.timer !== '1';
-            }
-            if (dialogError) {
-                dialogError.textContent = '';
-                dialogError.hidden = true;
-            }
-
-            bracketDialog.showModal();
-        });
-    });
-
-    bracketDialog.querySelectorAll('[data-bracket-execute-status]').forEach((button) => {
-        if (!(button instanceof HTMLButtonElement)) return;
-
-        button.addEventListener('click', () => {
-            if (!(activeForm instanceof HTMLFormElement) || !(activeSelect instanceof HTMLSelectElement)) return;
-
-            const status = button.dataset.bracketExecuteStatus ?? 'pending';
-            activeSelect.value = status;
-
-            if (status !== 'finished') {
-                if (activePlace instanceof HTMLInputElement) activePlace.value = '';
-                if (activeTime instanceof HTMLInputElement) activeTime.value = '';
-            } else if (bracketDialog.dataset.timer === '1') {
-                const timeValue = dialogTime instanceof HTMLInputElement ? dialogTime.value.trim() : '';
-                if (!timeValue) {
-                    if (dialogError) {
-                        dialogError.textContent = 'Isi Waktu Finis atlet ini terlebih dahulu sebelum menandai finis.';
-                        dialogError.hidden = false;
-                    }
-                    dialogTime?.focus();
-                    return;
-                }
-                if (activeTime instanceof HTMLInputElement) activeTime.value = timeValue;
-                if (activePlace instanceof HTMLInputElement && dialogPlace instanceof HTMLInputElement) {
-                    activePlace.value = dialogPlace.value.trim();
-                }
-            } else if (activePlace instanceof HTMLInputElement) {
-                const placeValue = dialogPlace instanceof HTMLInputElement ? dialogPlace.value.trim() : '';
-                activePlace.value = placeValue || String(freePlaceFor(activeForm, activePlace));
-            }
-
-            bracketDialog.close();
-            activeForm.requestSubmit();
-        });
-    });
-
-    bracketDialog.addEventListener('click', (event) => {
-        if (event.target === bracketDialog) {
-            bracketDialog.close();
-        }
-    });
-}
+// Keputusan atlet pada bagan ditangani script inline di bracket.blade.php
+// (mengikuti dialog-nya), supaya selalu ter-deploy bersama halaman
+// bracket tanpa menunggu bundle JS dibangun ulang di server.
 
 document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {

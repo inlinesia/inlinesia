@@ -1291,6 +1291,7 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('data-bracket-edit', false)
             ->assertSee('data-bracket-athlete', false)
             ->assertSee('id="bracketAthleteDialog"', false)
+            ->assertSee('Modal keputusan atlet: nama atlet adalah tombolnya', false)
             ->assertSee('Tandai Tidak Menyelesaikan Perlombaan')
             ->assertSee('Tandai Diskualifikasi')
             ->assertDontSee('>DNF<', false)

@@ -27,6 +27,20 @@ if [ "$deployed" -ne 1 ]; then
 fi
 
 cd "$APP"
+
+# Asset frontend dibangun di server: folder public/build tidak ikut
+# ter-commit (.gitignore), jadi menyalin folder build lama apa adanya
+# membuat JS/CSS basi. Bila build gagal atau npm tidak ada, deploy tetap
+# lanjut dengan build yang sudah ada dan kegagalan dicatat sebagai
+# peringatan di log deploy.
+if command -v npm >/dev/null 2>&1; then
+    if ! npm --prefix "$APP" run build; then
+        echo "PERINGATAN: npm run build gagal di server; memakai build yang sudah ada." >&2
+    fi
+else
+    echo "PERINGATAN: npm tidak ada di server; memakai build yang sudah ada." >&2
+fi
+
 php artisan migrate --force --no-interaction
 php artisan storage:link --force --no-interaction
 php artisan route:clear
