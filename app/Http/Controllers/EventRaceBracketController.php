@@ -238,6 +238,7 @@ class EventRaceBracketController extends Controller
             'entries' => ['required', 'array'],
             'entries.*.status' => ['required', Rule::in(array_keys(EventRaceEntry::STATUSES))],
             'entries.*.place' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'entries.*.points' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'entries.*.time' => ['nullable', 'string', 'max:20'],
         ]);
 
@@ -252,6 +253,9 @@ class EventRaceBracketController extends Controller
         $rows = [];
         /** @var array<int, array{id: int, time_ms: int}> $timerRankings */
         $timerRankings = [];
+        /** @var array<int, array{id: int, points: int}> $pointsRankings */
+        $pointsRankings = [];
+        $fieldSize = max(1, $entries->count());
 
         // Urutan finis tidak boleh ganda dalam satu heat. Sistem timer
         // menentukan urutan otomatis dari waktu tercepat.
@@ -263,6 +267,7 @@ class EventRaceBracketController extends Controller
             }
 
             $row['place'] = null;
+            $row['points'] = null;
             $row['time_ms'] = null;
 
             if ($row['status'] !== EventRaceEntry::STATUS_FINISHED) {
@@ -288,6 +293,51 @@ class EventRaceBracketController extends Controller
 
                 $row['time_ms'] = $timeMs;
                 $timerRankings[] = ['id' => $entryId, 'time_ms' => $timeMs];
+                $rows[$entryId] = $row;
+
+                continue;
+            }
+
+            if ($system === 'points') {
+                // Sistem poin memakai poin yang diisi panitia langsung,
+                // bukan urutan finis. Urutan atlet di heat ini diturunkan
+                // dari peringkat poinnya setelah semua baris dibaca.
+                $pointsValue = $validated['entries'][$entryId]['points'] ?? null;
+
+                if ($pointsValue !== null && $pointsValue !== '') {
+                    $row['points'] = (int) $pointsValue;
+                    $pointsRankings[] = ['id' => $entryId, 'points' => (int) $pointsValue];
+                } else {
+                    // Cadangan lama: poin diturunkan dari urutan finis.
+                    $place = (int) ($validated['entries'][$entryId]['place'] ?? 0);
+                    if ($place < 1) {
+                        return back()->withErrors([
+                            'entries.'.$entryId.'.place' => 'Isi poin atau urutan finis untuk atlet yang finis.',
+                        ]);
+                    }
+
+                    if (isset($usedPlaces[$place])) {
+                        return back()->withErrors([
+                            'entries.'.$entryId.'.place' => 'Urutan finis sudah dipakai atlet lain di heat ini.',
+                        ]);
+                    }
+
+                    $usedPlaces[$place] = true;
+                    $row['place'] = $place;
+                    $row['points'] = $fieldSize - $place + 1;
+                }
+
+                if (($row['time'] ?? '') !== '') {
+                    $timeMs = EventRaceEntry::parseTime((string) $row['time']);
+                    if ($timeMs === null) {
+                        throw ValidationException::withMessages([
+                            'entries.'.$entryId.'.time' => 'Waktu harus ditulis sebagai mm:ss.ddd, contoh 1:23.45.',
+                        ]);
+                    }
+
+                    $row['time_ms'] = $timeMs;
+                }
+
                 $rows[$entryId] = $row;
 
                 continue;
@@ -325,6 +375,16 @@ class EventRaceBracketController extends Controller
             $rows[$entryId] = $row;
         }
 
+        if ($system === 'points' && $pointsRankings !== []) {
+            usort($pointsRankings, fn (array $left, array $right): int => [$left['points'] * -1, $left['id']] <=> [$right['points'] * -1, $right['id']]);
+
+            foreach ($pointsRankings as $index => $ranking) {
+                if (($rows[$ranking['id']]['place'] ?? null) === null) {
+                    $rows[$ranking['id']]['place'] = $index + 1;
+                }
+            }
+        }
+
         if ($system === 'timer') {
             usort($timerRankings, fn (array $left, array $right): int => [$left['time_ms'], $left['id']] <=> [$right['time_ms'], $right['id']]);
 
@@ -333,7 +393,6 @@ class EventRaceBracketController extends Controller
             }
         }
 
-        $fieldSize = max(1, $entries->count());
         DB::transaction(function () use ($rows, $entries, $heat, $setting, $system, $advance, $nextStage, $fieldSize): void {
             foreach ($rows as $entryId => $row) {
                 /** @var EventRaceEntry|null $entry */
@@ -346,9 +405,9 @@ class EventRaceBracketController extends Controller
                 $place = $finished ? (int) ($row['place'] ?? 0) : null;
                 $time = $finished ? $row['time_ms'] : null;
 
-                $points = $place === null
+                $points = ! $finished || $place === null
                     ? 0
-                    : ($system === 'points' ? $fieldSize - $place + 1 : $place);
+                    : (int) ($row['points'] ?? ($system === 'points' ? $fieldSize - $place + 1 : $place));
 
                 $entry->update([
                     'status' => $row['status'],

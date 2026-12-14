@@ -1388,6 +1388,7 @@
                                                                 @endforeach
                                                             </select>
                                                             <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}" tabindex="-1">
+                                                            <input type="number" class="slot-points-input" id="points-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][points]" value="{{ $slot['status'] === 'finished' ? $slot['points'] : '' }}" min="0" max="9999" placeholder="Poin" aria-label="Poin {{ $slot['name'] }}" tabindex="-1">
                                                             @if ($currentSystem === 'timer')
                                                                 <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}" tabindex="-1">
                                                             @endif
@@ -1527,7 +1528,7 @@
     @if ($canManage)
         {{-- Satu modal bersama: dibuka dengan mengklik nama atlet, tombol
              eksekusinya memakai pilihan kata lengkap tanpa singkatan. --}}
-        <dialog id="bracketAthleteDialog" class="bracket-athlete-dialog" data-timer="{{ $currentSystem === 'timer' ? '1' : '' }}" aria-labelledby="bracketAthleteDialogTitle" aria-describedby="bracketAthleteDialogMeta">
+        <dialog id="bracketAthleteDialog" class="bracket-athlete-dialog" data-system="{{ $currentSystem }}" data-timer="{{ $currentSystem === 'timer' ? '1' : '' }}" aria-labelledby="bracketAthleteDialogTitle" aria-describedby="bracketAthleteDialogMeta">
             <div class="bracket-dialog-body">
                 <div class="bracket-dialog-header">
                     <div>
@@ -1542,9 +1543,13 @@
                 </div>
 
                 <div class="bracket-dialog-fields">
-                    <label class="bracket-dialog-field" id="bracketDialogPlaceField">
+                    <label class="bracket-dialog-field" id="bracketDialogPlaceField" @hidden($currentSystem !== 'qualification')>
                         Urutan Finis
                         <input type="number" id="bracketDialogPlace" min="1" max="99" inputmode="numeric" placeholder="1, 2, 3, …">
+                    </label>
+                    <label class="bracket-dialog-field" id="bracketDialogPointsField" @hidden($currentSystem !== 'points')>
+                        Poin
+                        <input type="number" id="bracketDialogPoints" min="0" max="9999" inputmode="numeric" placeholder="0, 5, 10, …">
                     </label>
                     <label class="bracket-dialog-field" id="bracketDialogTimeField" @hidden($currentSystem !== 'timer')>
                         Waktu Finis
@@ -1597,6 +1602,7 @@
         const dialogMeta = document.getElementById('bracketAthleteDialogMeta');
         const dialogCurrent = document.getElementById('bracketAthleteDialogCurrent');
         const dialogPlace = document.getElementById('bracketDialogPlace');
+        const dialogPoints = document.getElementById('bracketDialogPoints');
         const dialogTime = document.getElementById('bracketDialogTime');
         const dialogTimeField = document.getElementById('bracketDialogTimeField');
         const dialogError = document.getElementById('bracketDialogError');
@@ -1604,6 +1610,7 @@
         let activeForm = null;
         let activeSelect = null;
         let activePlace = null;
+        let activePoints = null;
         let activeTime = null;
 
         const openDialog = () => {
@@ -1653,6 +1660,7 @@
                 activeForm = slot.closest('form.execute-heat-form');
                 activeSelect = slot.querySelector('select[name$="[status]"]');
                 activePlace = slot.querySelector('input[name$="[place]"]');
+                activePoints = slot.querySelector('input[name$="[points]"]');
                 activeTime = slot.querySelector('input[name$="[time]"]');
                 if (!(activeForm instanceof HTMLFormElement) || !(activeSelect instanceof HTMLSelectElement)) {
                     return;
@@ -1677,6 +1685,9 @@
                 if (dialogPlace instanceof HTMLInputElement) {
                     dialogPlace.value = activePlace instanceof HTMLInputElement ? activePlace.value : '';
                     dialogPlace.max = button.dataset.heatSize ?? '';
+                }
+                if (dialogPoints instanceof HTMLInputElement) {
+                    dialogPoints.value = activePoints instanceof HTMLInputElement ? activePoints.value : '';
                 }
                 if (dialogTime instanceof HTMLInputElement) {
                     dialogTime.value = activeTime instanceof HTMLInputElement ? activeTime.value : '';
@@ -1710,6 +1721,9 @@
                     if (activePlace instanceof HTMLInputElement) {
                         activePlace.value = '';
                     }
+                    if (activePoints instanceof HTMLInputElement) {
+                        activePoints.value = '';
+                    }
                     if (activeTime instanceof HTMLInputElement) {
                         activeTime.value = '';
                     }
@@ -1728,10 +1742,34 @@
                     if (activeTime instanceof HTMLInputElement) {
                         activeTime.value = timeValue;
                     }
-                    if (activePlace instanceof HTMLInputElement && dialogPlace instanceof HTMLInputElement) {
-                        activePlace.value = dialogPlace.value.trim();
+                    if (activePoints instanceof HTMLInputElement) {
+                        activePoints.value = '';
+                    }
+                    if (activePlace instanceof HTMLInputElement) {
+                        activePlace.value = '';
+                    }
+                } else if (bracketDialog.dataset.system === 'points') {
+                    const pointsValue = dialogPoints instanceof HTMLInputElement ? dialogPoints.value.trim() : '';
+                    if (pointsValue === '') {
+                        if (dialogError) {
+                            dialogError.textContent = 'Isi Poin atlet ini terlebih dahulu sebelum menandai finis.';
+                            dialogError.hidden = false;
+                        }
+                        if (dialogPoints instanceof HTMLInputElement) {
+                            dialogPoints.focus();
+                        }
+                        return;
+                    }
+                    if (activePoints instanceof HTMLInputElement) {
+                        activePoints.value = pointsValue;
+                    }
+                    if (activePlace instanceof HTMLInputElement) {
+                        activePlace.value = '';
                     }
                 } else if (activePlace instanceof HTMLInputElement) {
+                    if (activePoints instanceof HTMLInputElement) {
+                        activePoints.value = '';
+                    }
                     const placeValue = dialogPlace instanceof HTMLInputElement ? dialogPlace.value.trim() : '';
                     activePlace.value = placeValue || String(freePlaceFor(activeForm, activePlace));
                 }

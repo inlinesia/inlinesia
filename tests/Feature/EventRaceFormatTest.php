@@ -1538,6 +1538,58 @@ class EventRaceFormatTest extends TestCase
         $this->assertSame(1, (int) $setting->qualify_count);
     }
 
+    public function test_points_system_uses_entered_points_instead_of_finishing_order(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 4,
+            'qualify_count' => 1,
+            'stages' => 'direct_final',
+            'scoring_system' => 'points',
+        ]);
+        $this->makeEntrants($event, 4, ['Klub Inline Demo']);
+        $this->buildHeats($event);
+
+        // Modal untuk sistem poin meminta Poin, bukan Urutan Finis.
+        $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('id="bracketDialogPoints"', false)
+            ->assertSee('id="points-', false);
+
+        $heat = $event->raceHeats()->where('stage', 'heat')->sole();
+        $entries = $heat->entries()->orderBy('lane')->get();
+
+        // Tanpa mengirim urutan finis sama sekali: poin diisi langsung.
+        $this->actingAs($owner)
+            ->patch(route('owner.events.race.bracket.heat.update', [$event, $heat]), [
+                'stage' => 'penyisihan',
+                'entries' => [
+                    $entries[0]->id => ['status' => 'finished', 'points' => 5],
+                    $entries[1]->id => ['status' => 'finished', 'points' => 9],
+                    $entries[2]->id => ['status' => 'finished', 'points' => 9],
+                    $entries[3]->id => ['status' => 'no_show'],
+                ],
+            ])
+            ->assertRedirect();
+
+        // Poin tersimpan apa adanya; urutan terbentuk dari peringkat poin.
+        $this->assertSame(5, $entries[0]->refresh()->points);
+        $this->assertSame(3, $entries[0]->place);
+        $this->assertSame(9, $entries[1]->refresh()->points);
+        $this->assertSame(1, $entries[1]->place);
+        $this->assertSame(9, $entries[2]->refresh()->points);
+        $this->assertSame(2, $entries[2]->place);
+        $this->assertSame(0, $entries[3]->refresh()->points);
+
+        // Satu kursi lolos jatuh ke poin terbanyak dengan urutan turunan terbaik.
+        $this->assertTrue($entries[1]->is_qualified);
+        $this->assertFalse($entries[0]->is_qualified);
+        $this->assertFalse($entries[2]->is_qualified);
+    }
+
     public function test_nine_qualifiers_from_three_heats_default_to_one_next_heat_when_unset(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
