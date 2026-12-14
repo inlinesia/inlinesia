@@ -1297,6 +1297,7 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('>DNF<', false)
             ->assertDontSee('>DSQ<', false)
             ->assertDontSee('Eksekusi heat')
+            ->assertSee('Reset Susunan dan Hasil')
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Susun peserta sekarang')
             ->assertSee('min-width: 1400px', false)
@@ -1398,6 +1399,7 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('data-bracket-athlete', false)
             ->assertDontSee('id="bracketAthleteDialog"', false)
             ->assertDontSee('Siapkan peserta')
+            ->assertDontSee('Reset Susunan dan Hasil')
             ->assertDontSee('Eksekusi heat');
     }
 
@@ -1499,6 +1501,41 @@ class EventRaceFormatTest extends TestCase
             $finalistIds,
             $perempatHeats->first()->entries->pluck('event_registration_id')->sort()->values()->all()
         );
+    }
+
+    public function test_reset_from_the_bracket_clears_arrangement_and_results_but_keeps_settings(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 2,
+            'qualify_count' => 1,
+            'stages' => 'direct_final',
+            'finalists' => 2,
+        ]);
+        $this->makeEntrants($event, 4, ['Klub Inline Demo']);
+        $this->buildHeats($event);
+        $this->executeEveryHeatViaBracket($owner, $event, 'heat', 'penyisihan');
+
+        $this->assertGreaterThan(0, $event->raceHeats()->where('stage', 'final')->count());
+        $this->assertSame(4, $event->raceEntries()->where('status', 'finished')->count());
+
+        $this->actingAs($owner)
+            ->delete(route('owner.events.race.heats.reset', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertSame(0, $event->raceHeats()->where('category', 'Junior')->where('race', 'Classic Slalom')->count());
+        $this->assertSame(0, $event->raceEntries()->where('category', 'Junior')->where('race', 'Classic Slalom')->count());
+        $this->assertSame(0, $event->raceGroups()->where('category', 'Junior')->where('race', 'Classic Slalom')->count());
+
+        $setting = $event->raceSettingFor('Junior', 'Classic Slalom');
+        $this->assertSame(2, (int) $setting->runners_per_heat);
+        $this->assertSame(1, (int) $setting->qualify_count);
     }
 
     public function test_nine_qualifiers_from_three_heats_default_to_one_next_heat_when_unset(): void

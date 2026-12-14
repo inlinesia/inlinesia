@@ -152,6 +152,17 @@
         color: var(--text-primary, #1e293b);
     }
 
+    .tournament-bracket-page .bracket-btn-danger {
+        border-color: var(--status-error, #ef4444);
+        background: var(--status-error-bg, #fee2e2);
+        color: var(--status-error, #ef4444);
+    }
+
+    .tournament-bracket-page .bracket-btn-danger:hover {
+        background: var(--status-error-bg, #fee2e2);
+        color: var(--status-error, #ef4444);
+    }
+
     /* Kartu simpan/rilis bagan di atas bagan. */
     .tournament-bracket-page .bracket-release-bar {
         display: flex;
@@ -1270,7 +1281,7 @@
             </form>
         @endif
 
-        {{-- Toolbar ringan: sistem nilai, simpan pengaturan, dan cetak. --}}
+        {{-- Toolbar ringan: sistem nilai, simpan pengaturan, reset, dan cetak. --}}
         <div class="bracket-toolbar">
             <div class="bracket-global-control">
                 <span>{{ $setting->stageLabel() }}</span>
@@ -1287,6 +1298,13 @@
                     </select>
                 </div>
                 <button type="submit" form="bracket-settings-form" class="bracket-btn bracket-btn-primary">Simpan pengaturan</button>
+                <form method="POST" action="{{ route('owner.events.race.heats.reset', $event) }}" onsubmit="return confirm('Reset seluruh susunan dan hasil untuk kategori dan mata lomba ini? Semua hasil yang sudah dieksekusi akan dihapus dan tidak bisa dikembalikan. Pengaturan babak tetap tersimpan.')">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="kategori" value="{{ $category }}">
+                    <input type="hidden" name="mata_lomba" value="{{ $race }}">
+                    <button type="submit" class="bracket-btn bracket-btn-danger">Reset Susunan dan Hasil</button>
+                </form>
             @endif
             <button type="button" class="bracket-btn" onclick="window.print()">Cetak / PDF</button>
         </div>
