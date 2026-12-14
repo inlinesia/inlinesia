@@ -250,15 +250,153 @@
         background: var(--bg-soft-lemon, #fff8dc);
     }
 
-    /* Kontrol eksekusi per atlet: selalu terlihat di baris atletnya,
-       bukan tersembunyi sampai kursor menyentuh nama. */
+    /* Field eksekusi atlet disiapkan tersembunyi di barisnya; keputusan
+       diambil dari modal yang dibuka dengan mengklik nama atlet. */
     .tournament-bracket-page .slot-execute {
+        display: none;
+    }
+
+    .tournament-bracket-page .slot-name-button {
+        background: none;
+        border: 0;
+        padding: 0;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .tournament-bracket-page .slot-name-button:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .tournament-bracket-page .slot-name-button:focus-visible {
+        outline: 2px solid var(--color-sky-blue, #38bdf8);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    .tournament-bracket-page .bracket-athlete-dialog {
+        width: min(480px, calc(100vw - 32px));
+        padding: 0;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-lg, 26px);
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-primary, #1e293b);
+        box-shadow: var(--shadow-card, 0 12px 32px rgba(43, 45, 66, 0.28));
+    }
+
+    .tournament-bracket-page .bracket-athlete-dialog::backdrop {
+        background: rgba(43, 45, 66, 0.45);
+    }
+
+    .tournament-bracket-page .bracket-dialog-body {
+        display: grid;
+        gap: 14px;
+        padding: 22px;
+    }
+
+    .tournament-bracket-page .bracket-dialog-header {
         display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 4px;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .tournament-bracket-page .bracket-dialog-header h2 {
+        margin: 4px 0 4px;
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 1.15rem;
+        font-weight: 800;
+        overflow-wrap: break-word;
+    }
+
+    .tournament-bracket-page .bracket-dialog-header p {
+        margin: 0;
+        color: var(--text-secondary, #475569);
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+
+    .tournament-bracket-page .bracket-dialog-close {
         flex-shrink: 0;
+        padding: 5px 12px;
+    }
+
+    .tournament-bracket-page .bracket-dialog-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .tournament-bracket-page .bracket-dialog-field {
+        display: grid;
+        gap: 4px;
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .bracket-dialog-field input {
+        width: 100%;
+        min-width: 0;
+        padding: 8px 10px;
+        border: 2px solid var(--border-soft, #dce7f2);
+        border-radius: var(--radius-sm, 12px);
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-primary, #1e293b);
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .bracket-dialog-error {
+        margin: 0;
+        padding: 9px 12px;
+        border: 2px solid var(--status-error, #ef4444);
+        border-radius: var(--radius-sm, 12px);
+        background: var(--status-error-bg, #fee2e2);
+        color: var(--status-error, #ef4444);
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.45;
+    }
+
+    .tournament-bracket-page .bracket-dialog-actions {
+        display: grid;
+        gap: 8px;
+    }
+
+    .tournament-bracket-page .bracket-dialog-action {
+        display: grid;
+        gap: 2px;
+        width: 100%;
+        padding: 10px 14px;
+        border: 2.5px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-md, 18px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: var(--shadow-sticker-sm, 0 3px 0 #2b2d42);
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-weight: 800;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .tournament-bracket-page .bracket-dialog-action small {
+        font-family: var(--font-body, 'Nunito', ui-rounded, sans-serif);
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--text-secondary, #475569);
+    }
+
+    .tournament-bracket-page .bracket-dialog-action:hover,
+    .tournament-bracket-page .bracket-dialog-action:focus-visible {
+        background: var(--bg-soft-lemon, #fff8dc);
+    }
+
+    .tournament-bracket-page .bracket-dialog-action.is-finished {
+        background: var(--grad-sunny, linear-gradient(135deg, #ffd23f, #ff6b35));
     }
 
     .tournament-bracket-page .slot-execute select,
@@ -284,21 +422,6 @@
 
     .tournament-bracket-page .slot-execute input.slot-time-input {
         width: 70px;
-    }
-
-    .tournament-bracket-page .slot-edit-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 26px;
-        padding: 0;
-        flex-shrink: 0;
-    }
-
-    .tournament-bracket-page .slot-edit-btn svg {
-        width: 14px;
-        height: 14px;
     }
 
     .tournament-bracket-page .slot-execute-note {
@@ -1221,10 +1344,9 @@
                                         <span>{{ $heat['label'] }}</span>
                                         <span class="quota">{{ $heat['quota'] }}</span>
                                     </div>
-                                    {{-- Eksekusi heat menyatu dengan baris atletnya: di kanan
-                                         nama atlet hanya ada dropdown status (beserta posisi/
-                                         waktu) dan tombol pensil untuk fokus ke dropdown itu.
-                                         Tidak ada tombol cepat per atlet. --}}
+                                    {{-- Nama atlet adalah tombolnya: klik membuka modal
+                                         keputusan. Field status/posisi/waktu di baris atlet
+                                         disiapkan tersembunyi untuk dikirim formulir heat. --}}
                                     @if ($canManage && $currentSystem && $heat['id'])
                                         <form method="POST" action="{{ route('owner.events.race.bracket.heat.update', [$event, $heat['id']]) }}" class="execute-heat-form {{ $heat['done'] ? 'is-done' : '' }}">
                                             @csrf
@@ -1239,25 +1361,23 @@
                                                     <span class="slot-name is-empty">Menunggu peserta</span>
                                                 @else
                                                     <span class="slot-bib">{{ $slot['bib'] ?: '?' }}</span>
-                                                    <span class="slot-name">{{ $slot['name'] }}</span>
                                                     @if ($canManage && $currentSystem && $heat['id'] && $slot['entry_id'])
+                                                        <button type="button" class="slot-name slot-name-button" data-bracket-athlete data-athlete-name="{{ $slot['name'] }}" data-heat-label="{{ $heat['label'] }} · {{ $column['label'] }}" data-bib="{{ $slot['bib'] ?: '' }}" data-points="{{ $slot['points'] }}" data-heat-size="{{ count($heat['slots']) }}" aria-haspopup="dialog" aria-controls="bracketAthleteDialog" aria-label="Ubah keputusan {{ $slot['name'] }}">{{ $slot['name'] }}</button>
                                                         <div class="slot-execute">
-                                                            <select id="status-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][status]" aria-label="Status {{ $slot['name'] }}">
-                                                                @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
+                                                            <select id="status-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][status]" aria-label="Status {{ $slot['name'] }}" tabindex="-1">
+                                                                @foreach (['finished' => 'Finis', 'no_show' => 'Tidak Muncul', 'dnf' => 'Tidak Menyelesaikan Perlombaan', 'dsq' => 'Diskualifikasi', 'pending' => 'Ulangi Keputusan'] as $value => $label)
                                                                     <option value="{{ $value }}" @selected($slot['status'] === $value)>{{ $label }}</option>
                                                                 @endforeach
                                                             </select>
-                                                            <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}">
+                                                            <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}" tabindex="-1">
                                                             @if ($currentSystem === 'timer')
-                                                                <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}">
-                                                            @else
-                                                                <span class="slot-place">{{ $slot['status'] === 'finished' && $slot['points'] ? $slot['points'].' poin' : '?' }}</span>
+                                                                <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}" tabindex="-1">
                                                             @endif
-                                                            <button type="button" class="bracket-btn-small slot-edit-btn" data-bracket-edit aria-label="Ubah keputusan {{ $slot['name'] }}" title="Ubah keputusan">
-                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>
-                                                            </button>
                                                         </div>
-                                                    @elseif ($canManage && ! $slot['entry_id'])
+                                                    @else
+                                                        <span class="slot-name">{{ $slot['name'] }}</span>
+                                                    @endif
+                                                    @if (! ($canManage && $currentSystem && $heat['id'] && $slot['entry_id']) && $canManage && ! $slot['entry_id'])
                                                         <span class="slot-execute-note">Belum masuk heat — simpan ulang pengaturan babak agar ikut tersusun.</span>
                                                     @endif
                                                     @if ($slot['place'])
@@ -1385,6 +1505,62 @@
                 </section>
             </div>
         </div>
+    @endif
+
+    @if ($canManage)
+        {{-- Satu modal bersama: dibuka dengan mengklik nama atlet, tombol
+             eksekusinya memakai pilihan kata lengkap tanpa singkatan. --}}
+        <dialog id="bracketAthleteDialog" class="bracket-athlete-dialog" data-timer="{{ $currentSystem === 'timer' ? '1' : '' }}" aria-labelledby="bracketAthleteDialogTitle" aria-describedby="bracketAthleteDialogMeta">
+            <div class="bracket-dialog-body">
+                <div class="bracket-dialog-header">
+                    <div>
+                        <span class="account-eyebrow">KEPUTUSAN ATLET</span>
+                        <h2 id="bracketAthleteDialogTitle">Atlet</h2>
+                        <p id="bracketAthleteDialogMeta"></p>
+                        <p id="bracketAthleteDialogCurrent"></p>
+                    </div>
+                    <form method="dialog">
+                        <button type="submit" class="bracket-btn bracket-btn-small bracket-dialog-close" aria-label="Tutup">Tutup</button>
+                    </form>
+                </div>
+
+                <div class="bracket-dialog-fields">
+                    <label class="bracket-dialog-field" id="bracketDialogPlaceField">
+                        Urutan Finis
+                        <input type="number" id="bracketDialogPlace" min="1" max="99" inputmode="numeric" placeholder="1, 2, 3, …">
+                    </label>
+                    <label class="bracket-dialog-field" id="bracketDialogTimeField" @hidden($currentSystem !== 'timer')>
+                        Waktu Finis
+                        <input type="text" id="bracketDialogTime" maxlength="20" inputmode="numeric" placeholder="1:23.45">
+                    </label>
+                </div>
+
+                <p class="bracket-dialog-error" id="bracketDialogError" role="alert" hidden></p>
+
+                <div class="bracket-dialog-actions">
+                    <button type="button" class="bracket-dialog-action is-finished" data-bracket-execute-status="finished">
+                        <span>Tandai Finis</span>
+                        <small>Atlet mencapai garis akhir.</small>
+                    </button>
+                    <button type="button" class="bracket-dialog-action" data-bracket-execute-status="no_show">
+                        <span>Tandai Tidak Muncul</span>
+                        <small>Atlet tidak datang atau tidak memulai perlombaan.</small>
+                    </button>
+                    <button type="button" class="bracket-dialog-action" data-bracket-execute-status="dnf">
+                        <span>Tandai Tidak Menyelesaikan Perlombaan</span>
+                        <small>Atlet berhenti di tengah perlombaan.</small>
+                    </button>
+                    <button type="button" class="bracket-dialog-action" data-bracket-execute-status="dsq">
+                        <span>Tandai Diskualifikasi</span>
+                        <small>Hasil atlet dibatalkan karena melanggar aturan.</small>
+                    </button>
+                    <button type="button" class="bracket-dialog-action" data-bracket-execute-status="pending">
+                        <span>Ulangi Keputusan</span>
+                        <small>Kembalikan atlet ke keadaan belum diputuskan.</small>
+                    </button>
+                </div>
+            </div>
+        </dialog>
     @endif
 </main>
 

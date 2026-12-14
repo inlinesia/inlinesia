@@ -1288,7 +1288,13 @@ class EventRaceFormatTest extends TestCase
             ->assertOk()
             ->assertDontSee('data-race-quick', false)
             ->assertDontSee('slot-quick', false)
-            ->assertSee('data-bracket-edit', false)
+            ->assertDontSee('data-bracket-edit', false)
+            ->assertSee('data-bracket-athlete', false)
+            ->assertSee('id="bracketAthleteDialog"', false)
+            ->assertSee('Tandai Tidak Menyelesaikan Perlombaan')
+            ->assertSee('Tandai Diskualifikasi')
+            ->assertDontSee('>DNF<', false)
+            ->assertDontSee('>DSQ<', false)
             ->assertSee('Eksekusi heat')
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Susun peserta sekarang')
@@ -1315,6 +1321,10 @@ class EventRaceFormatTest extends TestCase
             );
             $this->assertStringContainsString(
                 'id="status-'.$slot['entry_id'].'"',
+                $response->getContent()
+            );
+            $this->assertStringContainsString(
+                'aria-label="Ubah keputusan '.$slot['name'].'"',
                 $response->getContent()
             );
         }
@@ -1371,6 +1381,8 @@ class EventRaceFormatTest extends TestCase
             ->assertOk()
             ->assertSee('Atlet Junior 01')
             ->assertDontSee('data-race-quick', false)
+            ->assertDontSee('data-bracket-athlete', false)
+            ->assertDontSee('id="bracketAthleteDialog"', false)
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Eksekusi heat');
     }
