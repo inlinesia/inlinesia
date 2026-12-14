@@ -1240,15 +1240,38 @@ class EventRaceFormatTest extends TestCase
         ]);
         $this->makeEntrants($event, 4, ['Klub Inline Demo']);
 
-        // Sebelum heat tersusun, pengelola mendapat catatan yang jelas,
-        // bukan tombol yang hilang diam-diam.
+        // Sebelum heat tersusun, bagan sendiri menawarkan tombol susun —
+        // pengelola tidak disuruh mampir ke halaman lain.
         $this->actingAs($owner)
             ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
             ->assertOk()
-            ->assertSee('Belum bisa dieksekusi dari bagan')
+            ->assertSee('Susun peserta')
+            ->assertSee('Heat ini belum tersusun')
+            ->assertDontSee('Kelola hasil')
             ->assertDontSee('data-race-quick', false);
 
-        $this->buildHeats($event);
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.heats.build', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+            ])
+            ->assertRedirect();
+
+        $this->assertGreaterThan(0, $event->raceHeats()->where('stage', 'heat')->count());
+
+        // Eksekusi masih tertutup sampai grup disiapkan — tombol siapkan
+        // ada di bagan ini juga.
+        $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('Siapkan peserta')
+            ->assertDontSee('data-race-quick', false);
+
+        $group = $event->raceHeats()->where('stage', 'heat')->firstOrFail()->group;
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.group.prepare', [$event, $group]))
+            ->assertRedirect();
 
         // Balik urutan BIB terhadap urutan pembuatan heat: slot bagan harus
         // mengikuti heat asli (lane), bukan urutan BIB atlet.
@@ -1286,6 +1309,42 @@ class EventRaceFormatTest extends TestCase
             );
         }
 
+        // Selesaikan seluruh heat penyisihan lewat eksekusi bagan, lalu
+        // tahap berikutnya bisa disusun dari bagan ini juga.
+        $bracketParams = ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom'];
+
+        foreach ($event->raceHeats()->where('stage', 'heat')->orderBy('number')->get() as $heat) {
+            $payload = [];
+            foreach ($heat->entries()->orderBy('lane')->get() as $index => $entry) {
+                $payload[$entry->id] = ['status' => 'finished', 'place' => $index + 1];
+            }
+
+            $this->actingAs($owner)
+                ->patch(route('owner.events.race.bracket.heat.update', [$event, $heat]), [
+                    'stage' => 'penyisihan',
+                    'entries' => $payload,
+                ])
+                ->assertRedirect();
+        }
+
+        $advance = collect($this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', $bracketParams))
+            ->assertOk()
+            ->viewData('columns'))->keyBy('key')['perempatfinal']['advance_action'];
+
+        $this->assertNotNull($advance);
+        $this->assertTrue($advance['can_advance']);
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.advance', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'stage' => 'perempatfinal',
+            ])
+            ->assertRedirect();
+
+        $this->assertGreaterThan(0, $event->raceHeats()->where('stage', 'perempatfinal')->count());
+
         // Peserta yang bagannya sudah dirilis hanya melihat susunan, tanpa
         // tombol eksekusi apa pun.
         $event->raceSettingFor('Junior', 'Classic Slalom')->update(['bracket_released_at' => now()]);
@@ -1296,6 +1355,7 @@ class EventRaceFormatTest extends TestCase
             ->assertOk()
             ->assertSee('Atlet Junior 01')
             ->assertDontSee('data-race-quick', false)
+            ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Eksekusi heat');
     }
 
