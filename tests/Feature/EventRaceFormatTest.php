@@ -1227,6 +1227,78 @@ class EventRaceFormatTest extends TestCase
         $this->assertSame(20450, $entries[0]->refresh()->time_ms);
     }
 
+    public function test_the_bracket_shows_visible_execution_controls_per_athlete_in_the_actual_heat(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $participant = User::factory()->create();
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 2,
+            'qualify_count' => 1,
+            'stages' => 'perempatfinal',
+        ]);
+        $this->makeEntrants($event, 4, ['Klub Inline Demo']);
+
+        // Sebelum heat tersusun, pengelola mendapat catatan yang jelas,
+        // bukan tombol yang hilang diam-diam.
+        $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('Belum bisa dieksekusi dari bagan')
+            ->assertDontSee('data-race-quick', false);
+
+        $this->buildHeats($event);
+
+        // Balik urutan BIB terhadap urutan pembuatan heat: slot bagan harus
+        // mengikuti heat asli (lane), bukan urutan BIB atlet.
+        $event->registrations()->orderBy('id')->get()->values()->each(
+            fn (EventRegistration $registration, int $index) => $registration->update(['bib_number' => (string) (4 - $index)])
+        );
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('data-race-quick', false)
+            ->assertSee('Eksekusi heat')
+            ->assertDontSee('.slot-row:hover .slot-name .quick-action', false);
+
+        $columns = collect($response->viewData('columns'))->keyBy('key');
+        $heats = collect($columns['penyisihan']['heats'])->values();
+
+        foreach ($event->raceHeats()->where('stage', 'heat')->orderBy('number')->get() as $index => $heat) {
+            $expectedIds = $heat->entries()->orderBy('lane')->pluck('id')->all();
+            $slotIds = collect($heats[$index]['slots'])->pluck('entry_id')->all();
+
+            $this->assertSame($expectedIds, $slotIds, 'Slot heat '.$heat->number.' harus sejajar dengan heat asli.');
+            $this->assertSame($heat->id, $heats[$index]['id']);
+        }
+
+        foreach (collect($heats)->flatMap(fn (array $heat): array => $heat['slots']) as $slot) {
+            $this->assertNotNull($slot['entry_id']);
+            $this->assertStringContainsString(
+                'name="entries['.$slot['entry_id'].'][status]"',
+                $response->getContent()
+            );
+            $this->assertStringContainsString(
+                'data-entry-id="'.$slot['entry_id'].'"',
+                $response->getContent()
+            );
+        }
+
+        // Peserta yang bagannya sudah dirilis hanya melihat susunan, tanpa
+        // tombol eksekusi apa pun.
+        $event->raceSettingFor('Junior', 'Classic Slalom')->update(['bracket_released_at' => now()]);
+        $event->registrations()->first()->update(['user_id' => $participant->id]);
+
+        $this->actingAs($participant)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            ->assertSee('Atlet Junior 01')
+            ->assertDontSee('data-race-quick', false)
+            ->assertDontSee('Eksekusi heat');
+    }
+
     public function test_timer_system_ranks_qualifiers_by_shortest_time(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

@@ -327,36 +327,38 @@ document.querySelectorAll('[data-race-heat]').forEach((heat) => {
             });
         });
 
-        // Handle data-race-quick buttons on bracket slot rows - fill execute heat form
-        const quickButtons = heat.querySelectorAll('[data-race-quick]');
-        quickButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                const action = button.dataset.raceQuick;
-
-                // Find the execute heat form and update the correct entry select
-                const executeForm = heat.closest('form.execute-heat-form');
-                if (!(executeForm instanceof HTMLFormElement)) return;
-
-                const entryId = button.dataset.entryId;
-                const statusSelect = executeForm.querySelector(`select[name="entries[${entryId}][status]"]`);
-                if (!(statusSelect instanceof HTMLSelectElement)) return;
-
-                statusSelect.value = STATUS_BY_QUICK[action] ?? 'pending';
-                syncRow.executeHeatRow(statusSelect.closest('[data-race-lane]'));
-            });
-        });
-
         syncRow(row);
     });
 });
 
-// Handler tombol cepat untuk slot bagan (bracket)
+// Handler tombol cepat untuk slot bagan (bracket). Dropdown status,
+// posisi, dan tombol cepat kini berada di baris atlet yang sama, jadi
+// tombol cukup mengubah dropdown pada barisnya sendiri. Bila dropdown
+// tidak ditemukan di baris itu (struktur lama), dicari lewat formulir
+// eksekusi heat-nya sebagai cadangan.
 document.querySelectorAll('[data-race-bracket-slot]').forEach((slot) => {
     const heatBox = slot.closest('.heat-box');
     if (!heatBox) return;
 
     const executeForm = heatBox.querySelector('form.execute-heat-form');
     if (!(executeForm instanceof HTMLFormElement)) return;
+
+    const statusSelectOf = (entryId) =>
+        slot.querySelector(`select[name="entries[${entryId}][status]"]`)
+        ?? executeForm.querySelector(`select[name="entries[${entryId}][status]"]`);
+
+    slot.querySelectorAll('select[name$="[status]"]').forEach((select) => {
+        if (!(select instanceof HTMLSelectElement)) return;
+
+        select.addEventListener('change', () => {
+            if (select.value === 'finished') return;
+
+            const placeInput = slot.querySelector('input[name$="[place]"]');
+            if (placeInput instanceof HTMLInputElement) {
+                placeInput.value = '';
+            }
+        });
+    });
 
     slot.querySelectorAll('[data-race-quick]').forEach((button) => {
         if (!(button instanceof HTMLButtonElement)) return;
@@ -366,31 +368,33 @@ document.querySelectorAll('[data-race-bracket-slot]').forEach((slot) => {
             const entryId = button.dataset.entryId;
             if (!entryId) return;
 
-            const statusSelect = executeForm.querySelector(`select[name="entries[${entryId}][status]"]`);
+            const statusSelect = statusSelectOf(entryId);
             if (!(statusSelect instanceof HTMLSelectElement)) return;
 
             statusSelect.value = STATUS_BY_QUICK[action] ?? 'pending';
 
-            // Trigger change event so any listeners update place input
-            const row = statusSelect.closest('.execute-heat-row');
-            if (row) {
-                const placeInput = row.querySelector('input[name^="entries["][name$="[place]"]');
-                if (placeInput instanceof HTMLInputElement && statusSelect.value === 'finished' && !placeInput.value) {
-                    // Auto-fill place if empty and status is finished
-                    const allRows = Array.from(executeForm.querySelectorAll('.execute-heat-row'));
-                    const taken = new Set(
-                        allRows
-                            .filter((r) => r !== row)
-                            .map((r) => Number.parseInt(r.querySelector('input[name^="entries["][name$="[place]"]')?.value ?? '', 10))
-                            .filter((v) => Number.isFinite(v))
-                    );
-                    const maxPlace = allRows.length;
-                    for (let candidate = 1; candidate <= maxPlace; candidate += 1) {
-                        if (!taken.has(candidate)) {
-                            placeInput.value = String(candidate);
-                            break;
-                        }
-                    }
+            const row = statusSelect.closest('[data-race-bracket-slot]') ?? statusSelect.closest('.execute-heat-row');
+            const placeInput = row?.querySelector('input[name$="[place]"]');
+            if (!(placeInput instanceof HTMLInputElement)) return;
+
+            if (statusSelect.value !== 'finished') {
+                placeInput.value = '';
+                return;
+            }
+
+            if (placeInput.value) return;
+
+            const taken = new Set(
+                Array.from(executeForm.querySelectorAll('input[name$="[place]"]'))
+                    .filter((input) => input !== placeInput)
+                    .map((input) => Number.parseInt(input.value ?? '', 10))
+                    .filter((value) => Number.isFinite(value))
+            );
+            const maxPlace = Math.max(1, executeForm.querySelectorAll('select[name$="[status]"]').length);
+            for (let candidate = 1; candidate <= maxPlace; candidate += 1) {
+                if (!taken.has(candidate)) {
+                    placeInput.value = String(candidate);
+                    break;
                 }
             }
         });

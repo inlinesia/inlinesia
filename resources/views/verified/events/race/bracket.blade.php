@@ -243,40 +243,25 @@
     }
 
     .tournament-bracket-page .execute-heat-form {
-        display: grid;
-        gap: 6px;
-        padding: 6px 8px 8px;
-        border-top: 2px dashed var(--border-soft, #dce7f2);
-        background: var(--bg-soft-sky, #eef9ff);
+        display: block;
     }
 
-    .tournament-bracket-page .execute-heat-form.is-done {
+    .tournament-bracket-page .execute-heat-form.is-done .heat-slots {
         background: var(--bg-soft-lemon, #fff8dc);
     }
 
-    .tournament-bracket-page .execute-heat-row {
-        display: grid;
-        grid-template-columns: 18px 1fr 64px 64px 74px;
+    /* Kontrol eksekusi per atlet: selalu terlihat di baris atletnya,
+       bukan tersembunyi sampai kursor menyentuh nama. */
+    .tournament-bracket-page .slot-execute {
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 5px;
-        font-size: 0.68rem;
+        gap: 4px;
+        margin-top: 5px;
     }
 
-    .tournament-bracket-page .execute-heat-row .slot-num {
-        width: auto;
-    }
-
-    .tournament-bracket-page .execute-heat-row label {
-        min-width: 0;
-        overflow: hidden;
-        font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .tournament-bracket-page .execute-heat-row select,
-    .tournament-bracket-page .execute-heat-row input {
-        width: 100%;
+    .tournament-bracket-page .slot-execute select,
+    .tournament-bracket-page .slot-execute input {
         min-width: 0;
         padding: 3px 5px;
         border: 1.5px solid var(--border-soft, #dce7f2);
@@ -284,8 +269,50 @@
         background: var(--bg-surface, #ffffff);
         color: var(--text-primary, #1e293b);
         font: inherit;
-        font-size: 0.68rem;
+        font-size: 0.66rem;
         font-weight: 700;
+    }
+
+    .tournament-bracket-page .slot-execute select {
+        max-width: 118px;
+    }
+
+    .tournament-bracket-page .slot-execute input.slot-place-input {
+        width: 54px;
+    }
+
+    .tournament-bracket-page .slot-execute input.slot-time-input {
+        width: 70px;
+    }
+
+    .tournament-bracket-page .slot-quick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+    }
+
+    .tournament-bracket-page .slot-execute-note {
+        display: block;
+        margin-top: 3px;
+        color: var(--text-secondary, #475569);
+        font-size: 0.62rem;
+        font-weight: 700;
+    }
+
+    .tournament-bracket-page .heat-box-note {
+        margin: 0;
+        padding: 6px 10px;
+        border-top: 2px dashed var(--border-soft, #dce7f2);
+        background: var(--bg-soft-sky, #eef9ff);
+        color: var(--text-secondary, #475569);
+        font-size: 0.66rem;
+        font-weight: 700;
+        line-height: 1.45;
+    }
+
+    .tournament-bracket-page .execute-heat-btn {
+        margin: 6px 8px 8px;
     }
 
     .tournament-bracket-page .execute-heat-btn {
@@ -629,24 +656,23 @@
         font-weight: 500;
     }
 
-    .tournament-bracket-page .slot-name .quick-action {
-        position: absolute;
-        right: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 0.15s ease, visibility 0.15s ease;
-        z-index: 10;
+    /* Tombol kecil di bagan memakai warna tema Ceria yang terbaca di
+       latar terang, bukan warna templat gelap dari event-race.css. */
+    .tournament-bracket-page .bracket-btn-small {
+        padding: 3px 8px;
+        border: 2px solid var(--border-ink, #2b2d42);
+        border-radius: var(--radius-pill, 999px);
+        background: var(--bg-surface, #ffffff);
+        box-shadow: none;
+        color: var(--text-primary, #1e293b);
+        font-family: var(--font-display, 'Fredoka', ui-rounded, sans-serif);
+        font-size: 0.62rem;
+        font-weight: 800;
     }
 
-    .tournament-bracket-page .slot-row:hover .slot-name .quick-action {
-        opacity: 1;
-        visibility: visible;
-    }
-
-    .tournament-bracket-page .slot-name.is-empty .quick-action {
-        display: none;
+    .tournament-bracket-page .bracket-btn-small:hover {
+        background: var(--bg-soft-lemon, #fff8dc);
+        box-shadow: none;
     }
 
     .tournament-bracket-page .slot-place {
@@ -1164,6 +1190,17 @@
                                         <span>{{ $heat['label'] }}</span>
                                         <span class="quota">{{ $heat['quota'] }}</span>
                                     </div>
+                                    {{-- Eksekusi heat menyatu dengan baris atletnya: dropdown
+                                         status, posisi/waktu, dan tombol cepat selalu terlihat
+                                         untuk pengelola pada slot yang sudah punya entry.
+                                         Formulir Tunda terpisah di bawah (tidak boleh bersarang
+                                         di dalam formulir eksekusi) dan ditautkan lewat form=. --}}
+                                    @if ($canManage && $currentSystem && $heat['id'])
+                                        <form method="POST" action="{{ route('owner.events.race.bracket.heat.update', [$event, $heat['id']]) }}" class="execute-heat-form {{ $heat['done'] ? 'is-done' : '' }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="stage" value="{{ $column['key'] }}">
+                                    @endif
                                     <div class="heat-slots">
                                         @foreach ($heat['slots'] as $slot)
                                             <div @class(['slot-row', 'is-qualified' => $slot['qualified'], 'is-empty' => $slot['empty']]) data-race-bracket-slot>
@@ -1172,23 +1209,34 @@
                                                     <span class="slot-name is-empty">Menunggu peserta</span>
                                                 @else
                                                     <span class="slot-bib">{{ $slot['bib'] ?: '?' }}</span>
-                                                    <span class="slot-name">
+                                                    <div class="slot-name">
                                                         {{ $slot['name'] }}
-                                                        @if ($canManage && ! $slot['empty'] && $slot['entry_id'])
-                                                            <span class="quick-action">
+                                                        @if ($canManage && $currentSystem && $heat['id'] && $slot['entry_id'])
+                                                            <div class="slot-execute">
+                                                                <select id="status-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][status]" aria-label="Status {{ $slot['name'] }}">
+                                                                    @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
+                                                                        <option value="{{ $value }}" @selected($slot['status'] === $value)>{{ $label }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                                <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}">
+                                                                @if ($currentSystem === 'timer')
+                                                                    <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}">
+                                                                @else
+                                                                    <span class="slot-place">{{ $slot['status'] === 'finished' && $slot['points'] ? $slot['points'].' poin' : '?' }}</span>
+                                                                @endif
+                                                            </div>
+                                                            <div class="slot-quick">
                                                                 <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="win" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status finis {{ $slot['name'] }}">Finis</button>
                                                                 <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="no_show" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status tidak muncul {{ $slot['name'] }}">Tidak muncul</button>
                                                                 <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="dnf" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status DNF {{ $slot['name'] }}">DNF</button>
                                                                 <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="dsq" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status DSQ {{ $slot['name'] }}">DSQ</button>
                                                                 <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="pending" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status ulangi {{ $slot['name'] }}">Ulangi</button>
-                                                                <form method="POST" action="{{ route('owner.events.race.entry.postpone', [$event, $slot['entry_id']]) }}" class="quick-action-form" style="display:inline" data-confirm="Tunda {{ $slot['name'] }}?">
-                                                                    @csrf
-                                                                    <button type="submit" class="bracket-btn bracket-btn-small" aria-label="Tunda {{ $slot['name'] }}">Tunda</button>
-                                                                </form>
-                                                            </span>
-                                                            @endif
-                                                        </span>
-                                                    </span>
+                                                                <button type="submit" class="bracket-btn bracket-btn-small" form="bracket-postpone-{{ $slot['entry_id'] }}" aria-label="Tunda {{ $slot['name'] }}">Tunda</button>
+                                                            </div>
+                                                        @elseif ($canManage && ! $slot['entry_id'])
+                                                            <span class="slot-execute-note">Belum masuk heat — belum bisa dieksekusi dari bagan.</span>
+                                                        @endif
+                                                    </div>
                                                     @if ($slot['place'])
                                                         <span class="slot-place">#{{ $slot['place'] }}</span>
                                                     @elseif ($slot['qualified'])
@@ -1200,30 +1248,17 @@
                                     </div>
 
                                     @if ($canManage && $currentSystem && $heat['id'])
-                                        {{-- Eksekusi heat: tombol di samping nama atlet. --}}
-                                        <form method="POST" action="{{ route('owner.events.race.bracket.heat.update', [$event, $heat['id']]) }}" class="execute-heat-form {{ $heat['done'] ? 'is-done' : '' }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="stage" value="{{ $column['key'] }}">
-                                            @foreach ($heat['execution_slots'] as $execSlot)
-                                                <div class="execute-heat-row">
-                                                    <span class="slot-num">{{ $execSlot['number'] }}.</span>
-                                                    <label for="place-{{ $execSlot['entry_id'] }}">{{ $execSlot['name'] }}</label>
-                                                    <select id="status-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][status]" aria-label="Status {{ $execSlot['name'] }}">
-                                                        @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
-                                                            <option value="{{ $value }}" @selected($execSlot['status'] === $value)>{{ $label }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                    <input type="number" id="place-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][place]" value="{{ $execSlot['place'] }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $execSlot['name'] }}">
-                                                    @if ($currentSystem === 'timer')
-                                                        <input type="text" id="time-{{ $execSlot['entry_id'] }}" name="entries[{{ $execSlot['entry_id'] }}][time]" value="{{ $execSlot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $execSlot['name'] }}">
-                                                    @else
-                                                        <span class="slot-place">{{ $execSlot['points'] ? $execSlot['points'].' poin' : '?' }}</span>
-                                                    @endif
-                                                </div>
-                                            @endforeach
                                             <button type="submit" class="execute-heat-btn">Eksekusi heat</button>
                                         </form>
+                                        @foreach ($heat['slots'] as $slot)
+                                            @if ($slot['entry_id'])
+                                                <form id="bracket-postpone-{{ $slot['entry_id'] }}" method="POST" action="{{ route('owner.events.race.entry.postpone', [$event, $slot['entry_id']]) }}" data-confirm="Tunda {{ $slot['name'] }}? Dia akan balapan di urutan paling akhir, dan atlet lain maju mengisi tempatnya.">
+                                                    @csrf
+                                                </form>
+                                            @endif
+                                        @endforeach
+                                    @elseif ($canManage)
+                                        <p class="heat-box-note">Belum bisa dieksekusi dari bagan: heat ini belum tersusun. Susun peserta dulu di halaman Kelola hasil, lalu kembali ke bagan.</p>
                                     @endif
                                 </div>
                             @empty

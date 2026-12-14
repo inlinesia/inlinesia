@@ -618,8 +618,19 @@ class EventRaceBracketController extends Controller
             $total = max($info['incoming'], $source->count());
 
             // Babak yang dilewati tidak menggambar kotak heat sama sekali;
-            // yang dilihat peserta hanya kartu pengaturannya.
+            // yang dilihat peserta hanya kartu pengaturannya. Bila heat asli
+            // sudah tersusun, ukuran kotak mengikuti heat asli supaya atlet
+            // tampil di heat yang benar dan tombol eksekusinya menunjuk
+            // formulir heat yang benar; atlet yang belum masuk heat mana pun
+            // ditambahkan sebagai kotak proyeksi di akhir.
             $sizes = $info['mode'] === 'skip' ? [] : $this->heatSizes($total, $info['per_heat']);
+            if ($info['mode'] !== 'skip') {
+                $actualSizes = $this->actualHeatSizes($key, $heats);
+                if ($actualSizes !== []) {
+                    $extra = max(0, $source->count() - array_sum($actualSizes));
+                    $sizes = array_merge($actualSizes, $this->heatSizes($extra, $info['per_heat']));
+                }
+            }
             $boxes = $sizes === [] ? [] : $this->heatBoxes($sizes, $source, $info);
             $boxes = $this->withActualHeats($boxes, $key, $heats);
 
@@ -646,13 +657,12 @@ class EventRaceBracketController extends Controller
     }
 
     /**
-     * Tambahkan id heat dan baris peserta asli untuk form eksekusi.
+     * Heat asli satu tahap bagan, diurutkan mengikuti nomor heat.
      *
-     * @param  array<int, array<string, mixed>>  $boxes
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return array<int, array<string, mixed>>
+     * @return Collection<int, EventRaceHeat>
      */
-    private function withActualHeats(array $boxes, string $key, Collection $heats): array
+    private function actualStageHeats(string $key, Collection $heats): Collection
     {
         $stage = match ($key) {
             'penyisihan' => 'heat',
@@ -667,6 +677,34 @@ class EventRaceBracketController extends Controller
         if ($key === 'penyisihan' && $actual->isEmpty()) {
             $actual = collect($heats->get('qualification', collect())->sortBy('number')->values());
         }
+
+        return $actual;
+    }
+
+    /**
+     * Jumlah peserta tiap heat asli, sejajar dengan urutan heat asli.
+     *
+     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @return array<int, int>
+     */
+    private function actualHeatSizes(string $key, Collection $heats): array
+    {
+        return $this->actualStageHeats($key, $heats)
+            ->map(fn (EventRaceHeat $heat): int => $heat->entries->count())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Tambahkan id heat dan baris peserta asli untuk form eksekusi.
+     *
+     * @param  array<int, array<string, mixed>>  $boxes
+     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @return array<int, array<string, mixed>>
+     */
+    private function withActualHeats(array $boxes, string $key, Collection $heats): array
+    {
+        $actual = $this->actualStageHeats($key, $heats);
 
         foreach ($boxes as $index => &$box) {
             /** @var EventRaceHeat|null $heat */
@@ -704,7 +742,7 @@ class EventRaceBracketController extends Controller
      *
      * @param  Collection<int, array{bib: ?string, name: string, registration_id: int}>  $athletes
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int}>
+     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int, status: string, time: string, points: int}>
      */
     private function sourceRows(string $key, Collection $athletes, Collection $heats): Collection
     {
@@ -714,33 +752,56 @@ class EventRaceBracketController extends Controller
             return $actual;
         }
 
-        $qualified = $actual
-            ->filter(fn (array $row): bool => $row['qualified'])
-            ->keyBy(fn (array $row): string => ($row['bib'] ?? '').'|'.$row['name']);
+        if ($actual->isNotEmpty()) {
+            // Heat asli sudah tersusun: urutannya (nomor heat, lalu lane)
+            // dipakai apa adanya. Mengurutkan ulang atlet per BIB akan
+            // menaruh atlet di heat yang salah dan membuat tombol cepatnya
+            // menunjuk formulir heat lain. Atlet yang belum masuk heat mana
+            // pun tetap didaftarkan sekali di akhir, tanpa entry.
+            $enteredIds = $actual
+                ->pluck('registration_id')
+                ->filter(fn (mixed $id): bool => $id !== null)
+                ->map(fn (mixed $id): int => (int) $id)
+                ->flip();
 
-        // Bangun peta entry_id berdasarkan registration_id dari baris aktual
-        $entryIdByRegId = $actual
-            ->filter(fn (array $row): bool => $row['registration_id'] !== null && $row['entry_id'] !== null)
-            ->keyBy(fn (array $row): int => (int) $row['registration_id'])
-            ->map(fn (array $row): int => (int) $row['entry_id']);
+            $notEntered = $athletes
+                ->filter(fn (array $athlete): bool => ! $enteredIds->has((int) ($athlete['registration_id'] ?? 0)))
+                ->map(fn (array $athlete): array => [
+                    'bib' => $athlete['bib'],
+                    'name' => $athlete['name'],
+                    'registration_id' => $athlete['registration_id'] ?? null,
+                    'entry_id' => null,
+                    'qualified' => false,
+                    'place' => null,
+                    'status' => 'pending',
+                    'time' => '',
+                    'points' => 0,
+                ])
+                ->values();
 
+            return $actual->values()->concat($notEntered)->values();
+        }
+
+        // Belum ada heat tersusun: seluruh atlet berkategori tetap tampil
+        // sekali, mengikuti urutan BIB dari daftar atlet.
         return $athletes
             ->map(fn (array $athlete): array => [
                 'bib' => $athlete['bib'],
                 'name' => $athlete['name'],
                 'registration_id' => $athlete['registration_id'] ?? null,
-                'entry_id' => $athlete['registration_id'] !== null && $entryIdByRegId->has($athlete['registration_id'])
-                    ? $entryIdByRegId->get($athlete['registration_id'])
-                    : null,
-                'qualified' => $qualified->has(($athlete['bib'] ?? '').'|'.$athlete['name']),
+                'entry_id' => null,
+                'qualified' => false,
                 'place' => null,
+                'status' => 'pending',
+                'time' => '',
+                'points' => 0,
             ])
             ->values();
     }
 
     /**
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int}>
+     * @return Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int, status: string, time: string, points: int}>
      */
     private function stageRows(string $key, Collection $heats): Collection
     {
@@ -762,15 +823,18 @@ class EventRaceBracketController extends Controller
                 'entry_id' => (int) $entry->id,
                 'qualified' => (bool) $entry->is_qualified,
                 'place' => $entry->place,
+                'status' => (string) $entry->status,
+                'time' => $entry->time_ms ? EventRaceEntry::formatTime($entry->time_ms) : '',
+                'points' => (int) $entry->points,
             ])
             ->values();
     }
 
     /**
      * @param  array<int, int>  $sizes
-     * @param  Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int}>  $source
+     * @param  Collection<int, array{bib: ?string, name: string, qualified: bool, place: ?int, registration_id: ?int, entry_id: ?int, status: string, time: string, points: int}>  $source
      * @param  array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}  $info
-     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int, registration_id: ?int, entry_id: ?int}>}>
+     * @return array<int, array{label: string, quota: string, slots: array<int, array{number: int, bib: ?string, name: string, qualified: bool, empty: bool, place: ?int, registration_id: ?int, entry_id: ?int, status: string, time: string, points: int}>}>
      */
     private function heatBoxes(array $sizes, Collection $source, array $info): array
     {
@@ -792,6 +856,9 @@ class EventRaceBracketController extends Controller
                     'place' => $row['place'] ?? null,
                     'registration_id' => $row['registration_id'] ?? null,
                     'entry_id' => $row['entry_id'] ?? null,
+                    'status' => (string) ($row['status'] ?? 'pending'),
+                    'time' => (string) ($row['time'] ?? ''),
+                    'points' => (int) ($row['points'] ?? 0),
                     'empty' => $row === null,
                 ];
             }
