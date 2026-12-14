@@ -1286,7 +1286,9 @@ class EventRaceFormatTest extends TestCase
         $response = $this->actingAs($owner)
             ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
             ->assertOk()
-            ->assertSee('data-race-quick', false)
+            ->assertDontSee('data-race-quick', false)
+            ->assertDontSee('slot-quick', false)
+            ->assertSee('data-bracket-edit', false)
             ->assertSee('Eksekusi heat')
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Susun peserta sekarang')
@@ -1310,7 +1312,7 @@ class EventRaceFormatTest extends TestCase
                 $response->getContent()
             );
             $this->assertStringContainsString(
-                'data-entry-id="'.$slot['entry_id'].'"',
+                'id="status-'.$slot['entry_id'].'"',
                 $response->getContent()
             );
         }

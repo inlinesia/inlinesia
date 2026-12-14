@@ -331,11 +331,9 @@ document.querySelectorAll('[data-race-heat]').forEach((heat) => {
     });
 });
 
-// Handler tombol cepat untuk slot bagan (bracket). Dropdown status,
-// posisi, dan tombol cepat kini berada di baris atlet yang sama, jadi
-// tombol cukup mengubah dropdown pada barisnya sendiri. Bila dropdown
-// tidak ditemukan di baris itu (struktur lama), dicari lewat formulir
-// eksekusi heat-nya sebagai cadangan.
+// Slot bagan: keputusan atlet cukup lewat dropdown status di kanan nama.
+// Tombol pensil memfokuskan dropdown atlet itu; memilih selain finis
+// mengosongkan posisi, memilih finis mengisi posisi kosong pertama.
 document.querySelectorAll('[data-race-bracket-slot]').forEach((slot) => {
     const heatBox = slot.closest('.heat-box');
     if (!heatBox) return;
@@ -343,41 +341,14 @@ document.querySelectorAll('[data-race-bracket-slot]').forEach((slot) => {
     const executeForm = heatBox.querySelector('form.execute-heat-form');
     if (!(executeForm instanceof HTMLFormElement)) return;
 
-    const statusSelectOf = (entryId) =>
-        slot.querySelector(`select[name="entries[${entryId}][status]"]`)
-        ?? executeForm.querySelector(`select[name="entries[${entryId}][status]"]`);
-
     slot.querySelectorAll('select[name$="[status]"]').forEach((select) => {
         if (!(select instanceof HTMLSelectElement)) return;
 
         select.addEventListener('change', () => {
-            if (select.value === 'finished') return;
-
             const placeInput = slot.querySelector('input[name$="[place]"]');
-            if (placeInput instanceof HTMLInputElement) {
-                placeInput.value = '';
-            }
-        });
-    });
-
-    slot.querySelectorAll('[data-race-quick]').forEach((button) => {
-        if (!(button instanceof HTMLButtonElement)) return;
-
-        button.addEventListener('click', () => {
-            const action = button.dataset.raceQuick;
-            const entryId = button.dataset.entryId;
-            if (!entryId) return;
-
-            const statusSelect = statusSelectOf(entryId);
-            if (!(statusSelect instanceof HTMLSelectElement)) return;
-
-            statusSelect.value = STATUS_BY_QUICK[action] ?? 'pending';
-
-            const row = statusSelect.closest('[data-race-bracket-slot]') ?? statusSelect.closest('.execute-heat-row');
-            const placeInput = row?.querySelector('input[name$="[place]"]');
             if (!(placeInput instanceof HTMLInputElement)) return;
 
-            if (statusSelect.value !== 'finished') {
+            if (select.value !== 'finished') {
                 placeInput.value = '';
                 return;
             }
@@ -397,6 +368,14 @@ document.querySelectorAll('[data-race-bracket-slot]').forEach((slot) => {
                     break;
                 }
             }
+        });
+    });
+
+    slot.querySelectorAll('[data-bracket-edit]').forEach((button) => {
+        if (!(button instanceof HTMLButtonElement)) return;
+
+        button.addEventListener('click', () => {
+            slot.querySelector('select[name$="[status]"]')?.focus();
         });
     });
 });

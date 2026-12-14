@@ -256,8 +256,9 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
+        justify-content: flex-end;
         gap: 4px;
-        margin-top: 5px;
+        flex-shrink: 0;
     }
 
     .tournament-bracket-page .slot-execute select,
@@ -285,11 +286,19 @@
         width: 70px;
     }
 
-    .tournament-bracket-page .slot-quick {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-top: 4px;
+    .tournament-bracket-page .slot-edit-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    .tournament-bracket-page .slot-edit-btn svg {
+        width: 14px;
+        height: 14px;
     }
 
     .tournament-bracket-page .slot-execute-note {
@@ -1206,11 +1215,10 @@
                                         <span>{{ $heat['label'] }}</span>
                                         <span class="quota">{{ $heat['quota'] }}</span>
                                     </div>
-                                    {{-- Eksekusi heat menyatu dengan baris atletnya: dropdown
-                                         status, posisi/waktu, dan tombol cepat selalu terlihat
-                                         untuk pengelola pada slot yang sudah punya entry.
-                                         Formulir Tunda terpisah di bawah (tidak boleh bersarang
-                                         di dalam formulir eksekusi) dan ditautkan lewat form=. --}}
+                                    {{-- Eksekusi heat menyatu dengan baris atletnya: di kanan
+                                         nama atlet hanya ada dropdown status (beserta posisi/
+                                         waktu) dan tombol pensil untuk fokus ke dropdown itu.
+                                         Tidak ada tombol cepat per atlet. --}}
                                     @if ($canManage && $currentSystem && $heat['id'])
                                         <form method="POST" action="{{ route('owner.events.race.bracket.heat.update', [$event, $heat['id']]) }}" class="execute-heat-form {{ $heat['done'] ? 'is-done' : '' }}">
                                             @csrf
@@ -1225,34 +1233,27 @@
                                                     <span class="slot-name is-empty">Menunggu peserta</span>
                                                 @else
                                                     <span class="slot-bib">{{ $slot['bib'] ?: '?' }}</span>
-                                                    <div class="slot-name">
-                                                        {{ $slot['name'] }}
-                                                        @if ($canManage && $currentSystem && $heat['id'] && $slot['entry_id'])
-                                                            <div class="slot-execute">
-                                                                <select id="status-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][status]" aria-label="Status {{ $slot['name'] }}">
-                                                                    @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
-                                                                        <option value="{{ $value }}" @selected($slot['status'] === $value)>{{ $label }}</option>
-                                                                    @endforeach
-                                                                </select>
-                                                                <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}">
-                                                                @if ($currentSystem === 'timer')
-                                                                    <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}">
-                                                                @else
-                                                                    <span class="slot-place">{{ $slot['status'] === 'finished' && $slot['points'] ? $slot['points'].' poin' : '?' }}</span>
-                                                                @endif
-                                                            </div>
-                                                            <div class="slot-quick">
-                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="win" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status finis {{ $slot['name'] }}">Finis</button>
-                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="no_show" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status tidak muncul {{ $slot['name'] }}">Tidak muncul</button>
-                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="dnf" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status DNF {{ $slot['name'] }}">DNF</button>
-                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="dsq" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status DSQ {{ $slot['name'] }}">DSQ</button>
-                                                                <button type="button" class="bracket-btn bracket-btn-small" data-race-quick="pending" data-entry-id="{{ $slot['entry_id'] }}" aria-label="Set status ulangi {{ $slot['name'] }}">Ulangi</button>
-                                                                <button type="submit" class="bracket-btn bracket-btn-small" form="bracket-postpone-{{ $slot['entry_id'] }}" aria-label="Tunda {{ $slot['name'] }}">Tunda</button>
-                                                            </div>
-                                                        @elseif ($canManage && ! $slot['entry_id'])
-                                                            <span class="slot-execute-note">Belum masuk heat — simpan ulang pengaturan babak agar ikut tersusun.</span>
-                                                        @endif
-                                                    </div>
+                                                    <span class="slot-name">{{ $slot['name'] }}</span>
+                                                    @if ($canManage && $currentSystem && $heat['id'] && $slot['entry_id'])
+                                                        <div class="slot-execute">
+                                                            <select id="status-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][status]" aria-label="Status {{ $slot['name'] }}">
+                                                                @foreach (['finished' => 'Finis', 'no_show' => 'Tidak muncul', 'dnf' => 'DNF', 'dsq' => 'DSQ', 'pending' => 'Ulangi'] as $value => $label)
+                                                                    <option value="{{ $value }}" @selected($slot['status'] === $value)>{{ $label }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                            <input type="number" class="slot-place-input" id="place-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][place]" value="{{ $slot['status'] === 'finished' ? $slot['place'] : '' }}" min="1" max="99" placeholder="Posisi" aria-label="Posisi {{ $slot['name'] }}">
+                                                            @if ($currentSystem === 'timer')
+                                                                <input type="text" class="slot-time-input" id="time-{{ $slot['entry_id'] }}" name="entries[{{ $slot['entry_id'] }}][time]" value="{{ $slot['time'] }}" placeholder="Waktu" aria-label="Waktu {{ $slot['name'] }}">
+                                                            @else
+                                                                <span class="slot-place">{{ $slot['status'] === 'finished' && $slot['points'] ? $slot['points'].' poin' : '?' }}</span>
+                                                            @endif
+                                                            <button type="button" class="bracket-btn-small slot-edit-btn" data-bracket-edit aria-label="Ubah keputusan {{ $slot['name'] }}" title="Ubah keputusan">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>
+                                                            </button>
+                                                        </div>
+                                                    @elseif ($canManage && ! $slot['entry_id'])
+                                                        <span class="slot-execute-note">Belum masuk heat — simpan ulang pengaturan babak agar ikut tersusun.</span>
+                                                    @endif
                                                     @if ($slot['place'])
                                                         <span class="slot-place">#{{ $slot['place'] }}</span>
                                                     @elseif ($slot['qualified'])
@@ -1266,13 +1267,6 @@
                                     @if ($canManage && $currentSystem && $heat['id'])
                                             <button type="submit" class="execute-heat-btn">Eksekusi heat</button>
                                         </form>
-                                        @foreach ($heat['slots'] as $slot)
-                                            @if ($slot['entry_id'])
-                                                <form id="bracket-postpone-{{ $slot['entry_id'] }}" method="POST" action="{{ route('owner.events.race.entry.postpone', [$event, $slot['entry_id']]) }}" data-confirm="Tunda {{ $slot['name'] }}? Dia akan balapan di urutan paling akhir, dan atlet lain maju mengisi tempatnya.">
-                                                    @csrf
-                                                </form>
-                                            @endif
-                                        @endforeach
                                     @elseif ($canManage && ! $heat['id'])
                                         <p class="heat-box-note">Heat ini belum tersusun. Penyisihan tersusun otomatis saat pengaturan babak disimpan; tahap berikutnya tersusun otomatis setelah tahap sebelumnya selesai dieksekusi.</p>
                                     @endif
