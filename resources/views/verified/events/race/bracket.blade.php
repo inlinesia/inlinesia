@@ -1391,10 +1391,9 @@
                                     </div>
 
                                     @if ($canManage && $currentSystem && $heat['id'])
-                                            <button type="submit" class="execute-heat-btn">Eksekusi heat</button>
                                         </form>
                                     @elseif ($canManage && ! $heat['id'])
-                                        <p class="heat-box-note">Heat ini belum tersusun. Penyisihan tersusun otomatis saat pengaturan babak disimpan; tahap berikutnya tersusun otomatis setelah tahap sebelumnya selesai dieksekusi.</p>
+                                        <p class="heat-box-note">Heat ini belum tersusun. Penyisihan tersusun otomatis saat pengaturan babak disimpan; tahap berikutnya tersusun otomatis dari hasil tahap sebelumnya yang sudah dieksekusi.</p>
                                     @endif
                                 </div>
                             @empty

@@ -10,7 +10,6 @@ use App\Models\EventRaceHeat;
 use App\Models\EventRegistration;
 use App\Services\ChampionHistory;
 use App\Services\RaceHeatBuilder;
-use App\Services\RaceStandings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -33,10 +32,7 @@ class EventRaceBracketController extends Controller
         'podium' => 'Podium',
     ];
 
-    public function __construct(
-        private readonly RaceHeatBuilder $heats,
-        private readonly RaceStandings $standings,
-    ) {}
+    public function __construct(private readonly RaceHeatBuilder $heats) {}
 
     /** Halaman bagan turnamen: penyisihan → perempat final → semifinal → final → juara. */
     public function show(Request $request, Event $event): View
@@ -348,7 +344,7 @@ class EventRaceBracketController extends Controller
 
         Cache::forget(ChampionHistory::CACHE_KEY);
 
-        $this->arrangeNextStageIfComplete($event, $heat, $setting, $nextStage);
+        $this->arrangeNextStageFromCurrentResults($event, $heat, $setting, $nextStage);
 
         return back()->with('status', 'Hasil '.$heat->label.' tersimpan.');
     }
@@ -491,12 +487,16 @@ class EventRaceBracketController extends Controller
     }
 
     /**
-     * Susun tahap berikutnya otomatis setelah seluruh heat tahap ini
-     * selesai dieksekusi dari bagan. Pengaturan babak yang tersimpan
-     * menentukan peserta dan ukuran heat tahap berikutnya; tidak ada
-     * tombol susun terpisah yang perlu ditekan panitia.
+     * Susun tahap berikutnya otomatis dari hasil tahap ini yang sudah
+     * masuk, setiap kali ada heat yang dieksekusi dari bagan. Dengan ini
+     * atlet yang sudah lolos langsung terlihat di kolom babak berikutnya
+     * tanpa menunggu seluruh heat (dan seluruh gender) selesai. Penyusunan
+     * ulang aman selama tahap berikutnya belum punya hasil; begitu tahap
+     * berikutnya mulai dieksekusi, susunannya tidak disentuh lagi.
+     * Pengaturan babak yang tersimpan menentukan peserta dan ukuran heat
+     * tahap berikutnya; tidak ada tombol susun terpisah yang perlu ditekan.
      */
-    private function arrangeNextStageIfComplete(
+    private function arrangeNextStageFromCurrentResults(
         Event $event,
         EventRaceHeat $heat,
         EventCategoryRaceSetting $setting,
@@ -506,17 +506,16 @@ class EventRaceBracketController extends Controller
             return;
         }
 
-        $alreadyArranged = $event->raceHeats()
+        $nextStageStarted = $event->raceHeats()
             ->where('category', $heat->category)
             ->where('race', $heat->race)
             ->where('stage', $nextStage)
-            ->exists();
-        if ($alreadyArranged) {
-            return;
-        }
-
-        $progress = $this->standings->stageProgress($event, $heat->category, $heat->race, (string) $heat->stage);
-        if (! $progress['complete']) {
+            ->with('entries')
+            ->get()
+            ->contains(fn (EventRaceHeat $nextHeat): bool => $nextHeat->entries->contains(
+                fn (EventRaceEntry $entry): bool => ! $entry->isAwaitingRace()
+            ));
+        if ($nextStageStarted) {
             return;
         }
 

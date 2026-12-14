@@ -1296,7 +1296,7 @@ class EventRaceFormatTest extends TestCase
             ->assertSee('Tandai Diskualifikasi')
             ->assertDontSee('>DNF<', false)
             ->assertDontSee('>DSQ<', false)
-            ->assertSee('Eksekusi heat')
+            ->assertDontSee('Eksekusi heat')
             ->assertDontSee('Siapkan peserta')
             ->assertDontSee('Susun peserta sekarang')
             ->assertSee('min-width: 1400px', false)
@@ -1335,6 +1335,7 @@ class EventRaceFormatTest extends TestCase
         // perlu ditekan.
         $bracketParams = ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom'];
 
+        $heatResultsEntered = 0;
         foreach ($event->raceHeats()->where('stage', 'heat')->orderBy('number')->get() as $heat) {
             $payload = [];
             foreach ($heat->entries()->orderBy('lane')->get() as $index => $entry) {
@@ -1347,6 +1348,18 @@ class EventRaceFormatTest extends TestCase
                     'entries' => $payload,
                 ])
                 ->assertRedirect();
+
+            $heatResultsEntered++;
+
+            if ($heatResultsEntered === 1) {
+                // Baru satu heat dieksekusi, tetapi atlet yang lolos dari
+                // heat itu sudah harus tampil di babak berikutnya.
+                $this->assertGreaterThan(
+                    0,
+                    $event->raceHeats()->where('stage', 'perempatfinal')->count(),
+                    'Perempat final harus tersusun dari heat pertama yang selesai dieksekusi.'
+                );
+            }
         }
 
         $this->assertGreaterThan(
