@@ -183,6 +183,7 @@ class EventRaceBracketController extends Controller
         // disimpan sebagai "sudah disetel": babak itu tetap memakai
         // default satu heat berisi seluruh peserta lolosnya.
         $previousConfig = $setting->bracketConfig();
+        $previousLadder = $setting->stageLadder();
         $persistedConfig = $config;
         foreach (self::STAGE_ORDER as $key) {
             if ($key !== 'penyisihan'
@@ -206,6 +207,12 @@ class EventRaceBracketController extends Controller
         // di belakang layar, jadi tombol eksekusi di bagan bisa langsung
         // dipakai tanpa langkah susun terpisah.
         $this->arrangePenyisihanIfNeeded($event, $setting);
+
+        // Babak yang baru diaktifkan di tengah tangga (misalnya semifinal
+        // disetel Normal setelah final sudah terisi) mengambil alih data
+        // babak sesudahnya: peserta final mundur menjadi peserta semifinal
+        // dan final dikosongkan untuk diisi ulang dari semifinal.
+        $this->moveLaterStageDataBackToInsertedStages($event, $setting, $previousLadder);
 
         return redirect()
             ->route('owner.events.race.bracket', array_filter([
@@ -498,6 +505,183 @@ class EventRaceBracketController extends Controller
         }
 
         $this->heats->buildHeats($event, $setting);
+    }
+
+    /**
+     * Babak yang baru diaktifkan di tengah tangga setelah data terlanjur
+     * tersusun di babak sesudahnya menarik data itu mundur: peserta babak
+     * sesudahnya menjadi peserta babak yang baru, dan babak sesudahnya
+     * dikosongkan untuk diisi ulang dari babak barunya. Contoh: semifinal
+     * disetel Normal setelah final terisi, maka peserta final mundur
+     * menjadi peserta semifinal. Berlaku sama untuk perempat final, dan
+     * bila beberapa babak disisipkan sekaligus, tiap babak bergeser mundur
+     * satu tahap berurutan dari babak yang paling baru disisipkan.
+     */
+    private function moveLaterStageDataBackToInsertedStages(
+        Event $event,
+        EventCategoryRaceSetting $setting,
+        array $previousLadder,
+    ): void {
+        $newLadder = $setting->stageLadder();
+
+        $insertedIndexes = [];
+        foreach ($newLadder as $index => $stage) {
+            if (! in_array($stage, $previousLadder, true)) {
+                $insertedIndexes[] = $index;
+            }
+        }
+
+        if ($insertedIndexes === []) {
+            return;
+        }
+
+        // Tahap terakhir yang baru ditambahkan tidak punya babak sesudahnya
+        // untuk ditarik mundur; susun langsung dari hasil tahap sebelumnya
+        // bila sudah ada yang finis.
+        $lastIndex = count($newLadder) - 1;
+        if (in_array($lastIndex, $insertedIndexes, true)) {
+            $this->heats->advance($event, $setting, $newLadder[$lastIndex]);
+        }
+
+        $earliestInserted = min($insertedIndexes);
+        for ($index = $earliestInserted; $index < $lastIndex; $index++) {
+            $this->moveStageEntriesBack($event, $setting, $newLadder[$index], $newLadder[$index + 1]);
+        }
+    }
+
+    /**
+     * Pindahkan peserta satu babak (sumber) menjadi peserta babak
+     * sebelumnya (tujuan): entry sumber dihapus bersama heat-nya, lalu
+     * heat tujuan baru dibuat dari registrasi yang sama per gender,
+     * berstatus menunggu. Hasil lama di babak sumber ikut terhapus karena
+     * babak itu harus dilombakan ulang setelah babak barunya.
+     */
+    private function moveStageEntriesBack(
+        Event $event,
+        EventCategoryRaceSetting $setting,
+        string $targetStage,
+        string $sourceStage,
+    ): void {
+        $sourceHeats = $event->raceHeats()
+            ->where('category', $setting->category)
+            ->where('race', $setting->race)
+            ->where('stage', $sourceStage)
+            ->with('entries.registration')
+            ->orderBy('number')
+            ->get();
+
+        if ($sourceHeats->isEmpty()) {
+            return;
+        }
+
+        /** @var array<string, array<int, EventRegistration>> $cohorts */
+        $cohorts = [];
+        $seen = [];
+        foreach ($sourceHeats as $sourceHeat) {
+            $gender = (string) $sourceHeat->gender;
+            foreach ($sourceHeat->entries->sortBy('lane') as $entry) {
+                $registration = $entry->registration;
+                if ($registration === null || isset($seen[$gender][$registration->id])) {
+                    continue;
+                }
+
+                $seen[$gender][$registration->id] = true;
+                $cohorts[$gender][] = $registration;
+            }
+        }
+
+        $cohorts = array_filter($cohorts);
+        if ($cohorts === []) {
+            return;
+        }
+
+        $stageKey = match ($targetStage) {
+            'perempatfinal' => 'perempatfinal',
+            'semi_final' => 'semifinal',
+            'final' => 'final',
+            default => 'penyisihan',
+        };
+        $explicitPerHeat = $setting->bracketStagePerHeat($stageKey);
+        $stageLabel = EventRaceHeat::STAGES[$targetStage] ?? ucfirst($targetStage);
+
+        DB::transaction(function () use ($event, $setting, $targetStage, $sourceStage, $cohorts, $explicitPerHeat, $stageLabel): void {
+            $event->raceHeats()
+                ->where('category', $setting->category)
+                ->where('race', $setting->race)
+                ->where('stage', $targetStage)
+                ->delete();
+            $event->raceHeats()
+                ->where('category', $setting->category)
+                ->where('race', $setting->race)
+                ->where('stage', $sourceStage)
+                ->delete();
+
+            foreach ($cohorts as $gender => $registrations) {
+                $perHeat = max(1, $explicitPerHeat ?? count($registrations));
+
+                if ($setting->opponent_scope === 'same_club') {
+                    $byClub = [];
+                    foreach ($registrations as $registration) {
+                        $byClub[trim((string) ($registration->club_name ?? '')) ?: '__without_club__'][] = $registration;
+                    }
+                    $chunks = array_values(array_map(
+                        fn (array $rows): array => array_chunk($rows, $perHeat),
+                        array_values($byClub),
+                    ));
+                    $chunks = array_merge([], ...$chunks);
+                } else {
+                    $chunks = array_chunk($registrations, $perHeat);
+                }
+
+                $group = $event->raceGroups()
+                    ->where('category', $setting->category)
+                    ->where('race', $setting->race)
+                    ->where('gender', $gender)
+                    ->where('stage', $targetStage)
+                    ->orderBy('number')
+                    ->first()
+                    ?? EventRaceGroup::create([
+                        'event_id' => $event->id,
+                        'category' => $setting->category,
+                        'race' => $setting->race,
+                        'gender' => $gender,
+                        'stage' => $targetStage,
+                        'number' => 1,
+                    ]);
+
+                $number = 0;
+                foreach ($chunks as $chunk) {
+                    $number++;
+                    $heat = EventRaceHeat::create([
+                        'event_id' => $event->id,
+                        'event_race_group_id' => $group->id,
+                        'category' => $setting->category,
+                        'race' => $setting->race,
+                        'gender' => $gender,
+                        'stage' => $targetStage,
+                        'number' => $number,
+                        'label' => $stageLabel.' '.$number,
+                        'status' => 'draft',
+                        'lanes_count' => count($chunk),
+                    ]);
+
+                    foreach (array_values($chunk) as $index => $registration) {
+                        EventRaceEntry::create([
+                            'event_race_heat_id' => $heat->id,
+                            'event_id' => $event->id,
+                            'event_registration_id' => $registration->id,
+                            'category' => $setting->category,
+                            'race' => $setting->race,
+                            'gender' => in_array((string) $registration->gender, ['male', 'female'], true)
+                                ? (string) $registration->gender
+                                : 'unknown',
+                            'lane' => $index + 1,
+                            'status' => EventRaceEntry::STATUS_PENDING,
+                        ]);
+                    }
+                }
+            }
+        });
     }
 
     /**

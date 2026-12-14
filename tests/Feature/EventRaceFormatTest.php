@@ -1401,6 +1401,106 @@ class EventRaceFormatTest extends TestCase
             ->assertDontSee('Eksekusi heat');
     }
 
+    public function test_inserting_semifinal_after_final_moves_finalists_back_to_semifinal(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 2,
+            'qualify_count' => 1,
+            'stages' => 'direct_final',
+            'finalists' => 2,
+        ]);
+        $this->makeEntrants($event, 4, ['Klub Inline Demo']);
+        $this->buildHeats($event);
+
+        $this->executeEveryHeatViaBracket($owner, $event, 'heat', 'penyisihan');
+
+        $finalHeat = $event->raceHeats()->where('stage', 'final')->sole();
+        $finalistIds = $finalHeat->entries()->orderBy('lane')->pluck('event_registration_id')->sort()->values()->all();
+
+        $this->executeEveryHeatViaBracket($owner, $event, 'final', 'final');
+        $this->assertSame(2, $finalHeat->entries()->where('status', 'finished')->count());
+
+        // Semifinal baru diaktifkan setelah final selesai dieksekusi:
+        // peserta final mundur menjadi peserta semifinal.
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'system' => 'qualification',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'perempatfinal' => ['mode' => 'skip', 'per_heat' => 2, 'advance' => 1],
+                    'semifinal' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'final' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(0, $event->raceHeats()->where('stage', 'final')->count());
+
+        $semifinalHeats = $event->raceHeats()->where('stage', 'semi_final')->with('entries')->orderBy('number')->get();
+
+        $this->assertCount(1, $semifinalHeats);
+        $this->assertSame(
+            $finalistIds,
+            $semifinalHeats->first()->entries->pluck('event_registration_id')->sort()->values()->all()
+        );
+        $this->assertTrue($semifinalHeats->first()->entries->every(
+            fn (EventRaceEntry $entry): bool => $entry->status === EventRaceEntry::STATUS_PENDING
+        ));
+    }
+
+    public function test_inserting_perempatfinal_after_final_moves_finalists_back_to_perempatfinal(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 2,
+            'qualify_count' => 1,
+            'stages' => 'direct_final',
+            'finalists' => 2,
+        ]);
+        $this->makeEntrants($event, 4, ['Klub Inline Demo']);
+        $this->buildHeats($event);
+
+        $this->executeEveryHeatViaBracket($owner, $event, 'heat', 'penyisihan');
+
+        $finalistIds = $event->raceHeats()->where('stage', 'final')->sole()
+            ->entries()->orderBy('lane')->pluck('event_registration_id')->sort()->values()->all();
+
+        // Perempat final baru diaktifkan setelah final terbentuk: peserta
+        // final mundur menjadi peserta perempat final.
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'system' => 'qualification',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'perempatfinal' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'semifinal' => ['mode' => 'skip', 'per_heat' => 2, 'advance' => 1],
+                    'final' => ['mode' => 'normal', 'per_heat' => 2, 'advance' => 1],
+                    'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(0, $event->raceHeats()->where('stage', 'final')->count());
+
+        $perempatHeats = $event->raceHeats()->where('stage', 'perempatfinal')->with('entries')->orderBy('number')->get();
+
+        $this->assertCount(1, $perempatHeats);
+        $this->assertSame(
+            $finalistIds,
+            $perempatHeats->first()->entries->pluck('event_registration_id')->sort()->values()->all()
+        );
+    }
+
     public function test_nine_qualifiers_from_three_heats_default_to_one_next_heat_when_unset(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
@@ -1983,6 +2083,24 @@ class EventRaceFormatTest extends TestCase
     {
         app(RaceHeatBuilder::class)
             ->buildHeats($event, $event->raceSettingFor($category, $race));
+    }
+
+    /** Eksekusi semua heat satu tahap lewat endpoint bagan, semua finis berurutan lane. */
+    private function executeEveryHeatViaBracket(User $owner, Event $event, string $stage, string $formStage): void
+    {
+        foreach ($event->raceHeats()->where('stage', $stage)->orderBy('number')->get() as $heat) {
+            $payload = [];
+            foreach ($heat->entries()->orderBy('lane')->get() as $index => $entry) {
+                $payload[$entry->id] = ['status' => 'finished', 'place' => $index + 1];
+            }
+
+            $this->actingAs($owner)
+                ->patch(route('owner.events.race.bracket.heat.update', [$event, $heat]), [
+                    'stage' => $formStage,
+                    'entries' => $payload,
+                ])
+                ->assertRedirect();
+        }
     }
 
     /**
