@@ -29,7 +29,6 @@ class EventRaceBracketController extends Controller
         'perempatfinal' => 'Perempat Final',
         'semifinal' => 'Semifinal',
         'final' => 'Final',
-        'podium' => 'Podium',
     ];
 
     public function __construct(private readonly RaceHeatBuilder $heats) {}
@@ -79,7 +78,7 @@ class EventRaceBracketController extends Controller
         $config = $setting->bracketConfig();
         $projection = $this->projection($athletes->count(), $config, $setting);
         $columns = $this->columns($athletes, $heats, $projection);
-        $podium = $this->podium($setting, $heats, $projection);
+        $podium = $this->podium($setting, $heats);
 
         return view('verified.events.race.bracket', [
             'canManage' => $canManage,
@@ -89,10 +88,10 @@ class EventRaceBracketController extends Controller
             'gender' => $gender,
             'genderLabel' => $genderLabel,
             'setting' => $setting,
-            'stageSettings' => collect(self::STAGE_LABELS)
-                ->map(fn (string $label, string $key): array => [
+            'stageSettings' => collect(self::STAGE_ORDER)
+                ->map(fn (string $key): array => [
                     'key' => $key,
-                    'label' => $label,
+                    'label' => self::STAGE_LABELS[$key],
                     'mode' => $config[$key]['mode'],
                     'per_heat' => $config[$key]['per_heat'],
                     'advance' => $config[$key]['advance'],
@@ -104,7 +103,6 @@ class EventRaceBracketController extends Controller
             'currentSystem' => $setting->bracketSystem(),
             'columns' => $columns,
             'podium' => $podium,
-            'showsPodium' => $config['podium']['mode'] !== 'skip',
             'hasBracketData' => $athletes->isNotEmpty()
                 || $heats->contains(fn (Collection $stageHeats): bool => $stageHeats->isNotEmpty())
                 || collect($podium)->contains(fn (array $winner): bool => ! $winner['empty']),
@@ -153,20 +151,8 @@ class EventRaceBracketController extends Controller
             ];
         }
 
-        // Podium tetap menjadi tujuan akhir; pengaturannya ikut disimpan
-        // walaupun tidak ada babak setelahnya.
-        $podiumStage = array_merge([
-            'mode' => 'normal',
-            'per_heat' => 1,
-            'advance' => 1,
-        ], $validated['stages']['podium'] ?? []);
-        $podiumPerHeat = max(1, (int) $podiumStage['per_heat']);
-
-        $config['podium'] = [
-            'mode' => (string) $podiumStage['mode'],
-            'per_heat' => $podiumPerHeat,
-            'advance' => max(1, min($podiumPerHeat, (int) $podiumStage['advance'])),
-        ];
+        // Podium adalah keputusan akhir, bukan babak: tidak ada konfigurasi
+        // heat atau pengaturan babak podium yang disimpan.
         $config['system'] = $scheme;
 
         $projection = $this->projection($entrantCount, $config);
@@ -1238,6 +1224,7 @@ class EventRaceBracketController extends Controller
                 'place' => $entry->place,
                 'status' => (string) $entry->status,
                 'time' => $entry->time_ms ? EventRaceEntry::formatTime($entry->time_ms) : '',
+                'time_ms' => $entry->time_ms !== null ? (int) $entry->time_ms : null,
                 'points' => (int) $entry->points,
             ])
             ->values();
@@ -1303,33 +1290,48 @@ class EventRaceBracketController extends Controller
     }
 
     /**
-     * Podium juara dari hasil final, atau dari babak yang diatur
-     * "langsung podium". Kursi tetap tampil kosong sampai pemenangnya ada.
+     * Podium juara diambil dari babak terakhir yang dijalankan pada tangga
+     * babak: final biasa, atau babak mana pun yang diatur "langsung podium".
+     * Kursi tetap tampil kosong sampai pemenangnya ada.
      *
      * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
-     * @param  array<string, array{mode: string, per_heat: int, advance: int, incoming: int, heats: int, advancing: int}>  $projection
      * @return array<int, array{rank: int, bib: ?string, name: string, empty: bool}>
      */
-    private function podium(EventCategoryRaceSetting $setting, Collection $heats, array $projection): array
+    private function podium(EventCategoryRaceSetting $setting, Collection $heats): array
     {
-        $rows = $this->stageRows('final', $heats)
+        $ladder = $setting->stageLadder();
+        $lastStage = $ladder[array_key_last($ladder)] ?? 'heat';
+
+        $stageKey = match ($lastStage) {
+            'perempatfinal' => 'perempatfinal',
+            'semi_final' => 'semifinal',
+            'final' => 'final',
+            default => 'penyisihan',
+        };
+
+        $system = $setting->bracketSystem() ?? (string) $setting->scoring_system;
+
+        // Babak terakhir bisa terdiri dari beberapa heat, jadi peringkat
+        // disusun lintas heat memakai aturan sistem nilai yang aktif.
+        $rows = $this->stageRows($stageKey, $heats)
             ->filter(fn (array $row): bool => $row['place'] !== null)
-            ->sortBy(fn (array $row): int => (int) $row['place'])
+            ->unique(fn (array $row): int => (int) $row['registration_id'])
+            ->sort(function (array $left, array $right) use ($system): int {
+                $leftTime = $left['time_ms'] ?? PHP_INT_MAX;
+                $rightTime = $right['time_ms'] ?? PHP_INT_MAX;
+                $leftPlace = $left['place'] ?? PHP_INT_MAX;
+                $rightPlace = $right['place'] ?? PHP_INT_MAX;
+
+                return match ($system) {
+                    'timer' => [$leftTime, $leftPlace, $left['registration_id']]
+                        <=> [$rightTime, $rightPlace, $right['registration_id']],
+                    'points' => [-$left['points'], $leftPlace, $leftTime, $left['registration_id']]
+                        <=> [-$right['points'], $rightPlace, $rightTime, $right['registration_id']],
+                    default => [$leftPlace, $leftTime, $left['registration_id']]
+                        <=> [$rightPlace, $rightTime, $right['registration_id']],
+                };
+            })
             ->values();
-
-        if ($rows->isEmpty()) {
-            $podiumStage = collect($projection)
-                ->filter(fn (array $stage): bool => $stage['mode'] === 'podium')
-                ->keys()
-                ->last();
-
-            if ($podiumStage !== null) {
-                $rows = $this->stageRows($podiumStage, $heats)
-                    ->filter(fn (array $row): bool => $row['qualified'])
-                    ->sortBy(fn (array $row): int => (int) ($row['place'] ?? PHP_INT_MAX))
-                    ->values();
-            }
-        }
 
         return collect(range(1, max(1, (int) $setting->champion_count)))
             ->map(function (int $rank) use ($rows): array {

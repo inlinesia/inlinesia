@@ -1245,6 +1245,54 @@ class EventRaceFormatTest extends TestCase
         $this->assertSame('semi_final', $setting->decidingStage());
     }
 
+    public function test_winners_of_a_langsung_podium_stage_fill_the_podium(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 4,
+            'qualify_count' => 2,
+            'stages' => 'perempatfinal',
+            'champion_count' => 3,
+        ]);
+        $this->makeEntrants($event, 16);
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'system' => 'qualification',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                    'perempatfinal' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 1],
+                    'semifinal' => ['mode' => 'podium', 'per_heat' => 4, 'advance' => 1],
+                    'final' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 1],
+                    'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->executeEveryHeatViaBracket($owner, $event, 'heat', 'penyisihan');
+        $this->executeEveryHeatViaBracket($owner, $event, 'perempatfinal', 'perempatfinal');
+        $this->executeEveryHeatViaBracket($owner, $event, 'semi_final', 'semifinal');
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk()
+            // Podium bukan babak lagi: tidak ada pengaturan heat podium.
+            ->assertDontSee('stages[podium][mode]', false)
+            ->assertSee('Podium Juara');
+
+        $winnerName = $event->raceHeats()->where('stage', 'semi_final')->sole()
+            ->entries()->orderBy('place')->first()->registration->participant_name;
+
+        $champion = collect($response->viewData('podium'))->firstWhere('rank', 1);
+
+        $this->assertFalse($champion['empty']);
+        $this->assertSame($winnerName, $champion['name']);
+    }
+
     public function test_the_bracket_executes_a_heat_and_marks_qualifiers(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
