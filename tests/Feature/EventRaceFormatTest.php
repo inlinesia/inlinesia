@@ -1150,7 +1150,12 @@ class EventRaceFormatTest extends TestCase
 
         $response = $this->actingAs($owner)
             ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('id="bracketDialogTimeHours"', false)
+            ->assertSee('id="bracketDialogTimeMinutes"', false)
+            ->assertSee('id="bracketDialogTimeSeconds"', false)
+            ->assertSee('id="bracketDialogTimeMilliseconds"', false)
+            ->assertSee('placeholder="000"', false);
         $columns = collect($response->viewData('columns'))->keyBy('key');
 
         $this->assertSame(9, $columns['perempatfinal']['incoming']);

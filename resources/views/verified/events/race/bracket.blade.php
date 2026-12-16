@@ -367,6 +367,29 @@
         font-weight: 700;
     }
 
+    /* Waktu finis sistem timer: jam : menit : detik : milidetik. */
+    .tournament-bracket-page .bracket-time-field {
+        grid-column: 1 / -1;
+    }
+
+    .tournament-bracket-page .bracket-time-inputs {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr auto 1.4fr;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .tournament-bracket-page .bracket-time-inputs input {
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+    }
+
+    .tournament-bracket-page .bracket-time-separator {
+        color: var(--text-secondary, #475569);
+        font-weight: 800;
+    }
+
     .tournament-bracket-page .bracket-dialog-error {
         margin: 0;
         padding: 9px 12px;
@@ -1563,10 +1586,18 @@
                             <input type="number" id="bracketDialogPoints" min="0" max="9999" inputmode="numeric" placeholder="0, 5, 10, …">
                         </label>
                     @elseif ($currentSystem === 'timer')
-                        <label class="bracket-dialog-field" id="bracketDialogTimeField">
-                            Waktu Finis
-                            <input type="text" id="bracketDialogTime" maxlength="20" inputmode="numeric" placeholder="1:23.45">
-                        </label>
+                        <div class="bracket-dialog-field bracket-time-field" id="bracketDialogTimeField" role="group" aria-labelledby="bracketDialogTimeLabel">
+                            <span id="bracketDialogTimeLabel">Waktu Finis · jam:menit:detik:milidetik</span>
+                            <div class="bracket-time-inputs">
+                                <input type="text" id="bracketDialogTimeHours" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Jam">
+                                <span class="bracket-time-separator" aria-hidden="true">:</span>
+                                <input type="text" id="bracketDialogTimeMinutes" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Menit">
+                                <span class="bracket-time-separator" aria-hidden="true">:</span>
+                                <input type="text" id="bracketDialogTimeSeconds" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Detik">
+                                <span class="bracket-time-separator" aria-hidden="true">:</span>
+                                <input type="text" id="bracketDialogTimeMilliseconds" inputmode="numeric" maxlength="3" placeholder="000" aria-label="Milidetik">
+                            </div>
+                        </div>
                     @endif
                 </div>
 
@@ -1616,8 +1647,13 @@
         const dialogCurrent = document.getElementById('bracketAthleteDialogCurrent');
         const dialogPlace = document.getElementById('bracketDialogPlace');
         const dialogPoints = document.getElementById('bracketDialogPoints');
-        const dialogTime = document.getElementById('bracketDialogTime');
         const dialogTimeField = document.getElementById('bracketDialogTimeField');
+        const dialogTimeInputs = [
+            document.getElementById('bracketDialogTimeHours'),
+            document.getElementById('bracketDialogTimeMinutes'),
+            document.getElementById('bracketDialogTimeSeconds'),
+            document.getElementById('bracketDialogTimeMilliseconds'),
+        ];
         const dialogError = document.getElementById('bracketDialogError');
 
         let activeForm = null;
@@ -1625,6 +1661,85 @@
         let activePlace = null;
         let activePoints = null;
         let activeTime = null;
+
+        const padTimePart = (value, length) => String(value).padStart(length, '0');
+
+        // Waktu tersimpan di server berbentuk mm:ss.ddd (mis. "1:23.450").
+        // Ubah ke milidetik agar bisa ditampilkan sebagai jam:menit:detik:milidetik.
+        const storedTimeToMilliseconds = (raw) => {
+            const match = /^(?:(\d+):)?([0-9]{1,2})(?:[.,](\d{1,3}))?$/.exec(raw.trim());
+            if (!match) {
+                return null;
+            }
+            const minutes = Number.parseInt(match[1] ?? '0', 10);
+            const seconds = Number.parseInt(match[2], 10);
+            const milliseconds = Number.parseInt((match[3] ?? '').padEnd(3, '0') || '0', 10);
+            if (seconds > 59) {
+                return null;
+            }
+
+            return ((minutes * 60) + seconds) * 1000 + milliseconds;
+        };
+
+        const fillDialogTime = (milliseconds) => {
+            const parts = milliseconds === null
+                ? ['', '', '', '']
+                : [
+                    padTimePart(Math.floor(milliseconds / 3600000), 2),
+                    padTimePart(Math.floor((milliseconds % 3600000) / 60000), 2),
+                    padTimePart(Math.floor((milliseconds % 60000) / 1000), 2),
+                    padTimePart(milliseconds % 1000, 3),
+                ];
+            dialogTimeInputs.forEach((input, index) => {
+                if (input instanceof HTMLInputElement) {
+                    input.value = parts[index];
+                }
+            });
+        };
+
+        // Baca empat bagian waktu. Hasilnya { error, focus } bila belum sah,
+        // atau { value } dalam bentuk mm:ss.ddd yang diterima server.
+        const readDialogTime = () => {
+            const numbers = dialogTimeInputs.map((input) => {
+                if (!(input instanceof HTMLInputElement) || input.value.trim() === '') {
+                    return 0;
+                }
+
+                return Number.parseInt(input.value.trim(), 10);
+            });
+            if (numbers.some((value) => !Number.isFinite(value))) {
+                return { error: 'Waktu hanya boleh berisi angka.', focus: 0 };
+            }
+            if (numbers[1] > 59) {
+                return { error: 'Menit maksimal 59.', focus: 1 };
+            }
+            if (numbers[2] > 59) {
+                return { error: 'Detik maksimal 59.', focus: 2 };
+            }
+            if (numbers[3] > 999) {
+                return { error: 'Milidetik maksimal 999.', focus: 3 };
+            }
+
+            const totalMilliseconds = ((numbers[0] * 3600 + numbers[1] * 60 + numbers[2]) * 1000) + numbers[3];
+            if (totalMilliseconds <= 0) {
+                return { error: 'Isi Waktu Finis atlet ini terlebih dahulu sebelum menandai finis.', focus: 0 };
+            }
+
+            const totalMinutes = Math.floor(totalMilliseconds / 60000);
+            const seconds = Math.floor((totalMilliseconds % 60000) / 1000);
+            const milliseconds = totalMilliseconds % 1000;
+
+            return { value: totalMinutes + ':' + padTimePart(seconds, 2) + '.' + padTimePart(milliseconds, 3) };
+        };
+
+        dialogTimeInputs.forEach((input) => {
+            if (!(input instanceof HTMLInputElement)) {
+                return;
+            }
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/\D+/g, '').slice(0, input.maxLength);
+            });
+        });
 
         const openDialog = () => {
             if (bracketDialog.open) {
@@ -1702,8 +1817,10 @@
                 if (dialogPoints instanceof HTMLInputElement) {
                     dialogPoints.value = activePoints instanceof HTMLInputElement ? activePoints.value : '';
                 }
-                if (dialogTime instanceof HTMLInputElement) {
-                    dialogTime.value = activeTime instanceof HTMLInputElement ? activeTime.value : '';
+                if (bracketDialog.dataset.timer === '1') {
+                    fillDialogTime(activeTime instanceof HTMLInputElement
+                        ? storedTimeToMilliseconds(activeTime.value)
+                        : null);
                 }
                 if (dialogTimeField) {
                     dialogTimeField.hidden = bracketDialog.dataset.timer !== '1';
@@ -1741,19 +1858,21 @@
                         activeTime.value = '';
                     }
                 } else if (bracketDialog.dataset.timer === '1') {
-                    const timeValue = dialogTime instanceof HTMLInputElement ? dialogTime.value.trim() : '';
-                    if (!timeValue) {
+                    const time = readDialogTime();
+                    if (time.error) {
                         if (dialogError) {
-                            dialogError.textContent = 'Isi Waktu Finis atlet ini terlebih dahulu sebelum menandai finis.';
+                            dialogError.textContent = time.error;
                             dialogError.hidden = false;
                         }
-                        if (dialogTime instanceof HTMLInputElement) {
-                            dialogTime.focus();
+                        const focusInput = dialogTimeInputs[time.focus ?? 0];
+                        if (focusInput instanceof HTMLInputElement) {
+                            focusInput.focus();
                         }
+
                         return;
                     }
                     if (activeTime instanceof HTMLInputElement) {
-                        activeTime.value = timeValue;
+                        activeTime.value = time.value;
                     }
                     if (activePoints instanceof HTMLInputElement) {
                         activePoints.value = '';
