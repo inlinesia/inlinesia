@@ -1165,6 +1165,57 @@ class EventRaceFormatTest extends TestCase
         $this->assertStringNotContainsString('KOSONG', $response->getContent());
     }
 
+    public function test_changing_people_per_heat_rearranges_a_later_stage_that_has_not_run(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 4,
+            'qualify_count' => 2,
+            'stages' => 'perempatfinal',
+        ]);
+        $this->makeEntrants($event, 16);
+
+        $settings = [
+            'kategori' => 'Junior',
+            'mata_lomba' => 'Classic Slalom',
+            'system' => 'qualification',
+            'stages' => [
+                'penyisihan' => ['mode' => 'normal', 'per_heat' => 4, 'advance' => 2],
+                'perempatfinal' => ['mode' => 'normal', 'per_heat' => 8, 'advance' => 1],
+                'semifinal' => ['mode' => 'skip', 'per_heat' => 1, 'advance' => 1],
+                'final' => ['mode' => 'skip', 'per_heat' => 1, 'advance' => 1],
+                'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+            ],
+        ];
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), $settings)
+            ->assertRedirect();
+
+        $this->executeEveryHeatViaBracket($owner, $event, 'heat', 'penyisihan');
+
+        // Awalnya 8 peserta lolos masuk satu heat perempatfinal.
+        $this->assertSame(
+            [8],
+            $event->raceHeats()->where('stage', 'perempatfinal')->withCount('entries')->orderBy('number')->pluck('entries_count')->all()
+        );
+
+        // Panitia mengubah menjadi 3 orang per heat sebelum babak dijalankan:
+        // susunan heat harus mengikuti pengaturan baru.
+        $settings['stages']['perempatfinal'] = ['mode' => 'normal', 'per_heat' => 3, 'advance' => 1];
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), $settings)
+            ->assertRedirect();
+
+        $this->assertSame(
+            [3, 3, 2],
+            $event->raceHeats()->where('stage', 'perempatfinal')->withCount('entries')->orderBy('number')->pluck('entries_count')->all()
+        );
+    }
+
     public function test_any_stage_can_stop_the_ladder_with_langsung_podium(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

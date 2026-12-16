@@ -213,6 +213,7 @@ class EventRaceBracketController extends Controller
         // babak sesudahnya: peserta final mundur menjadi peserta semifinal
         // dan final dikosongkan untuk diisi ulang dari semifinal.
         $this->moveLaterStageDataBackToInsertedStages($event, $setting, $previousLadder);
+        $this->rearrangeUnstartedStages($event, $setting, $previousConfig, $config);
 
         return redirect()
             ->route('owner.events.race.bracket', array_filter([
@@ -606,6 +607,72 @@ class EventRaceBracketController extends Controller
         for ($index = $earliestInserted; $index < $lastIndex; $index++) {
             $this->moveStageEntriesBack($event, $setting, $newLadder[$index], $newLadder[$index + 1]);
         }
+    }
+
+    /**
+     * Babak lanjutan yang mode/orang-per-heat-nya baru diubah dan belum
+     * punya hasil disusun ulang dari hasil babak sebelumnya, memakai ukuran
+     * heat yang baru. Babak sesudahnya yang belum dijalankan dikosongkan
+     * supaya ikut tersusun ulang dari hasil yang baru; babak yang sudah
+     * punya hasil tidak disentuh sama sekali.
+     *
+     * @param  array<string, array{mode: string, per_heat: int, advance: int}>  $previousConfig
+     * @param  array<string, array{mode: string, per_heat: int, advance: int}>  $config
+     */
+    private function rearrangeUnstartedStages(Event $event, EventCategoryRaceSetting $setting, array $previousConfig, array $config): void
+    {
+        $stageNames = [
+            'perempatfinal' => 'perempatfinal',
+            'semifinal' => 'semi_final',
+            'final' => 'final',
+        ];
+
+        $ladder = $setting->stageLadder();
+        $firstChangedIndex = null;
+
+        foreach ($stageNames as $key => $stage) {
+            $changed = $previousConfig[$key]['mode'] !== $config[$key]['mode']
+                || $previousConfig[$key]['per_heat'] !== $config[$key]['per_heat'];
+
+            if (! $changed) {
+                continue;
+            }
+
+            $index = array_search($stage, $ladder, true);
+            if ($index !== false && ($firstChangedIndex === null || $index < $firstChangedIndex)) {
+                $firstChangedIndex = $index;
+            }
+        }
+
+        if ($firstChangedIndex === null) {
+            return;
+        }
+
+        $scope = array_slice($ladder, $firstChangedIndex);
+        $heats = $event->raceHeats()
+            ->where('category', $setting->category)
+            ->where('race', $setting->race)
+            ->whereIn('stage', $scope)
+            ->with('entries')
+            ->get();
+
+        // Hasil yang tersimpan adalah bukti perlombaan: bila sudah ada,
+        // susunan lama dibiarkan dan panitia harus me-reset bila ingin
+        // menyusun ulang dari awal.
+        if ($heats->contains(fn (EventRaceHeat $heat): bool => $heat->hasResults())) {
+            return;
+        }
+
+        // Babak sesudahnya dikosongkan; pesertanya tersusun lagi otomatis
+        // dari hasil babak sebelumnya begitu ada yang finis.
+        $laterHeatIds = $heats->whereIn('stage', array_slice($scope, 1))->pluck('id');
+        if ($laterHeatIds->isNotEmpty()) {
+            EventRaceEntry::whereIn('event_race_heat_id', $laterHeatIds)->delete();
+            EventRaceHeat::whereIn('id', $laterHeatIds)->delete();
+        }
+
+        // Susun ulang babak yang berubah dengan ukuran heat yang baru.
+        $this->heats->advance($event, $setting, $scope[0]);
     }
 
     /**
