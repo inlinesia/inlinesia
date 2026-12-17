@@ -1466,44 +1466,16 @@
                     </section>
                 @endforeach
 
-                {{-- Kolom podium: Juara 2 kiri, Juara 1 tengah, Juara 3 kanan. --}}
-                <section class="stage-column podium-column {{ $showsPodium ? '' : 'is-skipped' }}" data-stage="podium" data-effective-mode="podium_target">
-                    {{-- Pengaturan podium sama dengan kartu tiap babak. --}}
-                    @php
-                        $podiumConfig = $stageConfig['podium'];
-                    @endphp
-                    <div class="stage-settings">
-                        <div class="stage-title-bar">
-                            <span class="stage-title">Podium</span>
-                            <span class="stage-badge {{ $podiumConfig['mode'] === 'skip' ? 'skipped' : '' }}">{{ $modes[$podiumConfig['mode']] ?? 'Normal' }}</span>
-                        </div>
-                        <div class="setting-grid">
-                            <div class="setting-field full-width">
-                                <label>Mode</label>
-                                <select form="bracket-settings-form" name="stages[podium][mode]" aria-label="Mode Podium" @disabled(! $canManage)>
-                                    @foreach ($modes as $value => $label)
-                                        <option value="{{ $value }}" @selected($podiumConfig['mode'] === $value)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="setting-field">
-                                <label>Orang/heat</label>
-                                <input type="number" form="bracket-settings-form" name="stages[podium][per_heat]" value="{{ $podiumConfig['per_heat'] }}" min="1" max="50" aria-label="Orang per heat Podium" @disabled(! $canManage)>
-                            </div>
-                            <div class="setting-field">
-                                <label>Lolos</label>
-                                <input type="number" form="bracket-settings-form" name="stages[podium][advance]" value="{{ $podiumConfig['advance'] }}" min="1" max="50" aria-label="Yang lolos Podium" @disabled(! $canManage)>
-                            </div>
-                        </div>
-                        <div class="stage-summary">Podium adalah tujuan akhir; angka per heat/lolos tidak menambah babak setelahnya.</div>
-                    </div>
+                {{-- Kolom podium: Juara 2 kiri, Juara 1 tengah, Juara 3 kanan.
+                     Podium adalah keputusan akhir, bukan babak: tidak ada
+                     heat maupun pengaturan babak di sini. --}}
+                <section class="stage-column podium-column" data-stage="podium" data-effective-mode="podium_target">
                     <div class="podium-header-card">
                         <h2>🏆 Podium Juara</h2>
                         <p>Klasemen akhir {{ $setting->champion_count }} juara</p>
                     </div>
-                    @if ($showsPodium)
-                        <div class="podium-stage-area">
-                            <div class="podium-wrapper-box" id="podiumTargetBox">
+                    <div class="podium-stage-area">
+                        <div class="podium-wrapper-box" id="podiumTargetBox">
                             <div class="podium-pyramid">
                                 @foreach ([2, 1, 3] as $rank)
                                     @php
@@ -1547,11 +1519,10 @@
                             @endif
 
                             <div class="podium-footer-note">
-                                Terisi otomatis dari hasil final, atau kosong sampai pemenang ditetapkan.
+                                Terisi otomatis dari hasil babak terakhir, atau kosong sampai pemenang ditetapkan.
                             </div>
                         </div>
                     </div>
-                    @endif
                 </section>
             </div>
         </div>
