@@ -1479,7 +1479,7 @@
                             <div class="podium-pyramid">
                                 @foreach ([2, 1, 3] as $rank)
                                     @php
-                                        $winner = collect($podium)->firstWhere('rank', $rank) ?? ['rank' => $rank, 'bib' => null, 'name' => '', 'empty' => true];
+                                        $winners = collect($podium)->where('rank', $rank)->values();
                                         $medal = match ($rank) {
                                             1 => '🥇',
                                             2 => '🥈',
@@ -1494,10 +1494,14 @@
                                     <div class="podium-pedestal rank-{{ $rank }}">
                                         <div class="podium-name-card">
                                             <span class="podium-medal">{{ $medal }} Juara {{ $rank }}</span>
-                                            <span class="podium-name {{ $winner['empty'] ? 'is-empty' : '' }}">{{ $winner['name'] ?: 'Belum ditentukan' }}</span>
-                                            @if ($winner['bib'])
-                                                <span class="podium-bib">BIB {{ $winner['bib'] }}</span>
-                                            @endif
+                                            @forelse ($winners as $winner)
+                                                <span class="podium-name {{ $winner['empty'] ? 'is-empty' : '' }}">{{ $winner['name'] ?: 'Belum ditentukan' }}</span>
+                                                @if ($winner['bib'])
+                                                    <span class="podium-bib">BIB {{ $winner['bib'] }}</span>
+                                                @endif
+                                            @empty
+                                                <span class="podium-name is-empty">Belum ditentukan</span>
+                                            @endforelse
                                         </div>
                                         <div class="podium-block">
                                             <span class="rank-num">{{ $rank }}</span>
@@ -1507,9 +1511,9 @@
                                 @endforeach
                             </div>
 
-                            @if (count($podium) > 3)
+                            @if (collect($podium)->contains(fn ($winner): bool => $winner['rank'] > 3))
                                 <ul class="podium-extra">
-                                    @foreach (array_slice($podium, 3) as $winner)
+                                    @foreach (collect($podium)->where('rank', '>', 3) as $winner)
                                         <li>
                                             <strong>Juara {{ $winner['rank'] }}</strong>
                                             <span>{{ $winner['name'] ?: 'Belum ditentukan' }}</span>

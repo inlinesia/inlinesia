@@ -1309,6 +1309,18 @@ class EventRaceBracketController extends Controller
             default => 'penyisihan',
         };
 
+        $configKey = match ($lastStage) {
+            'perempatfinal' => 'perempatfinal',
+            'semi_final' => 'semifinal',
+            'final' => 'final',
+            default => 'penyisihan',
+        };
+
+        $stageMode = (string) ($setting->bracketConfig()[$configKey]['mode'] ?? 'normal');
+        if ($stageMode === 'podium') {
+            return $this->podiumFromEveryHeat($setting, $stageKey, $heats);
+        }
+
         $system = $setting->bracketSystem() ?? (string) $setting->scoring_system;
 
         // Babak terakhir bisa terdiri dari beberapa heat, jadi peringkat
@@ -1345,6 +1357,54 @@ class EventRaceBracketController extends Controller
                 ];
             })
             ->all();
+    }
+
+    /**
+     * Pada mode "langsung podium" setiap heat menentukan podiumnya sendiri.
+     * Semua atlet yang finis di peringkat yang sama (misalnya juara 1 di
+     * masing-masing heat penyisihan) masuk ke peringkat podium yang sama.
+     * Sortir global tidak dipakai karena akan menggeser juara heat kedua
+     * ke peringkat berikutnya hanya karena waktunya lebih lambat.
+     *
+     * @param  Collection<string, Collection<int, EventRaceHeat>>  $heats
+     * @return array<int, array{rank: int, bib: ?string, name: string, empty: bool}>
+     */
+    private function podiumFromEveryHeat(EventCategoryRaceSetting $setting, string $stageKey, Collection $heats): array
+    {
+        $championCount = max(1, (int) $setting->champion_count);
+
+        $rows = $this->stageRows($stageKey, $heats)
+            ->filter(fn (array $row): bool => $row['place'] !== null && (int) $row['place'] <= $championCount)
+            ->unique(fn (array $row): int => (int) $row['registration_id'])
+            ->sortBy(fn (array $row): array => [
+                (int) $row['place'],
+                $row['time_ms'] ?? PHP_INT_MAX,
+                (int) $row['registration_id'],
+            ])
+            ->values();
+
+        $podium = [];
+
+        foreach (range(1, $championCount) as $rank) {
+            $winners = $rows->filter(fn (array $row): bool => (int) $row['place'] === $rank);
+
+            if ($winners->isEmpty()) {
+                $podium[] = ['rank' => $rank, 'bib' => null, 'name' => '', 'empty' => true];
+
+                continue;
+            }
+
+            foreach ($winners as $winner) {
+                $podium[] = [
+                    'rank' => $rank,
+                    'bib' => $winner['bib'],
+                    'name' => $winner['name'],
+                    'empty' => false,
+                ];
+            }
+        }
+
+        return $podium;
     }
 
     /**

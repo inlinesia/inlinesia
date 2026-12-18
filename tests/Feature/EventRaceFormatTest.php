@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -1291,6 +1292,61 @@ class EventRaceFormatTest extends TestCase
 
         $this->assertFalse($champion['empty']);
         $this->assertSame($winnerName, $champion['name']);
+    }
+
+    public function test_langsung_podium_from_penyisihan_records_every_heat_winner_in_the_podium(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+
+        $this->saveFormat($event, [
+            'runners_per_heat' => 3,
+            'qualify_count' => 1,
+            'champion_count' => 3,
+        ]);
+        $this->makeEntrants($event, 6);
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.race.bracket.settings', $event), [
+                'kategori' => 'Junior',
+                'mata_lomba' => 'Classic Slalom',
+                'system' => 'qualification',
+                'stages' => [
+                    'penyisihan' => ['mode' => 'podium', 'per_heat' => 3, 'advance' => 1],
+                    'perempatfinal' => ['mode' => 'skip', 'per_heat' => 4, 'advance' => 1],
+                    'semifinal' => ['mode' => 'skip', 'per_heat' => 4, 'advance' => 1],
+                    'final' => ['mode' => 'skip', 'per_heat' => 4, 'advance' => 1],
+                    'podium' => ['mode' => 'normal', 'per_heat' => 1, 'advance' => 1],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->executeEveryHeatViaBracket($owner, $event, 'heat', 'penyisihan');
+
+        $response = $this->actingAs($owner)
+            ->get(route('owner.events.race.bracket', ['event' => $event, 'kategori' => 'Junior', 'mata_lomba' => 'Classic Slalom']))
+            ->assertOk();
+
+        $firstPlaceWinners = collect($response->viewData('podium'))
+            ->where('rank', 1)
+            ->where('empty', false)
+            ->pluck('name')
+            ->all();
+
+        $this->assertCount(2, $firstPlaceWinners);
+
+        $podiumHtml = Str::between(
+            $response->getContent(),
+            'class="stage-column podium-column"',
+            '</section>'
+        );
+
+        foreach ($event->raceHeats()->where('stage', 'heat')->orderBy('number')->get() as $heat) {
+            $winner = $heat->entries()->where('place', 1)->firstOrFail()->registration->participant_name;
+
+            $this->assertContains($winner, $firstPlaceWinners);
+            $this->assertStringContainsString($winner, $podiumHtml);
+        }
     }
 
     public function test_the_bracket_executes_a_heat_and_marks_qualifiers(): void
