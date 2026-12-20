@@ -178,9 +178,6 @@
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
                             <a class="account-edit-link" href="{{ route('owner.events.categories.edit', $ownedEvent) }}">Atur KU &amp; Kategori</a>
                         @endif
-                        @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
-                            <a class="account-edit-link" href="{{ route('owner.events.race.day', $ownedEvent) }}">Hari lomba</a>
-                        @endif
                         @if ($ownedEvent->hasReleasedRaceOrder())
                             <a class="account-edit-link" href="{{ route('events.race.order', $ownedEvent) }}">Urutan lomba</a>
                         @endif

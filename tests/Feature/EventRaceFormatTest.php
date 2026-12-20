@@ -780,7 +780,8 @@ class EventRaceFormatTest extends TestCase
             ->get(route('guest.dashboard'))
             ->assertOk()
             ->assertDontSee('Atur Grup/Babak')
-            ->assertSee(route('owner.events.race.day', $event), false);
+            ->assertDontSee('Hari lomba')
+            ->assertDontSee(route('owner.events.race.day', $event), false);
 
         $this->actingAs($owner)
             ->get(route('owner.events.categories.edit', $event))
