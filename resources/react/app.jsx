@@ -10,6 +10,7 @@ if (!(rootElement instanceof HTMLElement) || !pageProps) {
 const pageLoaders = {
     home: () => import('./pages/HomePage.jsx'),
     events: () => import('./pages/EventListingPage.jsx'),
+    directory: () => import('./pages/DirectoryPage.jsx'),
 };
 const loadPage = pageLoaders[rootElement.dataset.page];
 

@@ -13,6 +13,7 @@
             <p>Cari klub yang ingin diikuti, atau klub yang sedang mencari atlet baru. Klub dan peserta bisa terdaftar di sini, termasuk yang belum ikut lomba apa pun.</p>
         </div>
         <div class="public-directory-actions">
+            <a class="account-edit-link" href="{{ route('react.directory.index') }}">Buka versi React</a>
             <a class="account-edit-link" href="{{ route('directory.clubs.create') }}">Daftarkan club</a>
             @auth
                 <a class="account-edit-link" href="{{ route('directory.athletes.create') }}">Daftarkan peserta</a>

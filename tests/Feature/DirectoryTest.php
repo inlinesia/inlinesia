@@ -14,6 +14,42 @@ class DirectoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_the_directory_links_to_react_and_react_preserves_guest_privacy(): void
+    {
+        $manager = User::factory()->create(['role' => 'club_manager']);
+        $club = Club::query()->create([
+            'name' => 'Klub React Kediri',
+            'city' => 'Kediri',
+            'contact_name' => 'Pak Roni',
+            'contact_phone' => '08123456789',
+            'owner_user_id' => $manager->id,
+        ]);
+        Athlete::query()->create([
+            'name' => 'Atlet Rahasia',
+            'nik' => '3515014402100099',
+            'nik_hash' => hash_hmac('sha256', '3515014402100099', (string) config('app.key')),
+            'club_id' => $club->id,
+            'owner_user_id' => $manager->id,
+        ]);
+
+        $this->get(route('directory.index'))
+            ->assertOk()
+            ->assertSee(route('react.directory.index'), false)
+            ->assertSeeText('Buka versi React');
+
+        $this->get(route('react.directory.index'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="directory"', false)
+            ->assertSeeText('Klub React Kediri')
+            ->assertDontSeeText('Atlet Rahasia')
+            ->assertViewHas('reactDirectoryProps', function (array $props): bool {
+                return $props['canSeeAthletes'] === false
+                    && collect($props['clubs'])->firstWhere('name', 'Klub React Kediri')['whatsappUrl'] === 'https://wa.me/628123456789'
+                    && $props['unassignedAthletes'] === [];
+            });
+    }
+
     public function test_the_public_dashboard_links_to_the_directory(): void
     {
         $this->get(route('home'))

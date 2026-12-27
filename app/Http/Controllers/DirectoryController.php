@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Athlete;
 use App\Models\Club;
+use App\Models\Sponsor;
 use App\Models\User;
 use App\Services\RegistrationIdentity;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +27,29 @@ use Illuminate\Validation\ValidationException;
 class DirectoryController extends Controller
 {
     public function index(Request $request): View
+    {
+        $directoryData = $this->directoryData($request);
+
+        return view('publik.direktori.index', $directoryData);
+    }
+
+    public function react(Request $request): View
+    {
+        $directoryData = $this->directoryData($request);
+        $mainWebSponsors = Sponsor::query()
+            ->web()->approved()->active()
+            ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+            ->get();
+
+        $directoryData['reactDirectoryProps'] = $this->reactDirectoryProps($request, $directoryData, $mainWebSponsors);
+
+        return view('react.directory', $directoryData);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function directoryData(Request $request): array
     {
         $term = trim((string) $request->query('q', ''));
         $user = $request->user();
@@ -72,14 +98,102 @@ class DirectoryController extends Controller
         $athletesByClub = $athletes->whereNotNull('club_id')->groupBy('club_id');
         $unassignedAthletes = $athletes->whereNull('club_id');
 
-        return view('publik.direktori.index', [
+        return [
             'clubs' => $clubs,
             'athletesByClub' => $athletesByClub,
             'unassignedAthletes' => $unassignedAthletes,
             'term' => $term,
             'viewer' => $user,
             'canSeeAthletes' => $canSeeAthletes,
-        ]);
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $directoryData
+     * @param  Collection<int, Sponsor>  $mainWebSponsors
+     * @return array<string, mixed>
+     */
+    private function reactDirectoryProps(Request $request, array $directoryData, Collection $mainWebSponsors): array
+    {
+        $user = $request->user();
+        $clubs = $directoryData['clubs'];
+        $athletesByClub = $directoryData['athletesByClub'];
+        $unassignedAthletes = $directoryData['unassignedAthletes'];
+        $canSeeAthletes = $directoryData['canSeeAthletes'];
+
+        return [
+            'clubs' => $clubs->map(function (Club $club) use ($athletesByClub, $canSeeAthletes, $user): array {
+                $athletes = $canSeeAthletes && $athletesByClub->has($club->id)
+                    ? $athletesByClub->get($club->id)->map(fn (Athlete $athlete): array => [
+                        'name' => $athlete->name,
+                        'birthYear' => $athlete->date_of_birth?->format('Y'),
+                        'gender' => $athlete->gender === 'male' ? 'Putra' : ($athlete->gender === 'female' ? 'Putri' : null),
+                        'nik' => $athlete->canViewNik($user) ? $athlete->nik : $athlete->maskedNik(),
+                    ])->values()->all()
+                    : [];
+
+                $whatsappUrl = $club->contact_phone
+                    ? 'https://wa.me/'.preg_replace('/^0/', '62', preg_replace('/\D+/', '', $club->contact_phone))
+                    : null;
+
+                return [
+                    'id' => $club->id,
+                    'name' => $club->name,
+                    'city' => $club->city,
+                    'athleteCount' => $club->athletes_count,
+                    'description' => $club->description,
+                    'contactName' => $club->contact_name,
+                    'contactPhone' => $club->contact_phone,
+                    'whatsappUrl' => $whatsappUrl,
+                    'contactEmail' => $club->contact_email,
+                    'canManage' => $club->isManagedBy($user),
+                    'editUrl' => $club->isManagedBy($user) ? route('directory.clubs.edit', $club) : null,
+                    'athletes' => $athletes,
+                ];
+            })->values()->all(),
+            'unassignedAthletes' => $canSeeAthletes
+                ? $unassignedAthletes->map(fn (Athlete $athlete): array => [
+                    'name' => $athlete->name,
+                    'birthYear' => $athlete->date_of_birth?->format('Y'),
+                    'gender' => $athlete->gender === 'male' ? 'Putra' : ($athlete->gender === 'female' ? 'Putri' : null),
+                    'nik' => $athlete->canViewNik($user) ? $athlete->nik : $athlete->maskedNik(),
+                ])->values()->all()
+                : [],
+            'term' => $directoryData['term'],
+            'canSeeAthletes' => $canSeeAthletes,
+            'statusMessage' => session('status'),
+            'mainWebSponsors' => $mainWebSponsors->map(fn (Sponsor $sponsor): array => [
+                'id' => $sponsor->id,
+                'name' => $sponsor->brand_name,
+                'imageUrl' => Storage::url($sponsor->logo_path),
+                'websiteUrl' => $sponsor->website_url,
+            ])->values()->all(),
+            'user' => $user === null ? null : [
+                'name' => $user->name,
+                'role' => $user->role,
+                'isAdmin' => $user->isAdmin(),
+                'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+            ],
+            'routes' => [
+                'home' => route('home'),
+                'directory' => route('directory.index'),
+                'directoryCreateClub' => route('directory.clubs.create'),
+                'directoryCreateAthlete' => route('directory.athletes.create'),
+                'login' => route('login'),
+                'register' => route('register'),
+                'profile' => route('profile.show'),
+                'dashboard' => route('guest.dashboard'),
+                'eventApplication' => route('event-applications.create'),
+                'logout' => route('logout'),
+                'verification' => route('verification.notice'),
+                'champions' => route('champions.index'),
+                'license' => route('license'),
+            ],
+            'csrfToken' => csrf_token(),
+            'logoUrl' => asset('images/inlinesia%20logo.png'),
+            'isAuthenticated' => $user !== null,
+        ];
     }
 
     /**
