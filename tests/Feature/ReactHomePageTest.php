@@ -68,8 +68,9 @@ class ReactHomePageTest extends TestCase
         ]);
 
         $this->get(route('react.home'))
-            ->assertSee('id="react-home"', false)
-            ->assertSee('window.inlinesiaReactHomeProps', false)
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="home"', false)
+            ->assertSee('window.inlinesiaReactPageProps', false)
             ->assertSeeText('Kejuaraan React Inlinesia')
             ->assertSeeText('Masuk untuk mendaftar')
             ->assertDontSeeText('Kejuaraan React Belum Disetujui')

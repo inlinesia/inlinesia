@@ -8,6 +8,7 @@
 <main class="event-listing-main">
     <section class="listing-intro">
         <a class="listing-back-link" href="{{ route('home') }}">Kembali ke beranda</a>
+        <a class="listing-back-link" href="{{ route('react.events.index') }}">Buka versi React</a>
         <div class="public-overline"><span></span> AGENDA EVENT SEPATU RODA</div>
         <h1>Jelajahi <span>kejuaraan.</span></h1>
         <p>Daftar kejuaraan yang telah disetujui Admin. Pengelolaan event dan pengajuan hanya tersedia dari dasbor akun terverifikasi.</p>
