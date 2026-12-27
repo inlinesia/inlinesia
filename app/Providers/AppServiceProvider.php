@@ -52,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function shareInlinesiaWhatsappLink(): void
     {
-        View::composer('publik.beranda', function (ViewContract $view): void {
+        View::composer(['publik.beranda', 'react.home'], function (ViewContract $view): void {
             $digits = preg_replace('/\D+/', '', (string) config('contact.whatsapp', '')) ?? '';
             if (str_starts_with($digits, '0')) {
                 $digits = '62'.substr($digits, 1);

@@ -23,30 +23,17 @@ use App\Http\Controllers\EventRaceOrderController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\EventRegistrationManagementController;
 use App\Http\Controllers\GuestDashboardController;
+use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\NikLookupController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicEventApplicationController;
 use App\Http\Controllers\SponsorController;
 use App\Models\Event;
 use App\Models\EventRegistration;
-use App\Models\Sponsor;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('publik.beranda', [
-        'events' => Event::query()
-            ->where('status', 'approved')
-            ->whereDate('end_date', '>=', today())
-            ->orderBy('start_date')
-            ->get(),
-        'webSponsors' => Sponsor::query()
-            ->web()->approved()->active()
-            ->where('package', Sponsor::PACKAGE_WEB_BANNER)
-            ->get(),
-        'eventSponsors' => Sponsor::query()
-            ->forEvent()->approved()->active()->get()->keyBy('event_id'),
-    ]);
-})->name('home');
+Route::get('/', [HomePageController::class, 'show'])->name('home');
+Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.home');
 
 Route::view('/lisensi', 'publik.lisensi')->name('license');
 Route::get('/juara', [ChampionController::class, 'index'])->name('champions.index');

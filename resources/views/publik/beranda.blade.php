@@ -87,6 +87,7 @@
             <div class="public-hero-actions">
                 <a class="public-button public-button-orange" href="{{ route('events.index') }}">Jelajahi kejuaraan</a>
                 <a class="public-text-link" href="#layanan">Lihat fitur platform</a>
+                <a class="public-button public-button-dark" href="{{ route('react.home') }}">Halaman baru</a>
             </div>
             <div class="public-community-note">
                 <div class="organizer-mark" aria-hidden="true">I</div>
