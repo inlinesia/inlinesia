@@ -11,6 +11,7 @@ const pageLoaders = {
     home: () => import('./pages/HomePage.jsx'),
     events: () => import('./pages/EventListingPage.jsx'),
     directory: () => import('./pages/DirectoryPage.jsx'),
+    champions: () => import('./pages/ChampionHistoryPage.jsx'),
 };
 const loadPage = pageLoaders[rootElement.dataset.page];
 

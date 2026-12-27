@@ -36,6 +36,7 @@ Route::get('/', [HomePageController::class, 'show'])->name('home');
 Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.home');
 Route::get('/react/kejuaraan', [EventListingController::class, 'react'])->name('react.events.index');
 Route::get('/react/direktori', [DirectoryController::class, 'react'])->name('react.directory.index');
+Route::get('/react/juara', [ChampionController::class, 'react'])->name('react.champions.index');
 
 Route::view('/lisensi', 'publik.lisensi')->name('license');
 Route::get('/juara', [ChampionController::class, 'index'])->name('champions.index');

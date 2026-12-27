@@ -67,12 +67,27 @@ class ChampionHistoryTest extends TestCase
         $this->get(route('champions.index'))
             ->assertOk()
             ->assertSee('Histori juara')
+            ->assertSee(route('react.champions.index'), false)
             ->assertSee('Kejuaraan Juara')
             ->assertSee('Atlet Juara')
             ->assertSee('Klub Juara')
             ->assertSee('0007')
             ->assertSee('Juara 1')
             ->assertDontSee('1234567890123456');
+
+        $this->get(route('react.champions.index'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="champions"', false)
+            ->assertViewHas('reactChampionsProps', function (array $props) use ($event): bool {
+                $listedEvent = collect($props['events'])->firstWhere('id', $event->id);
+                $champion = $listedEvent === null ? null : $listedEvent['champions'][0];
+
+                return $champion !== null
+                    && $champion['name'] === 'Atlet Juara'
+                    && $champion['result'] === '1:23.450'
+                    && ! array_key_exists('nik', $champion);
+            });
     }
 
     public function test_event_tanpa_hasil_tidak_tampil_di_histori(): void
@@ -86,6 +101,11 @@ class ChampionHistoryTest extends TestCase
             ->assertSee('Belum ada histori juara')
             ->assertDontSee('Event Tanpa Hasil')
             ->assertDontSee('Event Menunggu');
+
+        $this->get(route('react.champions.index'))
+            ->assertOk()
+            ->assertSee('data-page="champions"', false)
+            ->assertViewHas('reactChampionsProps', fn (array $props): bool => $props['events'] === []);
     }
 
     private function createEvent(User $owner, string $name, string $status): Event
