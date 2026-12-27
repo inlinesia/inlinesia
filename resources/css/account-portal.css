@@ -821,6 +821,9 @@ body.auth-page { min-width: 360px; color: #283544; background: #faf9f6; font-fam
 .public-directory-entry-main strong { color: #23282e; font-size: 11px; }
 .public-directory-entry-main small { color: #9a9b97; font-size: 9px; }
 .public-directory-entry-main p { margin: 2px 0 0; color: #6f7681; font-size: 9px; line-height: 1.55; }
+.public-directory-skater-list { display: grid; gap: 6px; margin: 7px 0 0; padding: 0; list-style: none; }
+.public-directory-skater { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding-top: 6px; border-top: 1px solid #f0eee8; }
+.public-directory-skater-details { display: grid; gap: 2px; }
 .public-directory-entry-contact { display: grid; gap: 3px; justify-items: end; font-size: 9px; text-align: right; }
 .public-directory-entry-contact a { color: #b8622a; text-decoration: none; }
 .public-directory-nik { color: #9a9b97; letter-spacing: .3px; }

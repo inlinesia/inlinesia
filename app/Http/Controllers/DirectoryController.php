@@ -51,9 +51,31 @@ class DirectoryController extends Controller
                 ->get()
             : collect();
 
+        if ($canSeeAthletes) {
+            $missingClubIds = $athletes
+                ->pluck('club_id')
+                ->filter()
+                ->diff($clubs->modelKeys());
+
+            if ($missingClubIds->isNotEmpty()) {
+                $clubs = $clubs
+                    ->concat(Club::query()
+                        ->withCount('athletes')
+                        ->whereKey($missingClubIds->all())
+                        ->orderBy('name')
+                        ->get())
+                    ->sortBy('name')
+                    ->values();
+            }
+        }
+
+        $athletesByClub = $athletes->whereNotNull('club_id')->groupBy('club_id');
+        $unassignedAthletes = $athletes->whereNull('club_id');
+
         return view('publik.direktori.index', [
             'clubs' => $clubs,
-            'athletes' => $athletes,
+            'athletesByClub' => $athletesByClub,
+            'unassignedAthletes' => $unassignedAthletes,
             'term' => $term,
             'viewer' => $user,
             'canSeeAthletes' => $canSeeAthletes,

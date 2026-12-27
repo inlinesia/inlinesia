@@ -63,6 +63,41 @@
                     @if ($club->description)
                         <p>{{ $club->description }}</p>
                     @endif
+                    @if ($canSeeAthletes && $athletesByClub->has($club->id))
+                        <ul class="public-directory-skater-list" aria-label="Skater di club {{ $club->name }}">
+                            @foreach ($athletesByClub->get($club->id) as $athlete)
+                                <li class="public-directory-skater">
+                                    <div class="public-directory-skater-details">
+                                        <strong>{{ $athlete->name }}</strong>
+                                        <small>
+                                            @if ($athlete->date_of_birth)
+                                                {{ $athlete->date_of_birth->format('Y') }}
+                                            @endif
+                                            @if ($athlete->gender === 'male')
+                                                @if ($athlete->date_of_birth)
+                                                    ·
+                                                @endif
+                                                Putra
+                                            @elseif ($athlete->gender === 'female')
+                                                @if ($athlete->date_of_birth)
+                                                    ·
+                                                @endif
+                                                Putri
+                                            @endif
+                                        </small>
+                                    </div>
+                                    <span class="public-directory-nik">
+                                        NIK
+                                        @if ($athlete->canViewNik($viewer))
+                                            {{ $athlete->nik }}
+                                        @else
+                                            {{ $athlete->maskedNik() }}
+                                        @endif
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
                 <div class="public-directory-entry-contact">
                     @if ($club->contact_name)
@@ -93,32 +128,37 @@
         @endforelse
     </section>
 
-    <section class="account-table-card public-directory-card" aria-labelledby="directory-athletes-heading">
+    <section class="account-table-card public-directory-card" aria-labelledby="directory-unassigned-athletes-heading">
         <div class="account-table-heading">
-            <span class="account-eyebrow">PESERTA</span>
-            <h2 id="directory-athletes-heading">
+            <span class="account-eyebrow">SKATER TANPA CLUB</span>
+            <h2 id="directory-unassigned-athletes-heading">
                 @if ($canSeeAthletes)
-                    {{ $athletes->count() }} peserta terdaftar
+                    {{ $unassignedAthletes->count() }} skater tanpa club
                 @else
-                    Daftar peserta
+                    Skater tanpa club
                 @endif
             </h2>
         </div>
 
         @if ($canSeeAthletes)
-            @forelse ($athletes as $athlete)
+            @forelse ($unassignedAthletes as $athlete)
                 <article class="public-directory-entry">
                     <div class="public-directory-entry-main">
                         <strong>{{ $athlete->name }}</strong>
                         <small>
-                            {{ $athlete->club?->name ?? 'Mandiri' }}
                             @if ($athlete->date_of_birth)
-                                · {{ $athlete->date_of_birth->format('Y') }}
+                                {{ $athlete->date_of_birth->format('Y') }}
                             @endif
                             @if ($athlete->gender === 'male')
-                                · Putra
+                                @if ($athlete->date_of_birth)
+                                    ·
+                                @endif
+                                Putra
                             @elseif ($athlete->gender === 'female')
-                                · Putri
+                                @if ($athlete->date_of_birth)
+                                    ·
+                                @endif
+                                Putri
                             @endif
                         </small>
                     </div>
@@ -137,17 +177,17 @@
             @empty
                 <p class="public-directory-empty">
                     @if ($term !== '')
-                        Tidak ada peserta bernama “{{ $term }}”.
+                        Tidak ada skater tanpa club bernama “{{ $term }}”.
                     @else
-                        Belum ada peserta yang terdaftar.
+                        Belum ada skater tanpa club.
                     @endif
                 </p>
             @endforelse
         @else
-            {{-- Daftar peserta bukan konten publik. Tamu tidak melihat satu nama
+            {{-- Daftar skater bukan konten publik. Tamu tidak melihat satu nama
                  pun, jadi kotak cari pun tidak menelusuri daftar ini. --}}
             <p class="public-directory-empty">
-                Daftar peserta hanya terlihat oleh pemilik klub, pemilik akun, dan admin Inlinesia.
+                Daftar skater hanya terlihat oleh pemilik klub, pemilik akun, dan admin Inlinesia.
             </p>
         @endif
     </section>

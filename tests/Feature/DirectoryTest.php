@@ -53,7 +53,7 @@ class DirectoryTest extends TestCase
             ->assertSee('Skate House Kediri')
             ->assertSee('081200000001')
             ->assertDontSee('Rani Oktaviani')
-            ->assertSee('Daftar peserta hanya terlihat oleh pemilik klub');
+            ->assertSee('Daftar skater hanya terlihat oleh pemilik klub');
 
         $this->get(route('directory.index', ['q' => 'rani']))
             ->assertOk()
@@ -136,6 +136,53 @@ class DirectoryTest extends TestCase
             ->assertSee('Athlete Lain');
 
         $this->assertNotNull($athlete);
+    }
+
+    public function test_visible_skaters_are_grouped_under_their_club_or_without_a_club(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $club = Club::query()->create(['name' => 'Klub Roda Kediri']);
+
+        Athlete::query()->create([
+            'name' => 'Skater Berklub',
+            'nik' => '3515014402100021',
+            'nik_hash' => hash_hmac('sha256', '3515014402100021', (string) config('app.key')),
+            'club_id' => $club->id,
+        ]);
+        Athlete::query()->create([
+            'name' => 'Skater Mandiri',
+            'nik' => '3515014402100022',
+            'nik_hash' => hash_hmac('sha256', '3515014402100022', (string) config('app.key')),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('directory.index'))
+            ->assertSeeInOrder([
+                'Klub Roda Kediri',
+                'Skater Berklub',
+                'skater tanpa club',
+                'Skater Mandiri',
+            ]);
+    }
+
+    public function test_searching_for_a_skater_keeps_their_club_in_the_directory(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $club = Club::query()->create(['name' => 'Klub Pencarian']);
+
+        Athlete::query()->create([
+            'name' => 'Skater Hasil Cari',
+            'nik' => '3515014402100023',
+            'nik_hash' => hash_hmac('sha256', '3515014402100023', (string) config('app.key')),
+            'club_id' => $club->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('directory.index', ['q' => 'Skater Hasil Cari']))
+            ->assertSeeInOrder([
+                'Klub Pencarian',
+                'Skater Hasil Cari',
+            ]);
     }
 
     public function test_the_nik_is_hidden_from_everyone_except_the_owner_and_the_club_owner(): void
