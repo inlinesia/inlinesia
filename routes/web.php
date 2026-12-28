@@ -41,6 +41,8 @@ Route::get('/react/direktori', [DirectoryController::class, 'react'])->name('rea
 Route::get('/react/juara', [ChampionController::class, 'react'])->name('react.champions.index');
 Route::get('/react/sponsor/web', [SponsorController::class, 'reactWebForm'])->name('react.sponsor.web');
 Route::post('/react/sponsor/web', [SponsorController::class, 'webStore'])->name('react.sponsor.web.store');
+Route::get('/react/sponsor/event', [SponsorController::class, 'reactEventForm'])->name('react.sponsor.event');
+Route::post('/react/sponsor/event', [SponsorController::class, 'eventStore'])->name('react.sponsor.event.store');
 Route::get('/react/lisensi', function (Request $request): View {
     $user = $request->user();
 

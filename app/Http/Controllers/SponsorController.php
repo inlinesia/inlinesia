@@ -138,6 +138,86 @@ class SponsorController extends Controller
         ]);
     }
 
+    public function reactEventForm(Request $request): View
+    {
+        $user = $request->user();
+        $errors = session('errors')?->getBag('default');
+        $requestedEventId = $request->has('event') ? (int) $request->query('event') : null;
+        $events = Event::query()
+            ->where('status', 'approved')
+            ->orderBy('start_date')
+            ->get(['id', 'name']);
+        $sponsorPackages = [
+            Sponsor::PACKAGE_EVENT_LOGO => [
+                'label' => 'Logo event',
+                'price' => Sponsor::PRICES[Sponsor::PACKAGE_EVENT_LOGO],
+                'priceLabel' => 'Rp 150.000/event',
+                'benefit' => 'Logo tampil sebagai badge "Didukung oleh" pada kartu event.',
+            ],
+            Sponsor::PACKAGE_EVENT_MAIN => [
+                'label' => 'Sponsor utama event',
+                'price' => Sponsor::PRICES[Sponsor::PACKAGE_EVENT_MAIN],
+                'priceLabel' => 'Rp 300.000/event',
+                'benefit' => 'Banner tampil pada halaman pendaftaran event dan materi peserta.',
+            ],
+        ];
+
+        return view('react.sponsor-event', [
+            'reactSponsorEventProps' => [
+                'packages' => $sponsorPackages,
+                'events' => $events->map(fn (Event $event): array => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                ])->values()->all(),
+                'oldInput' => [
+                    'event_id' => old('event_id', $requestedEventId ?? ''),
+                    'package' => old('package', Sponsor::PACKAGE_EVENT_LOGO),
+                    'brand_name' => old('brand_name', ''),
+                    'contact_name' => old('contact_name', ''),
+                    'phone' => old('phone', ''),
+                    'email' => old('email', ''),
+                    'website_url' => old('website_url', ''),
+                    'message' => old('message', ''),
+                    'agreement' => old('agreement', ''),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'statusMessage' => session('status'),
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => $user === null ? null : [
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'isAdmin' => $user->isAdmin(),
+                    'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                    'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'store' => route('react.sponsor.event.store'),
+                ],
+            ],
+        ]);
+    }
+
     public function eventStore(SponsorEventRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -162,7 +242,11 @@ class SponsorController extends Controller
 
         $this->notifyReviewers($sponsor);
 
-        return redirect()->route('sponsor.event.form', ['event' => $event->id])
+        $redirectRoute = $request->routeIs('react.sponsor.event.store')
+            ? 'react.sponsor.event'
+            : 'sponsor.event.form';
+
+        return redirect()->route($redirectRoute, ['event' => $event->id])
             ->with('status', 'Pengajuan sponsor event diterima. Panitia akan meninjau dan menghubungi Anda.');
     }
 

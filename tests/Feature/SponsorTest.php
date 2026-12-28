@@ -49,6 +49,17 @@ class SponsorTest extends TestCase
             ->assertSee('name="website_url"', false)
             ->assertSee('name="agreement"', false)
             ->assertDontSee('Event #0');
+
+        $this->get(route('react.sponsor.event'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="sponsor-event"', false)
+            ->assertViewHas('reactSponsorEventProps', function (array $props): bool {
+                return $props['routes']['store'] === route('react.sponsor.event.store')
+                    && $props['packages'][Sponsor::PACKAGE_EVENT_LOGO]['price'] === 150000
+                    && $props['packages'][Sponsor::PACKAGE_EVENT_MAIN]['price'] === 300000
+                    && $props['user'] === null;
+            });
     }
 
     public function test_pengajuan_sponsor_website_dari_blade_dan_react_tersimpan_dan_menghitung_tarif(): void
@@ -103,6 +114,54 @@ class SponsorTest extends TestCase
             ])
             ->assertOk()
             ->assertViewHas('reactSponsorWebProps', function (array $props): bool {
+                $this->assertSame('Brand sementara', $props['oldInput']['brand_name']);
+                $this->assertArrayHasKey('package', $props['errors']);
+                $this->assertNotEmpty($props['validationErrors']);
+
+                return true;
+            });
+    }
+
+    public function test_pengajuan_sponsor_event_dari_react_tersimpan_dan_mengembalikan_input_lama(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+
+        $this->post(route('react.sponsor.event.store'), [
+            'event_id' => $event->id,
+            'brand_name' => 'Helm Keren React',
+            'contact_name' => 'Sari',
+            'phone' => '081111222333',
+            'email' => 'sari@example.com',
+            'package' => Sponsor::PACKAGE_EVENT_MAIN,
+            'website_url' => 'https://helmkeren.example.com',
+            'logo' => UploadedFile::fake()->image('helm.png'),
+            'message' => 'Perlengkapan balap.',
+            'agreement' => '1',
+        ])->assertRedirect(route('react.sponsor.event', ['event' => $event->id]));
+
+        $sponsor = Sponsor::query()->where('brand_name', 'Helm Keren React')->firstOrFail();
+        $this->assertSame(Sponsor::TYPE_EVENT, $sponsor->type);
+        $this->assertSame($event->id, $sponsor->event_id);
+        $this->assertSame(Sponsor::STATUS_PENDING, $sponsor->status);
+        $this->assertSame(300000, $sponsor->amount);
+        Storage::disk('public')->assertExists($sponsor->logo_path);
+
+        Notification::assertSentTo($admin, NewSponsorRequestNotification::class);
+        Notification::assertSentTo($owner, NewSponsorRequestNotification::class);
+    }
+
+    public function test_form_sponsor_event_react_mengembalikan_input_lama_dan_error_validasi(): void
+    {
+        $this->followingRedirects()
+            ->from(route('react.sponsor.event'))
+            ->post(route('react.sponsor.event.store'), [
+                'brand_name' => 'Brand sementara',
+                'package' => 'invalid',
+            ])
+            ->assertOk()
+            ->assertViewHas('reactSponsorEventProps', function (array $props): bool {
                 $this->assertSame('Brand sementara', $props['oldInput']['brand_name']);
                 $this->assertArrayHasKey('package', $props['errors']);
                 $this->assertNotEmpty($props['validationErrors']);

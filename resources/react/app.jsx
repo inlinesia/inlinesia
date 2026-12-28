@@ -14,6 +14,7 @@ const pageLoaders = {
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),
+    'sponsor-event': () => import('./pages/SponsorEventPage.jsx'),
 };
 const loadPage = pageLoaders[rootElement.dataset.page];
 
