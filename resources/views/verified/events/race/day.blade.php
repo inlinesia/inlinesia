@@ -14,6 +14,7 @@
             <p class="page-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="event-form-heading-links">
+            <a class="form-back-link" href="{{ route('react.owner.events.race.day', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race]) }}">Buka versi React</a>
             <a class="form-back-link" href="{{ route('events.race.order', $event) }}">Urutan lomba →</a>
             <a class="form-back-link" href="{{ route('owner.events.race.bracket', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race]) }}">Bagan turnamen →</a>
         </div>

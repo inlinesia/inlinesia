@@ -26,6 +26,7 @@ const pageLoaders = {
     'participants-notice': () => import('./pages/ParticipantsNoticePage.jsx'),
     'event-finance': () => import('./pages/EventFinancePage.jsx'),
     'event-application': () => import('./pages/EventApplicationPage.jsx'),
+    'event-race-day': () => import('./pages/EventRaceDayPage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),

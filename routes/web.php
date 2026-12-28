@@ -163,6 +163,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('owner.events.finance.destroy');
     Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/hari', [EventRaceDayController::class, 'show'])
         ->name('owner.events.race.day');
+    Route::get('/react/dasbor-peserta/kejuaraan/{event}/perlombaan/hari', [EventRaceDayController::class, 'reactShow'])
+        ->name('react.owner.events.race.day');
     Route::get('/dasbor-peserta/kejuaraan/{event}/perlombaan/bagan', [EventRaceBracketController::class, 'show'])
         ->name('owner.events.race.bracket');
     Route::post('/dasbor-peserta/kejuaraan/{event}/perlombaan/bagan', [EventRaceBracketController::class, 'release'])

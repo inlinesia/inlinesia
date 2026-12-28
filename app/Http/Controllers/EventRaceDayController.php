@@ -7,6 +7,7 @@ use App\Models\EventCategoryRaceSetting;
 use App\Models\EventRaceEntry;
 use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
+use App\Models\Sponsor;
 use App\Services\ChampionHistory;
 use App\Services\RaceDaySchedule;
 use App\Services\RaceHeatBuilder;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -41,6 +43,161 @@ class EventRaceDayController extends Controller
     {
         $isAdmin = $this->authorizeManager($request, $event);
 
+        return view('verified.events.race.day', [
+            'isAdmin' => $isAdmin,
+            ...$this->dayData($request, $event),
+            'hideSidebar' => true,
+        ]);
+    }
+
+    /**
+     * Halaman hari lomba versi React: data, tab kategori/mata lomba, grup,
+     * babak, dan papan hasil sama dengan versi Blade. Semua form hasil
+     * (siapkan grup, simpan hasil babak, tunda, susun tahap) tetap POST/PATCH
+     * ke endpoint Laravel yang sama.
+     */
+    public function reactShow(Request $request, Event $event): View
+    {
+        $isAdmin = $this->authorizeManager($request, $event);
+        $data = $this->dayData($request, $event);
+        $setting = $data['setting'];
+        $errors = session('errors')?->getBag('default');
+
+        return view('react.event-race-day', [
+            'reactEventRaceDayProps' => [
+                'isAdmin' => $isAdmin,
+                'event' => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'startDate' => $event->start_date->format('d/m/Y'),
+                    'venue' => $event->venue,
+                ],
+                'categories' => $data['categories'],
+                'races' => $data['races'],
+                'category' => $data['category'],
+                'race' => $data['race'],
+                'entrants' => $data['entrants'],
+                'released' => $setting->isReleased(),
+                'format' => [
+                    'race' => $data['race'],
+                    'runnersPerHeat' => $setting->effectiveRunnersPerHeat($data['entrants']),
+                    'athletesPerGroup' => $setting->effectiveAthletesPerGroup($data['entrants']),
+                    'qualifyCount' => $setting->qualify_count,
+                    'scoringLabel' => $setting->scoringLabel(),
+                    'stageLabel' => $setting->stageLabel(),
+                    'opponentLabel' => $setting->opponentLabel(),
+                    'championCount' => $setting->champion_count,
+                    'decidingStage' => $setting->decidingStage(),
+                    'usesPoints' => $setting->usesPoints(),
+                ],
+                'stageMeta' => $data['stageMeta'],
+                'groups' => $data['groups']->map(function (EventRaceGroup $group) use ($event, $setting): array {
+                    $status = $group->status();
+                    $isPrepared = $group->isPrepared();
+
+                    return [
+                        'id' => $group->id,
+                        'label' => $group->label(),
+                        'stage' => $group->stage,
+                        'stageLabel' => $group->stageLabel(),
+                        'status' => $status,
+                        'statusLabel' => $group->statusLabel(),
+                        'running' => $status === EventRaceGroup::RUNNING,
+                        'isPrepared' => $isPrepared,
+                        'athleteCount' => $group->heats->sum(fn ($heat): int => $heat->entries->count()),
+                        'heatCount' => $group->heats->count(),
+                        'prepareUrl' => route('owner.events.race.group.prepare', [$event, $group]),
+                        'heats' => $group->heats->map(function (EventRaceHeat $heat) use ($event, $setting, $isPrepared): array {
+                            $entries = $heat->entries->sortBy('lane')->values();
+                            $maxPlace = max(1, $entries->count());
+                            $isDeciding = $heat->stage === $setting->decidingStage();
+
+                            return [
+                                'id' => $heat->id,
+                                'label' => $heat->label ?? $heat->stageLabel().' '.$heat->number,
+                                'stage' => $heat->stage,
+                                'status' => $heat->status,
+                                'statusLabel' => $heat->statusLabel(),
+                                'finishedAt' => $heat->status === 'done' ? $heat->finished_at?->format('H:i') : null,
+                                'editable' => $isPrepared,
+                                'updateUrl' => route('owner.events.race.heat.update', [$event, $heat]),
+                                'entries' => $entries->map(function (EventRaceEntry $entry) use ($event, $setting, $isDeciding): array {
+                                    $registration = $entry->registration;
+                                    $isFinished = $entry->status === EventRaceEntry::STATUS_FINISHED;
+
+                                    return [
+                                        'id' => $entry->id,
+                                        'lane' => $entry->lane,
+                                        'name' => $registration?->participant_name ?? 'Peserta tidak ditemukan',
+                                        'club' => trim((string) ($registration?->club_name)) ?: 'Tanpa klub',
+                                        'status' => $entry->status,
+                                        'statusLabel' => $entry->statusLabel(),
+                                        'place' => $isFinished ? $entry->place : null,
+                                        'time' => EventRaceEntry::formatTime($entry->time_ms),
+                                        'note' => $entry->note,
+                                        'isQualified' => (bool) $entry->is_qualified,
+                                        'isChampion' => $isDeciding && $isFinished && $entry->place !== null && $entry->place <= $setting->champion_count,
+                                        'championPlace' => $entry->place,
+                                        'isFinished' => $isFinished,
+                                        'postponeUrl' => route('owner.events.race.entry.postpone', [$event, $entry]),
+                                    ];
+                                })->all(),
+                            ];
+                        })->all(),
+                    ];
+                })->all(),
+                'standings' => $data['standings'],
+                'entryStatuses' => EventRaceEntry::STATUSES,
+                'raceOrderUrl' => route('events.race.order', $event),
+                'bracketUrl' => route('owner.events.race.bracket', ['event' => $event, 'kategori' => $data['category'], 'mata_lomba' => $data['race']]),
+                'dayUrl' => route('owner.events.race.day', $event),
+                'advanceUrl' => route('owner.events.race.advance', $event),
+                'statusMessage' => session('status'),
+                'warnings' => session('warnings', []),
+                'validationErrors' => $errors?->all() ?? [],
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => [
+                    'name' => $request->user()->name,
+                    'role' => $request->user()->role,
+                    'isAdmin' => $isAdmin,
+                    'hasVerifiedEmail' => $request->user()->hasVerifiedEmail(),
+                    'canManageEvents' => true,
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'bladeDay' => route('owner.events.race.day', $event),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Data hari lomba yang dipakai bersama oleh tampilan Blade dan React.
+     *
+     * @return array<string, mixed>
+     */
+    private function dayData(Request $request, Event $event): array
+    {
+
         $categories = $this->categories($event);
         abort_if($categories === [], 404, 'Belum ada kategori yang bisa dilombakan.');
 
@@ -59,8 +216,7 @@ class EventRaceDayController extends Controller
 
         $entrants = $this->heats->entrantsFor($event, $category, $race)->count();
 
-        return view('verified.events.race.day', [
-            'isAdmin' => $isAdmin,
+        return [
             'event' => $event,
             'categories' => $categories,
             'races' => $races,
@@ -73,8 +229,7 @@ class EventRaceDayController extends Controller
             'stageMeta' => $this->stageMeta($event, $setting),
             'entrants' => $entrants,
             'standings' => $this->standings->forCategory($event, $setting),
-            'hideSidebar' => true,
-        ]);
+        ];
     }
 
     /** Susun ulang urutan lomba satu kategori dan mata lomba. */
