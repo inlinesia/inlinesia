@@ -360,6 +360,67 @@ class DirectoryTest extends TestCase
             ->assertSee('081399999999');
     }
 
+    public function test_the_react_club_registration_form_renders_and_saves_the_club(): void
+    {
+        $this->get(route('directory.clubs.create'))
+            ->assertOk()
+            ->assertSee(route('react.directory.clubs.create'), false)
+            ->assertSeeText('Buka versi React');
+
+        $this->get(route('react.directory.clubs.create'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="directory-club"', false)
+            ->assertViewHas('reactDirectoryClubProps', function (array $props): bool {
+                return $props['routes']['store'] === route('react.directory.clubs.store')
+                    && $props['routes']['directory'] === route('react.directory.index')
+                    && $props['errors'] === []
+                    && $props['user'] === null;
+            });
+
+        $this->post(route('react.directory.clubs.store'), [
+            'name' => 'Klub React Blitar',
+            'city' => 'Blitar',
+            'contact_name' => 'Coach Sinta',
+            'contact_phone' => '081311112222',
+        ])->assertRedirect(route('react.directory.index'));
+
+        $this->assertDatabaseHas('clubs', [
+            'name' => 'Klub React Blitar',
+            'contact_phone' => '081311112222',
+        ]);
+
+        $this->get(route('react.directory.index'))
+            ->assertOk()
+            ->assertSeeText('Klub React Blitar');
+    }
+
+    public function test_the_react_club_registration_validates_and_prefills_the_signed_in_user(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Pengguna React',
+            'phone' => '081377778888',
+            'email' => 'pengguna@example.com',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('react.directory.clubs.create'))
+            ->assertOk()
+            ->assertViewHas('reactDirectoryClubProps', function (array $props): bool {
+                return $props['oldInput']['contact_name'] === 'Pengguna React'
+                    && $props['oldInput']['contact_phone'] === '081377778888'
+                    && $props['oldInput']['contact_email'] === 'pengguna@example.com';
+            });
+
+        $this->actingAs($user)
+            ->post(route('react.directory.clubs.store'), [
+                'name' => '',
+                'contact_name' => '',
+                'contact_phone' => '',
+            ])
+            ->assertSessionHasErrors(['name', 'contact_name', 'contact_phone']);
+    }
+
     public function test_the_same_club_cannot_be_registered_twice(): void
     {
         Club::query()->create([

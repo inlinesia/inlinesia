@@ -11,6 +11,7 @@
             <span class="account-eyebrow">DIREKTORI INLINESIA</span>
             <h1>Daftar club</h1>
             <p>Klub yang terdaftar akan muncul di direktori bersama kontak pengelolanya, sehingga orang yang ingin bergabung atau berpindah klub bisa menghubungi langsung.</p>
+            <a class="account-edit-link" href="{{ route('react.directory.clubs.create') }}">Buka versi React</a>
         </div>
         <a class="account-edit-link" href="{{ route('directory.index') }}">Kembali ke direktori</a>
     </header>

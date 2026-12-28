@@ -38,6 +38,10 @@ Route::get('/', [HomePageController::class, 'show'])->name('home');
 Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.home');
 Route::get('/react/kejuaraan', [EventListingController::class, 'react'])->name('react.events.index');
 Route::get('/react/direktori', [DirectoryController::class, 'react'])->name('react.directory.index');
+Route::get('/react/direktori/daftar-klub', [DirectoryController::class, 'reactCreateClub'])->name('react.directory.clubs.create');
+Route::post('/react/direktori/daftar-klub', [DirectoryController::class, 'storeClub'])
+    ->middleware('throttle:6,1')
+    ->name('react.directory.clubs.store');
 Route::get('/react/juara', [ChampionController::class, 'react'])->name('react.champions.index');
 Route::get('/react/sponsor/web', [SponsorController::class, 'reactWebForm'])->name('react.sponsor.web');
 Route::post('/react/sponsor/web', [SponsorController::class, 'webStore'])->name('react.sponsor.web.store');

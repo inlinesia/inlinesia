@@ -37,7 +37,7 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [x] Lisensi — `/lisensi` dan `/react/lisensi`.
 - [x] Form sponsor website — `/sponsor/web` dan `/react/sponsor/web`.
 - [x] Form sponsor event — `/sponsor/event` (React di `/react/sponsor/event`, sumber di `resources/react/pages/SponsorEventPage.jsx`). Route GET/POST sudah ada di Blade; ditambahkan `react.sponsor.event` dan `react.sponsor.event.store` di `routes/web.php`, method `reactEventForm` di `SponsorController.php`, view Blade `resources/views/react/sponsor-event.blade.php`, loader di `resources/react/app.jsx`, serta test di `tests/Feature/SponsorTest.php`.
-- [ ] Form pendaftaran klub — `/direktori/daftar-klub`.
+- [x] Form pendaftaran klub — `/direktori/daftar-klub` (React di `/react/direktori/daftar-klub`, sumber di `resources/react/pages/DirectoryClubPage.jsx`). Ditambahkan route `react.directory.clubs.create` dan `react.directory.clubs.store`, method `reactCreateClub` di `DirectoryController.php`, view `resources/views/react/directory-club.blade.php`, loader `directory-club` di `resources/react/app.jsx`, tautan dari form Blade lama, dan test di `tests/Feature/DirectoryTest.php`.
 - [ ] Form edit klub — `/direktori/klub/{club}/ubah`.
 - [ ] Form pendaftaran peserta — `/direktori/daftar-atlet`.
 - [ ] Form pendaftaran lomba — `/lomba/{event}/daftar`.

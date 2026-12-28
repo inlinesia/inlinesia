@@ -178,7 +178,7 @@ class DirectoryController extends Controller
             'routes' => [
                 'home' => route('home'),
                 'directory' => route('directory.index'),
-                'directoryCreateClub' => route('directory.clubs.create'),
+                'directoryCreateClub' => route('react.directory.clubs.create'),
                 'directoryCreateAthlete' => route('directory.athletes.create'),
                 'login' => route('login'),
                 'register' => route('register'),
@@ -221,6 +221,59 @@ class DirectoryController extends Controller
         return view('publik.direktori.klub', ['viewer' => $request->user()]);
     }
 
+    public function reactCreateClub(Request $request): View
+    {
+        $user = $request->user();
+        $errors = session('errors')?->getBag('default');
+
+        return view('react.directory-club', [
+            'reactDirectoryClubProps' => [
+                'oldInput' => [
+                    'name' => old('name', ''),
+                    'city' => old('city', ''),
+                    'contact_name' => old('contact_name', $user?->name ?? ''),
+                    'contact_phone' => old('contact_phone', $user?->phone ?? ''),
+                    'contact_email' => old('contact_email', $user?->email ?? ''),
+                    'description' => old('description', ''),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => $user === null ? null : [
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'isAdmin' => $user->isAdmin(),
+                    'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                    'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'directory' => route('react.directory.index'),
+                    'store' => route('react.directory.clubs.store'),
+                ],
+            ],
+        ]);
+    }
+
     public function storeClub(Request $request): RedirectResponse
     {
         $validated = $request->validate($this->clubValidationRules(requireContact: true));
@@ -244,7 +297,11 @@ class DirectoryController extends Controller
             'owner_user_id' => $request->user()?->id,
         ]);
 
-        return redirect()->route('directory.index')
+        $redirectRoute = $request->routeIs('react.directory.clubs.store')
+            ? 'react.directory.index'
+            : 'directory.index';
+
+        return redirect()->route($redirectRoute)
             ->with('status', 'Klub berhasil didaftarkan dan sudah bisa ditemukan di direktori.');
     }
 
