@@ -13,6 +13,7 @@ const pageLoaders = {
     directory: () => import('./pages/DirectoryPage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
+    'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),
 };
 const loadPage = pageLoaders[rootElement.dataset.page];
 

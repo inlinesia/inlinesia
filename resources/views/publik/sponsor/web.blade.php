@@ -28,6 +28,7 @@
             <span class="account-eyebrow">KERJA SAMA SPONSOR</span>
             <h1>Sponsor website Inlinesia</h1>
             <p class="page-subtitle">Dukung platform inline skate Indonesia. Pilih paket, isi data brand, lalu kirim pengajuan untuk ditinjau Admin.</p>
+            <a class="account-edit-link" href="{{ route('react.sponsor.web') }}">Buka versi React</a>
         </div>
         <a class="form-back-link" href="{{ route('home') }}">Kembali ke beranda</a>
     </header>

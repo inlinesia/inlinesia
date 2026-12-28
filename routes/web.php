@@ -39,6 +39,8 @@ Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.
 Route::get('/react/kejuaraan', [EventListingController::class, 'react'])->name('react.events.index');
 Route::get('/react/direktori', [DirectoryController::class, 'react'])->name('react.directory.index');
 Route::get('/react/juara', [ChampionController::class, 'react'])->name('react.champions.index');
+Route::get('/react/sponsor/web', [SponsorController::class, 'reactWebForm'])->name('react.sponsor.web');
+Route::post('/react/sponsor/web', [SponsorController::class, 'webStore'])->name('react.sponsor.web.store');
 Route::get('/react/lisensi', function (Request $request): View {
     $user = $request->user();
 
@@ -64,7 +66,7 @@ Route::get('/react/lisensi', function (Request $request): View {
                 'logout' => route('logout'),
                 'champions' => route('champions.index'),
                 'license' => route('license'),
-                'sponsorWeb' => route('sponsor.web.form'),
+                'sponsorWeb' => route('react.sponsor.web'),
                 'sponsorEvent' => route('sponsor.event.form'),
             ],
         ],

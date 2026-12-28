@@ -29,7 +29,19 @@ class SponsorTest extends TestCase
             ->assertOk()
             ->assertSee('name="brand_name"', false)
             ->assertSee('name="package"', false)
-            ->assertSee('name="logo"', false);
+            ->assertSee('name="logo"', false)
+            ->assertSee(route('react.sponsor.web'), false);
+
+        $this->get(route('react.sponsor.web'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="sponsor-web"', false)
+            ->assertViewHas('reactSponsorWebProps', function (array $props): bool {
+                return $props['routes']['store'] === route('react.sponsor.web.store')
+                    && $props['packages'][Sponsor::PACKAGE_WEB_BANNER]['price'] === 250000
+                    && $props['packages'][Sponsor::PACKAGE_WEB_MAIN]['price'] === 1000000
+                    && $props['user'] === null;
+            });
 
         $this->get(route('sponsor.event.form'))
             ->assertOk()
@@ -39,30 +51,64 @@ class SponsorTest extends TestCase
             ->assertDontSee('Event #0');
     }
 
-    public function test_pengajuan_sponsor_website_tersimpan_dan_menghitung_tarif(): void
+    public function test_pengajuan_sponsor_website_dari_blade_dan_react_tersimpan_dan_menghitung_tarif(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->post(route('sponsor.web.store'), [
-            'brand_name' => 'Toko Skates',
-            'contact_name' => 'Budi',
-            'phone' => '081222333444',
-            'email' => 'budi@example.com',
-            'package' => Sponsor::PACKAGE_WEB_BANNER,
-            'start_date' => today()->format('Y-m-d'),
-            'end_date' => today()->addMonth()->format('Y-m-d'),
-            'website_url' => 'https://tokoskates.example.com',
-            'logo' => UploadedFile::fake()->image('logo.png'),
-            'message' => 'Diskon sepatu roda.',
-            'agreement' => '1',
-        ])->assertRedirect(route('sponsor.web.form'));
+        $submissions = [
+            [
+                'storeRoute' => 'sponsor.web.store',
+                'redirectRoute' => 'sponsor.web.form',
+                'brandName' => 'Toko Skates',
+            ],
+            [
+                'storeRoute' => 'react.sponsor.web.store',
+                'redirectRoute' => 'react.sponsor.web',
+                'brandName' => 'Toko Skates React',
+            ],
+        ];
 
-        $sponsor = Sponsor::query()->firstOrFail();
-        $this->assertSame(Sponsor::TYPE_WEB, $sponsor->type);
-        $this->assertSame(Sponsor::STATUS_PENDING, $sponsor->status);
-        $this->assertSame(500000, $sponsor->amount);
-        Storage::disk('public')->assertExists($sponsor->logo_path);
+        foreach ($submissions as $submission) {
+            $this->post(route($submission['storeRoute']), [
+                'brand_name' => $submission['brandName'],
+                'contact_name' => 'Budi',
+                'phone' => '081222333444',
+                'email' => 'budi@example.com',
+                'package' => Sponsor::PACKAGE_WEB_BANNER,
+                'start_date' => today()->format('Y-m-d'),
+                'end_date' => today()->addMonth()->format('Y-m-d'),
+                'website_url' => 'https://tokoskates.example.com',
+                'logo' => UploadedFile::fake()->image('logo.png'),
+                'message' => 'Diskon sepatu roda.',
+                'agreement' => '1',
+            ])->assertRedirect(route($submission['redirectRoute']));
+
+            $sponsor = Sponsor::query()->where('brand_name', $submission['brandName'])->firstOrFail();
+            $this->assertSame(Sponsor::TYPE_WEB, $sponsor->type);
+            $this->assertSame(Sponsor::STATUS_PENDING, $sponsor->status);
+            $this->assertSame(500000, $sponsor->amount);
+            Storage::disk('public')->assertExists($sponsor->logo_path);
+        }
+
         Notification::assertSentTo($admin, NewSponsorRequestNotification::class);
+    }
+
+    public function test_form_sponsor_react_mengembalikan_input_lama_dan_error_validasi(): void
+    {
+        $this->followingRedirects()
+            ->from(route('react.sponsor.web'))
+            ->post(route('react.sponsor.web.store'), [
+                'brand_name' => 'Brand sementara',
+                'package' => 'invalid',
+            ])
+            ->assertOk()
+            ->assertViewHas('reactSponsorWebProps', function (array $props): bool {
+                $this->assertSame('Brand sementara', $props['oldInput']['brand_name']);
+                $this->assertArrayHasKey('package', $props['errors']);
+                $this->assertNotEmpty($props['validationErrors']);
+
+                return true;
+            });
     }
 
     public function test_pengajuan_sponsor_event_menotifikasi_admin_dan_pemilik(): void

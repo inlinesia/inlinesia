@@ -9,7 +9,9 @@ use App\Models\Sponsor;
 use App\Models\User;
 use App\Notifications\NewSponsorRequestNotification;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Throwable;
 
@@ -18,6 +20,78 @@ class SponsorController extends Controller
     public function webForm(): View
     {
         return view('publik.sponsor.web');
+    }
+
+    public function reactWebForm(Request $request): View
+    {
+        $user = $request->user();
+        $errors = session('errors')?->getBag('default');
+        $sponsorPackages = [
+            Sponsor::PACKAGE_WEB_BANNER => [
+                'label' => 'Banner website',
+                'price' => Sponsor::PRICES[Sponsor::PACKAGE_WEB_BANNER],
+                'priceLabel' => 'Rp 250.000/bulan',
+                'benefit' => 'Banner tampil di beranda dan halaman Jelajahi kejuaraan.',
+            ],
+            Sponsor::PACKAGE_WEB_MAIN => [
+                'label' => 'Sponsor utama website',
+                'price' => Sponsor::PRICES[Sponsor::PACKAGE_WEB_MAIN],
+                'priceLabel' => 'Rp 1.000.000/bulan',
+                'benefit' => 'Logo utama tampil menonjol di header dan footer Inlinesia.',
+            ],
+        ];
+
+        return view('react.sponsor-web', [
+            'reactSponsorWebProps' => [
+                'packages' => $sponsorPackages,
+                'oldInput' => [
+                    'package' => old('package', Sponsor::PACKAGE_WEB_BANNER),
+                    'brand_name' => old('brand_name', ''),
+                    'contact_name' => old('contact_name', ''),
+                    'phone' => old('phone', ''),
+                    'email' => old('email', ''),
+                    'start_date' => old('start_date', ''),
+                    'end_date' => old('end_date', ''),
+                    'website_url' => old('website_url', ''),
+                    'message' => old('message', ''),
+                    'agreement' => old('agreement', ''),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'statusMessage' => session('status'),
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => $user === null ? null : [
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'isAdmin' => $user->isAdmin(),
+                    'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                    'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'store' => route('react.sponsor.web.store'),
+                ],
+            ],
+        ]);
     }
 
     public function webStore(SponsorWebRequest $request): RedirectResponse
@@ -42,7 +116,11 @@ class SponsorController extends Controller
 
         $this->notifyReviewers($sponsor);
 
-        return redirect()->route('sponsor.web.form')
+        $redirectRoute = $request->routeIs('react.sponsor.web.store')
+            ? 'react.sponsor.web'
+            : 'sponsor.web.form';
+
+        return redirect()->route($redirectRoute)
             ->with('status', 'Pengajuan sponsor website diterima. Admin akan meninjau dan menghubungi Anda lewat WhatsApp.');
     }
 
