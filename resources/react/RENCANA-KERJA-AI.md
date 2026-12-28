@@ -48,7 +48,8 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [x] Profil akun — `/profil` (React di `/react/profil`, sumber `resources/react/pages/ProfilePage.jsx`). Ditambahkan route `react.profile.show` dan `react.profile.update` di grup `auth`, method `reactShow` di `ProfileController.php`, redirect `update` mengikuti route asal, view `resources/views/react/profile.blade.php`, loader `profile`, tautan "Buka versi React", serta test di `tests/Feature/ReactProfilePageTest.php`.
 - [ ] Dasbor peserta dan halaman pengelolaan event — evaluasi cakupan route sebelum memulai; pertahankan middleware, policy, dan otorisasi yang ada.
   - [x] Dasbor peserta React (tampilan data) — `/react/dasbor-peserta`, sumber `resources/react/pages/GuestDashboardPage.jsx`. Props read-only dari `GuestDashboardController::react`; aksi berat (ubah biodata/mata lomba, pembatalan, transfer kepemilikan, dsb.) tetap memakai halaman/alur Laravel yang ada dan ditautkan dari halaman React. Test di `tests/Feature/ReactGuestDashboardTest.php`.
-  - [ ] Halaman pengelolaan event lain (`events.registrations.index`, `owner.events.categories.*`, `owner.events.finance.*`, `owner.events.race.*`, `events.race.order`, `events.registrations.*`, halaman ajukan/ubah event) — belum dikonversi, menunggu keputusan cakupan dari pemilik.
+  - [x] Urutan lomba React — `/react/kejuaraan/{event}/urutan-lomba`, sumber `resources/react/pages/RaceOrderPage.jsx`. Method `EventRaceOrderController::reactShow` memakai ulang logika `show()` (jadwal + bagian yang sudah dirilis). Test di `tests/Feature/ReactRaceOrderTest.php`.
+  - [ ] Halaman pengelolaan event lain (`events.registrations.index`, `owner.events.categories.*`, `owner.events.finance.*`, `owner.events.race.*`, `events.registrations.*`, halaman ajukan/ubah event) — belum dikonversi, menunggu keputusan cakupan dari pemilik.
 
 ### Admin
 

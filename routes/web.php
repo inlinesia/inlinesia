@@ -181,6 +181,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('owner.events.race.advance');
     Route::get('/kejuaraan/{event}/urutan-lomba', [EventRaceOrderController::class, 'show'])
         ->name('events.race.order');
+    Route::get('/react/kejuaraan/{event}/urutan-lomba', [EventRaceOrderController::class, 'reactShow'])
+        ->name('react.events.race.order');
     Route::put('/kejuaraan/{event}/atlet/{registration}', [EventRegistrationManagementController::class, 'update'])
         ->scopeBindings()
         ->name('events.registrations.update');
