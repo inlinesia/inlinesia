@@ -645,6 +645,77 @@ class DirectoryTest extends TestCase
         $this->assertNull($club->fresh()->contact_phone);
     }
 
+    public function test_the_react_club_edit_form_renders_and_updates_only_for_the_owner(): void
+    {
+        $manager = User::factory()->create(['role' => 'club_manager', 'organization' => 'Klub React Ubah']);
+        $club = Club::query()->create([
+            'name' => 'Klub React Ubah',
+            'city' => 'Kediri',
+            'contact_name' => 'Coach Lama',
+            'contact_phone' => '081255550000',
+            'owner_user_id' => $manager->id,
+        ]);
+        $stranger = User::factory()->create(['role' => 'club_manager']);
+
+        $this->actingAs($stranger)
+            ->get(route('react.directory.clubs.edit', $club))
+            ->assertForbidden();
+
+        $this->actingAs($stranger)
+            ->patch(route('react.directory.clubs.update', $club), ['name' => 'Klub React Ubah'])
+            ->assertForbidden();
+
+        $this->actingAs($manager)
+            ->get(route('directory.clubs.edit', $club))
+            ->assertOk()
+            ->assertSee(route('react.directory.clubs.edit', $club), false)
+            ->assertSeeText('Buka versi React');
+
+        $this->actingAs($manager)
+            ->get(route('react.directory.clubs.edit', $club))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="directory-club-edit"', false)
+            ->assertViewHas('reactDirectoryClubEditProps', function (array $props) use ($club): bool {
+                return $props['club']['name'] === 'Klub React Ubah'
+                    && $props['routes']['update'] === route('react.directory.clubs.update', $club)
+                    && $props['routes']['directory'] === route('react.directory.index')
+                    && $props['oldInput']['contact_phone'] === '081255550000';
+            });
+
+        $this->actingAs($manager)
+            ->patch(route('react.directory.clubs.update', $club), [
+                'name' => 'Klub React Ubah Baru',
+                'city' => 'Blitar',
+                'contact_name' => 'Coach Baru',
+                'contact_phone' => '081266660000',
+            ])
+            ->assertRedirect(route('react.directory.index'));
+
+        $this->assertSame('Klub React Ubah Baru', $club->fresh()->name);
+        $this->assertSame('081266660000', $club->fresh()->contact_phone);
+    }
+
+    public function test_the_react_directory_links_the_manage_button_to_the_react_edit_form(): void
+    {
+        $manager = User::factory()->create(['role' => 'club_manager', 'organization' => 'Klub Kelola React']);
+        $club = Club::query()->create([
+            'name' => 'Klub Kelola React',
+            'owner_user_id' => $manager->id,
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('react.directory.index'))
+            ->assertOk()
+            ->assertViewHas('reactDirectoryProps', function (array $props) use ($club): bool {
+                $entry = collect($props['clubs'])->firstWhere('id', $club->id);
+
+                return $entry !== null
+                    && $entry['canManage'] === true
+                    && $entry['editUrl'] === route('react.directory.clubs.edit', $club);
+            });
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

@@ -147,7 +147,7 @@ class DirectoryController extends Controller
                     'whatsappUrl' => $whatsappUrl,
                     'contactEmail' => $club->contact_email,
                     'canManage' => $club->isManagedBy($user),
-                    'editUrl' => $club->isManagedBy($user) ? route('directory.clubs.edit', $club) : null,
+                    'editUrl' => $club->isManagedBy($user) ? route('react.directory.clubs.edit', $club) : null,
                     'athletes' => $athletes,
                 ];
             })->values()->all(),
@@ -336,8 +336,71 @@ class DirectoryController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
-        return redirect()->route('directory.index')
+        $redirectRoute = $request->routeIs('react.directory.clubs.update')
+            ? 'react.directory.index'
+            : 'directory.index';
+
+        return redirect()->route($redirectRoute)
             ->with('status', "Data klub {$club->name} berhasil diperbarui.");
+    }
+
+    public function reactEditClub(Request $request, Club $club): View
+    {
+        abort_unless($club->isManagedBy($request->user()), 403, 'Hanya pemilik klub yang boleh mengubah data ini.');
+
+        $user = $request->user();
+        $errors = session('errors')?->getBag('default');
+
+        return view('react.directory-club-edit', [
+            'reactDirectoryClubEditProps' => [
+                'club' => [
+                    'id' => $club->id,
+                    'name' => $club->name,
+                ],
+                'oldInput' => [
+                    'name' => old('name', $club->name),
+                    'city' => old('city', $club->city ?? ''),
+                    'contact_name' => old('contact_name', $club->contact_name ?? ''),
+                    'contact_phone' => old('contact_phone', $club->contact_phone ?? ''),
+                    'contact_email' => old('contact_email', $club->contact_email ?? ''),
+                    'description' => old('description', $club->description ?? ''),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => $user === null ? null : [
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'isAdmin' => $user->isAdmin(),
+                    'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                    'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'directory' => route('react.directory.index'),
+                    'update' => route('react.directory.clubs.update', $club),
+                ],
+            ],
+        ]);
     }
 
     /**

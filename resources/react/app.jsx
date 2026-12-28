@@ -12,6 +12,7 @@ const pageLoaders = {
     events: () => import('./pages/EventListingPage.jsx'),
     directory: () => import('./pages/DirectoryPage.jsx'),
     'directory-club': () => import('./pages/DirectoryClubPage.jsx'),
+    'directory-club-edit': () => import('./pages/DirectoryClubEditPage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),

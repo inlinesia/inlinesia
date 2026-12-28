@@ -11,6 +11,7 @@
             <span class="account-eyebrow">DIREKTORI INLINESIA</span>
             <h1>Ubah {{ $club->name }}</h1>
             <p>Kontak yang Anda isi di halaman ini bisa dilihat siapa pun yang membuka direktori. Kosongkan kolom kontak bila klub belum mau dihubungi lewat sini.</p>
+            <a class="account-edit-link" href="{{ route('react.directory.clubs.edit', $club) }}">Buka versi React</a>
         </div>
         <a class="account-edit-link" href="{{ route('directory.index') }}">Kembali ke direktori</a>
     </header>

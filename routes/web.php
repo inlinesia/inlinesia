@@ -188,6 +188,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('directory.athletes.store');
     Route::get('/direktori/klub/{club}/ubah', [DirectoryController::class, 'editClub'])->name('directory.clubs.edit');
     Route::patch('/direktori/klub/{club}', [DirectoryController::class, 'updateClub'])->name('directory.clubs.update');
+    Route::get('/react/direktori/klub/{club}/ubah', [DirectoryController::class, 'reactEditClub'])->name('react.directory.clubs.edit');
+    Route::patch('/react/direktori/klub/{club}', [DirectoryController::class, 'updateClub'])->name('react.directory.clubs.update');
     Route::get('/ajukan-event', [PublicEventApplicationController::class, 'form'])->name('event-applications.create');
     Route::post('/ajukan-event', [PublicEventApplicationController::class, 'store'])
         ->middleware('throttle:4,1')
