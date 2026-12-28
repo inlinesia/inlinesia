@@ -21,12 +21,12 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 
 ## Wajib ditangani sebelum halaman React berikutnya — deploy
 
-- [ ] Pulihkan akses SSH dan resource hosting, lalu pastikan server menarik commit terbaru `aa3df82`.
+- [ ] Pulihkan akses SSH dan resource hosting, lalu sinkronkan server ke branch `master` yang terbaru. Perbaikan aplikasi yang perlu ikut terdeploy ada di commit `aa3df82`.
 - [ ] Pastikan manifest Vite server memiliki entry `resources/react/app.jsx` dan chunk `ChampionHistoryPage`.
 - [ ] Periksa `/react/juara` dan halaman React lain di `https://inlinesia.kilatschool.my.id`; jangan tandai deploy selesai kecuali respons HTTP berhasil dan React tampil.
 - [ ] Jangan mengulang `npm run build` di hosting sebelum batas proses/resource server pulih. Percobaan sebelumnya berlangsung lama, memunculkan `fork: Resource temporarily unavailable`, lalu SSH ter-reset.
 
-**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Pemeriksaan live terakhir `/react/juara` memberi HTTP 503. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
+**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Dokumen handoff ini kemudian masuk ke branch GitHub `master`; jangan menganggap commit dokumentasi ini sebagai bukti deploy aplikasi. Pemeriksaan live terakhir `/react/juara` memberi HTTP 503. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
 
 ## Urutan pekerjaan setelah deploy pulih
 
