@@ -11,6 +11,7 @@
         <h1>{{ $event->name }}</h1>
         <p>{{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}, {{ $event->venue_address }}</p>
         @if (session('status'))<div class="public-flash" role="status">{{ session('status') }}</div>@endif
+        <a class="account-edit-link" href="{{ route('react.events.registration.create', $event) }}">Buka versi React</a>
         <a class="account-back-link" href="{{ route('events.index') }}">Kembali ke daftar lomba</a>
     </section>
     @if ($eventSponsor)

@@ -105,7 +105,7 @@ class EventListingController extends Controller
                 } elseif ($registrationIsOpen && $canManageEvents) {
                     $registrationAction = [
                         'label' => 'Daftar lomba',
-                        'url' => route('events.registration.create', $event),
+                        'url' => route('react.events.registration.create', $event),
                         'external' => false,
                     ];
                 } elseif ($registrationIsOpen && $user !== null) {

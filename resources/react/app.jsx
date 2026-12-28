@@ -14,6 +14,7 @@ const pageLoaders = {
     'directory-club': () => import('./pages/DirectoryClubPage.jsx'),
     'directory-club-edit': () => import('./pages/DirectoryClubEditPage.jsx'),
     'directory-athlete': () => import('./pages/DirectoryAthletePage.jsx'),
+    'event-registration': () => import('./pages/EventRegistrationPage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),

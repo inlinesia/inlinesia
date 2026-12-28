@@ -40,6 +40,111 @@ class EventRegistrationController extends Controller
         ]);
     }
 
+    public function reactCreate(Request $request, Event $event): View
+    {
+        abort_unless($event->status === 'approved', 404);
+        abort_if($event->isAdvertisementOnly(), 404, 'Event ini hanya ditampilkan sebagai iklan.');
+        abort_unless($event->registration_open, 409, 'Pengelola kejuaraan belum membuka pendaftaran.');
+        abort_if($event->registration_deadline && $event->registration_deadline->endOfDay()->isPast(), 410, 'Pendaftaran event ini telah ditutup.');
+        abort_if(empty($event->category_rules), 409, 'Pengelola kejuaraan belum mengatur kategori peserta.');
+
+        $user = $request->user();
+        $errors = session('errors')?->getBag('default');
+        $isForeign = old('passport_number') !== null || old('nationality') !== null;
+        $eventSponsor = Sponsor::query()
+            ->forEvent()->approved()->active()
+            ->where('event_id', $event->id)
+            ->latest()
+            ->first();
+
+        return view('react.event-registration', [
+            'reactEventRegistrationProps' => [
+                'event' => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'dateRange' => $event->start_date->format('d/m/Y').'–'.$event->end_date->format('d/m/Y'),
+                    'venue' => $event->venue,
+                    'venueAddress' => $event->venue_address,
+                    'startDate' => $event->start_date->format('Y-m-d'),
+                    'isFree' => (bool) $event->is_free,
+                    'fees' => $event->fees,
+                    'hasPaymentAccount' => $event->hasPaymentAccount(),
+                    'paymentBankName' => $event->payment_bank_name,
+                    'paymentAccountNumber' => $event->payment_account_number,
+                    'paymentAccountHolder' => $event->payment_account_holder,
+                    'races' => array_values($event->races ?? []),
+                    'categoryRules' => array_values($event->category_rules ?? []),
+                    'categoryStatuses' => collect(array_column($event->category_rules ?? [], 'name'))
+                        ->mapWithKeys(fn (string $name): array => [
+                            $name => [
+                                'open' => $event->isCategoryRegistrationOpen($name),
+                                'override' => $event->categoryRule($name)['registration_override'] ?? 'auto',
+                                'quota' => $event->categoryQuota($name),
+                                'confirmed' => $event->confirmedCategoryCount($name),
+                            ],
+                        ])->all(),
+                ],
+                'eventSponsor' => $eventSponsor === null ? null : [
+                    'name' => $eventSponsor->brand_name,
+                    'logoUrl' => Storage::url($eventSponsor->logo_path),
+                    'websiteUrl' => $eventSponsor->website_url,
+                    'message' => $eventSponsor->message ?: 'Lihat penawaran sponsor',
+                ],
+                'oldInput' => [
+                    'is_foreign_national' => $isForeign ? '1' : '0',
+                    'nik' => old('nik', ''),
+                    'passport_number' => old('passport_number', ''),
+                    'nationality' => old('nationality', ''),
+                    'participant_name' => old('participant_name', $user?->role === 'individual' ? $user->name : ''),
+                    'nickname' => old('nickname', ''),
+                    'gender' => old('gender', ''),
+                    'date_of_birth' => old('date_of_birth', ''),
+                    'address' => old('address', ''),
+                    'guardian_name' => old('guardian_name', $user?->role === 'individual' ? '' : ($user?->name ?? '')),
+                    'whatsapp' => old('whatsapp', $user?->phone ?? ''),
+                    'club_name' => old('club_name', $user?->organization ?? ''),
+                    'races' => array_values((array) old('races', [])),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => $user === null ? null : [
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'isAdmin' => $user->isAdmin(),
+                    'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                    'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'today' => today()->format('Y-m-d'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'events' => route('react.events.index'),
+                    'store' => route('react.events.registration.store', $event),
+                    'nikLookup' => route('nik.lookup'),
+                ],
+            ],
+        ]);
+    }
+
     public function store(
         Request $request,
         Event $event,
@@ -117,6 +222,10 @@ class EventRegistrationController extends Controller
             ->with('status', 'Data atlet berhasil disimpan. Lanjutkan konfirmasi pembayaran untuk menetapkan kategori.');
     }
 
+    /**
+     * Pendaftaran lomba versi React memakai endpoint store() yang sama; hanya
+     * tampilan formulirnya yang dirender React.
+     */
     public function updateOwn(
         Request $request,
         Event $event,

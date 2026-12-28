@@ -211,6 +211,10 @@ Route::middleware(['auth', 'event-access'])->group(function () {
     Route::post('/lomba/{event}/daftar', [EventRegistrationController::class, 'store'])
         ->middleware('throttle:8,1')
         ->name('events.registration.store');
+    Route::get('/react/lomba/{event}/daftar', [EventRegistrationController::class, 'reactCreate'])->name('react.events.registration.create');
+    Route::post('/react/lomba/{event}/daftar', [EventRegistrationController::class, 'store'])
+        ->middleware('throttle:8,1')
+        ->name('react.events.registration.store');
     Route::put('/lomba/{event}/atlet/{registration}', [EventRegistrationController::class, 'updateOwn'])
         ->scopeBindings()
         ->name('events.registration.update-own');
