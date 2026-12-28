@@ -17,6 +17,7 @@
             <p>{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="event-registration-heading-actions no-print">
+            <a class="account-edit-link" href="{{ route('react.events.registrations.index', $event) }}">Buka versi React</a>
             @if ($canManage)
                 <a class="account-edit-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
             @elseif (! auth()->check())

@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateEventRegistrationRequest;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\EventRegistrationFinancialEntry;
+use App\Models\Sponsor;
 use App\Models\User;
 use App\Notifications\CancellationRequestedNotification;
 use App\Services\AssignBibNumber;
@@ -84,6 +85,189 @@ class EventRegistrationManagementController extends Controller
         if (! $canManage && ! $event->isParticipantListReleased()) {
             return view('verified.events.participants.notice', ['event' => $event]);
         }
+
+        return view('verified.events.participants.index', $this->rosterData($request, $event, $raceDaySchedule, $canManage));
+    }
+
+    /**
+     * Daftar peserta versi React: data dan filter sama dengan versi Blade,
+     * sedangkan aksi kelola (ubah data, konfirmasi pembayaran, review
+     * perubahan/pembatalan, cetak/PDF) tetap lewat halaman/alur Laravel.
+     */
+    public function reactIndex(Request $request, Event $event, RaceDaySchedule $raceDaySchedule): View
+    {
+        $canManage = $this->canManage($request, $event);
+
+        if (! $canManage && ! $event->isParticipantListReleased()) {
+            return view('react.participants-notice', [
+                'reactParticipantsNoticeProps' => [
+                    'event' => [
+                        'id' => $event->id,
+                        'name' => $event->name,
+                    ],
+                    'routes' => [
+                        'dashboard' => route('guest.dashboard'),
+                        'events' => route('events.index'),
+                        'back' => $canManage ? route('guest.dashboard') : route('events.index'),
+                    ],
+                ],
+            ]);
+        }
+
+        $data = $this->rosterData($request, $event, $raceDaySchedule, $canManage);
+        $registrations = $data['registrations'];
+        $isFree = (bool) $event->is_free;
+
+        return view('react.participants', [
+            'reactParticipantsProps' => [
+                'event' => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'dateRange' => $event->start_date->format('d/m/Y').'–'.$event->end_date->format('d/m/Y'),
+                    'venue' => $event->venue,
+                    'isFree' => $isFree,
+                ],
+                'canManage' => $canManage,
+                'groupByCategory' => (bool) $data['groupByCategory'],
+                'raceColumns' => $data['raceColumns'],
+                'filters' => $data['filters'],
+                'filterOptions' => $data['filterOptions'],
+                'sort' => $data['sort'],
+                'rosterQuery' => $data['rosterQuery'],
+                'total' => $registrations->total(),
+                'pagination' => [
+                    'currentPage' => $registrations->currentPage(),
+                    'lastPage' => $registrations->lastPage(),
+                    'previousUrl' => $registrations->previousPageUrl(),
+                    'nextUrl' => $registrations->nextPageUrl(),
+                ],
+                'registrations' => collect($registrations->items())->map(function (EventRegistration $registration) use ($event, $canManage, $isFree): array {
+                    $profileChanges = $canManage && $registration->participant_change_status === 'pending'
+                        ? $registration->participant_change_request
+                        : null;
+
+                    return [
+                        'id' => $registration->id,
+                        'number' => $registration->id,
+                        'bib' => $registration->bib_number ?: null,
+                        'participantName' => $registration->participant_name,
+                        'nickname' => $registration->nickname ?: null,
+                        'email' => $canManage ? $registration->user?->email : null,
+                        'isForeignNational' => $canManage ? $registration->isForeignNational() : false,
+                        'identity' => $canManage ? $registration->maskedIdentity() : null,
+                        'nationality' => $canManage ? $registration->nationality : null,
+                        'dateOfBirth' => $canManage ? ($registration->date_of_birth?->format('d/m/Y') ?: null) : null,
+                        'genderLabel' => $registration->gender === 'male' ? 'Laki-laki' : ($registration->gender === 'female' ? 'Perempuan' : '—'),
+                        'address' => $canManage ? ($registration->address ?: null) : null,
+                        'whatsapp' => $canManage ? $registration->whatsapp : null,
+                        'whatsappUrl' => $canManage && $registration->whatsapp
+                            ? 'https://wa.me/'.preg_replace('/\D+/', '', preg_replace('/^0/', '62', $registration->whatsapp))
+                            : null,
+                        'guardianName' => $canManage ? ($registration->guardian_name ?: null) : null,
+                        'clubName' => $registration->club_name ?: 'Mandiri',
+                        'category' => $registration->category ?: null,
+                        'races' => array_values($registration->races ?? []),
+                        'birthYear' => $canManage ? $registration->birth_year : null,
+                        'paymentStatus' => $canManage ? $registration->payment_status : null,
+                        'paymentLabel' => $canManage ? match ($registration->payment_status) {
+                            'pending' => 'Menunggu konfirmasi',
+                            'paid' => $isFree ? 'Dikonfirmasi' : 'Terbayar',
+                            default => 'Belum bayar',
+                        } : null,
+                        'paymentChannel' => $canManage && $registration->payment_channel ? ucfirst($registration->payment_channel) : null,
+                        'proofUrl' => $canManage && $registration->payment_proof_path
+                            ? route('events.registrations.proof', [$event, $registration])
+                            : null,
+                        'status' => $canManage ? $registration->status : null,
+                        'statusLabel' => $canManage ? match ($registration->status) {
+                            'pending' => 'Menunggu',
+                            'approved' => 'Diterima',
+                            'rejected' => 'Perlu ditinjau',
+                            default => ucfirst((string) $registration->status),
+                        } : null,
+                        'feeTotal' => $canManage && $registration->fee_total !== null ? $registration->fee_total : null,
+                        'feeLabel' => $canManage && $registration->fee_total !== null
+                            ? CategoryFeeCalculator::rupiah($registration->fee_total)
+                            : ($canManage ? ($registration->category ? 'Belum ada harga' : 'Menunggu KU') : null),
+                        'feeExtraTotal' => $canManage && ($registration->fee_breakdown['extra_race_total'] ?? 0) > 0
+                            ? CategoryFeeCalculator::rupiah($registration->fee_breakdown['extra_race_total']) : null,
+                        'feeOutsideTotal' => $canManage && ($registration->fee_breakdown['outside_race_total'] ?? 0) > 0
+                            ? CategoryFeeCalculator::rupiah($registration->fee_breakdown['outside_race_total']) : null,
+                        'feeDiscountTotal' => $canManage && ($registration->fee_breakdown['discount_total'] ?? 0) > 0
+                            ? CategoryFeeCalculator::rupiah($registration->fee_breakdown['discount_total']) : null,
+                        'amountPaid' => $canManage ? $registration->amountPaid() : 0,
+                        'amountDue' => $canManage ? $registration->amountDue() : 0,
+                        'participantChangeStatus' => $canManage ? $registration->participant_change_status : null,
+                        'profileChanges' => $profileChanges === null ? null : [
+                            'participantName' => $profileChanges['participant_name'] ?? '—',
+                            'gender' => ($profileChanges['gender'] ?? '') === 'male' ? 'Laki-laki' : 'Perempuan',
+                            'dateOfBirth' => $profileChanges['date_of_birth'] ?? '—',
+                            'races' => implode(', ', $profileChanges['races'] ?? []),
+                        ],
+                        'cancellationStatus' => $canManage ? $registration->cancellation_status : null,
+                        'refundAmount' => $canManage ? $registration->refund_amount : 0,
+                        'refundLabel' => $canManage && $registration->refund_amount > 0
+                            ? CategoryFeeCalculator::rupiah($registration->refund_amount) : null,
+                        'changeReviewUrl' => $canManage ? route('events.registrations.changes.review', [$event, $registration]) : null,
+                        'cancellationReviewUrl' => $canManage ? route('events.registrations.cancellations.review', [$event, $registration]) : null,
+                        'paymentConfirmUrl' => $canManage ? route('events.registrations.payment.confirm', [$event, $registration]) : null,
+                        'paymentPricingChoice' => $canManage ? ($data['pricingChoices'][$registration->id] ?? null) : null,
+                        'editUrl' => $canManage ? route('events.registrations.index', $event).'#peserta-'.$registration->id : null,
+                    ];
+                })->values()->all(),
+                'publication' => $canManage && $event->status === 'approved' ? [
+                    'url' => route('events.registrations.publish', $event),
+                    'released' => $event->isParticipantListReleased(),
+                    'registrationClosed' => $event->registrationClosed(),
+                    'label' => $event->isParticipantListReleased() ? 'Tarik rilis daftar' : 'Rilis daftar peserta',
+                ] : null,
+                'exportUrl' => route('events.registrations.export', $event),
+                'editBaseUrl' => route('events.registrations.index', $event),
+                'statusMessage' => session('status'),
+                'validationErrors' => session('errors')?->getBag('default')->all() ?? [],
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => [
+                    'name' => $request->user()->name,
+                    'role' => $request->user()->role,
+                    'isAdmin' => $request->user()->isAdmin(),
+                    'hasVerifiedEmail' => $request->user()->hasVerifiedEmail(),
+                    'canManageEvents' => true,
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'reactIndex' => route('react.events.registrations.index', $event),
+                    'bladeIndex' => route('events.registrations.index', $event),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Data daftar peserta yang dipakai bersama oleh tampilan Blade dan React.
+     *
+     * @return array<string, mixed>
+     */
+    private function rosterData(Request $request, Event $event, RaceDaySchedule $raceDaySchedule, bool $canManage): array
+    {
 
         $paidWithoutCategory = 0;
         $filterOptions = [];
@@ -220,7 +404,7 @@ class EventRegistrationManagementController extends Controller
             ];
         }
 
-        return view('verified.events.participants.index', [
+        return [
             'event' => $event,
             'registrations' => $registrations,
             'canManage' => $canManage,
@@ -233,7 +417,7 @@ class EventRegistrationManagementController extends Controller
             'raceColumns' => $raceColumns,
             'rosterQuery' => $rosterQuery,
             'pricingChoices' => $this->paymentPricingChoices($event, $registrations),
-        ]);
+        ];
     }
 
     /**

@@ -131,6 +131,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
     Route::get('/react/dasbor-peserta', [GuestDashboardController::class, 'react'])->name('react.guest.dashboard');
     Route::get('/kejuaraan/{event}/atlet', [EventRegistrationManagementController::class, 'index'])
         ->name('events.registrations.index');
+    Route::get('/react/kejuaraan/{event}/atlet', [EventRegistrationManagementController::class, 'reactIndex'])
+        ->name('react.events.registrations.index');
     Route::get('/kejuaraan/{event}/atlet/simpan', [EventRegistrationManagementController::class, 'export'])
         ->name('events.registrations.export');
     Route::patch('/kejuaraan/{event}/atlet/publikasi', [EventRegistrationManagementController::class, 'publish'])
