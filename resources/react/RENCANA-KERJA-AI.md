@@ -26,7 +26,7 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [ ] Periksa `/react/juara` dan halaman React lain di `https://inlinesia.kilatschool.my.id`; jangan tandai deploy selesai kecuali respons HTTP berhasil dan React tampil.
 - [ ] Jangan mengulang `npm run build` di hosting sebelum batas proses/resource server pulih. Percobaan sebelumnya berlangsung lama, memunculkan `fork: Resource temporarily unavailable`, lalu SSH ter-reset.
 
-**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Dokumen handoff ini kemudian masuk ke branch GitHub `master`; jangan menganggap commit dokumentasi ini sebagai bukti deploy aplikasi. Pemeriksaan live terakhir `/react/juara` memberi HTTP 503. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
+**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Dokumen handoff ini kemudian masuk ke branch GitHub `master`; jangan menganggap commit dokumentasi ini sebagai bukti deploy aplikasi. Pemeriksaan ulang pada 2026-12-28 pukul 08:38 WIB: beranda memberi HTTP 200, `/react/juara` dan `/react/kejuaraan` memberi HTTP 500, dan koneksi SSH masih di-reset. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
 
 ## Urutan pekerjaan setelah deploy pulih
 
