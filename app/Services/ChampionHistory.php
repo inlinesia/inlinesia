@@ -19,7 +19,19 @@ class ChampionHistory
      */
     public function all(): Collection
     {
-        return Cache::remember(self::CACHE_KEY, now()->addMinutes(10), fn (): Collection => $this->build());
+        $cached = Cache::get(self::CACHE_KEY);
+        if ($cached instanceof Collection) {
+            return $cached;
+        }
+
+        if ($cached !== null) {
+            Cache::forget(self::CACHE_KEY);
+        }
+
+        $history = $this->build();
+        Cache::put(self::CACHE_KEY, $history, now()->addMinutes(10));
+
+        return $history;
     }
 
     public function forget(): void

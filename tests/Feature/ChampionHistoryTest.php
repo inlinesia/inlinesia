@@ -10,6 +10,7 @@ use App\Models\EventRegistration;
 use App\Models\User;
 use App\Services\ChampionHistory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
@@ -21,6 +22,16 @@ class ChampionHistoryTest extends TestCase
     {
         parent::setUp();
         Cache::forget(ChampionHistory::CACHE_KEY);
+    }
+
+    public function test_invalid_cached_history_is_rebuilt_as_a_collection(): void
+    {
+        Cache::put(ChampionHistory::CACHE_KEY, new \stdClass, now()->addMinutes(10));
+
+        $history = app(ChampionHistory::class)->all();
+
+        $this->assertSame([], $history->all());
+        $this->assertInstanceOf(Collection::class, Cache::get(ChampionHistory::CACHE_KEY));
     }
 
     public function test_halaman_juara_menampilkan_juara_dari_hasil_dan_menyembunyikan_data_sensitif(): void
