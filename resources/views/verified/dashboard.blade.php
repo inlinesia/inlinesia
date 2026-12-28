@@ -12,6 +12,7 @@
         <h1>{{ $isAdmin ? 'Kelola event.' : 'Halo, '.$user->name.'.' }}</h1>
         <p>{{ $isAdmin ? 'Kelola event dan pendaftaran dari halaman bersama ini. Tinjauan pengajuan tersedia di notifikasi Admin.' : 'Pantau pendaftaran Anda dan temukan kejuaraan sepatu roda yang sedang membuka pendaftaran.' }}</p>
         <a class="account-back-link" href="{{ route('profile.show') }}">Kembali ke profil</a>
+        <a class="account-edit-link" href="{{ route('react.guest.dashboard') }}">Buka versi React</a>
         <a class="public-button public-button-orange" href="{{ route('event-applications.create') }}">Ajukan event</a>
     </header>
 

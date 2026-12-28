@@ -19,6 +19,7 @@ const pageLoaders = {
     register: () => import('./pages/RegisterPage.jsx'),
     'verify-email': () => import('./pages/EmailVerificationPage.jsx'),
     profile: () => import('./pages/ProfilePage.jsx'),
+    'guest-dashboard': () => import('./pages/GuestDashboardPage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),
