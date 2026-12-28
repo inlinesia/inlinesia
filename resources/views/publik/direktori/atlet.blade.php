@@ -11,6 +11,7 @@
             <span class="account-eyebrow">DIREKTORI INLINESIA</span>
             <h1>Daftar peserta</h1>
             <p>Isi sekali saja, lalu pakai lagi setiap kali mendaftar lomba. Data ini tidak bergantung pada event mana pun, jadi tetap tersimpan walau sedang tidak ada lomba yang dibuka.</p>
+            <a class="account-edit-link" href="{{ route('react.directory.athletes.create') }}">Buka versi React</a>
         </div>
         <a class="account-edit-link" href="{{ route('directory.index') }}">Kembali ke direktori</a>
     </header>

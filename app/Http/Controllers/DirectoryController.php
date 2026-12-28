@@ -179,7 +179,7 @@ class DirectoryController extends Controller
                 'home' => route('home'),
                 'directory' => route('directory.index'),
                 'directoryCreateClub' => route('react.directory.clubs.create'),
-                'directoryCreateAthlete' => route('directory.athletes.create'),
+                'directoryCreateAthlete' => route('react.directory.athletes.create'),
                 'login' => route('login'),
                 'register' => route('register'),
                 'profile' => route('profile.show'),
@@ -443,6 +443,70 @@ class DirectoryController extends Controller
         ]);
     }
 
+    public function reactCreateAthlete(Request $request): View
+    {
+        $user = $request->user();
+        $errors = session('errors')?->getBag('default');
+        $isForeign = old('passport_number') !== null || old('nationality') !== null;
+
+        return view('react.directory-athlete', [
+            'reactDirectoryAthleteProps' => [
+                'clubs' => Club::query()->orderBy('name')->get()
+                    ->map(fn (Club $club): array => ['id' => $club->id, 'name' => $club->name])
+                    ->values()->all(),
+                'oldInput' => [
+                    'is_foreign_national' => $isForeign ? '1' : '0',
+                    'nik' => old('nik', ''),
+                    'passport_number' => old('passport_number', ''),
+                    'nationality' => old('nationality', ''),
+                    'name' => old('name', $user?->name ?? ''),
+                    'gender' => old('gender', ''),
+                    'date_of_birth' => old('date_of_birth', ''),
+                    'address' => old('address', ''),
+                    'phone' => old('phone', $user?->phone ?? ''),
+                    'guardian_name' => old('guardian_name', ''),
+                    'club_id' => (string) old('club_id', ''),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => $user === null ? null : [
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'isAdmin' => $user->isAdmin(),
+                    'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                    'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'today' => today()->format('Y-m-d'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'directory' => route('react.directory.index'),
+                    'store' => route('react.directory.athletes.store'),
+                    'nikLookup' => route('nik.lookup'),
+                ],
+            ],
+        ]);
+    }
+
     public function storeAthlete(Request $request): RedirectResponse
     {
         $identity = app(RegistrationIdentity::class);
@@ -495,7 +559,11 @@ class DirectoryController extends Controller
             'owner_user_id' => $request->user()->id,
         ]);
 
-        return redirect()->route('directory.index')
+        $redirectRoute = $request->routeIs('react.directory.athletes.store')
+            ? 'react.directory.index'
+            : 'directory.index';
+
+        return redirect()->route($redirectRoute)
             ->with('status', 'Atlet berhasil didaftarkan. Biodata ini bisa dipakai lagi saat mendaftar lomba lain.');
     }
 }

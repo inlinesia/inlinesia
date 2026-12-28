@@ -526,6 +526,95 @@ class DirectoryTest extends TestCase
         $this->assertSame(0, Athlete::query()->count());
     }
 
+    public function test_the_react_athlete_registration_form_renders_and_saves_an_athlete(): void
+    {
+        $this->get(route('react.directory.athletes.create'))->assertRedirect(route('login'));
+
+        $user = User::factory()->create([
+            'role' => 'individual',
+            'name' => 'Pengguna Atlet',
+            'phone' => '081277776666',
+        ]);
+        $club = Club::query()->create(['name' => 'Klub Pilihan React']);
+        $nik = $this->nikFor('male', '2012-03-04', 77);
+
+        $this->actingAs($user)
+            ->get(route('directory.athletes.create'))
+            ->assertOk()
+            ->assertSee(route('react.directory.athletes.create'), false)
+            ->assertSeeText('Buka versi React');
+
+        $this->actingAs($user)
+            ->get(route('react.directory.athletes.create'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="directory-athlete"', false)
+            ->assertViewHas('reactDirectoryAthleteProps', function (array $props) use ($club): bool {
+                return $props['routes']['store'] === route('react.directory.athletes.store')
+                    && $props['routes']['nikLookup'] === route('nik.lookup')
+                    && $props['routes']['directory'] === route('react.directory.index')
+                    && $props['oldInput']['name'] === 'Pengguna Atlet'
+                    && $props['oldInput']['phone'] === '081277776666'
+                    && $props['oldInput']['is_foreign_national'] === '0'
+                    && collect($props['clubs'])->firstWhere('id', $club->id)['name'] === 'Klub Pilihan React';
+            });
+
+        $this->actingAs($user)
+            ->post(route('react.directory.athletes.store'), $this->athletePayload([
+                'nik' => $nik,
+                'name' => 'Atlet React',
+                'club_id' => $club->id,
+            ]))
+            ->assertRedirect(route('react.directory.index'));
+
+        $athlete = Athlete::query()->where('name', 'Atlet React')->first();
+
+        $this->assertNotNull($athlete);
+        $this->assertSame($user->id, $athlete->owner_user_id);
+        $this->assertSame($club->id, $athlete->club_id);
+    }
+
+    public function test_the_react_athlete_form_prefills_foreign_mode_and_validates(): void
+    {
+        $user = User::factory()->create(['role' => 'individual']);
+
+        $this->actingAs($user)
+            ->post(route('react.directory.athletes.store'), $this->athletePayload([
+                'nik' => null,
+                'passport_number' => 'X1234567',
+                'nationality' => 'Singapura',
+            ]))
+            ->assertRedirect(route('react.directory.index'));
+
+        $this->actingAs($user)
+            ->from(route('react.directory.athletes.create'))
+            ->followingRedirects()
+            ->post(route('react.directory.athletes.store'), $this->athletePayload([
+                'nik' => null,
+                'passport_number' => 'X7654321',
+                'nationality' => null,
+            ]))
+            ->assertOk()
+            ->assertSee('data-page="directory-athlete"', false)
+            ->assertViewHas('reactDirectoryAthleteProps', function (array $props): bool {
+                return $props['oldInput']['is_foreign_national'] === '1'
+                    && $props['oldInput']['passport_number'] === 'X7654321'
+                    && in_array('Negara asal wajib diisi bersama nomor paspor.', $props['validationErrors'], true);
+            });
+    }
+
+    public function test_the_react_directory_links_the_register_athlete_button_to_the_react_form(): void
+    {
+        $user = User::factory()->create(['role' => 'individual']);
+
+        $this->actingAs($user)
+            ->get(route('react.directory.index'))
+            ->assertOk()
+            ->assertViewHas('reactDirectoryProps', function (array $props): bool {
+                return $props['routes']['directoryCreateAthlete'] === route('react.directory.athletes.create');
+            });
+    }
+
     public function test_a_mirrored_club_never_publishes_the_owners_private_contact(): void
     {
         $manager = User::factory()->create([
