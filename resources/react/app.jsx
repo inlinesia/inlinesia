@@ -18,6 +18,7 @@ const pageLoaders = {
     login: () => import('./pages/LoginPage.jsx'),
     register: () => import('./pages/RegisterPage.jsx'),
     'verify-email': () => import('./pages/EmailVerificationPage.jsx'),
+    profile: () => import('./pages/ProfilePage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),

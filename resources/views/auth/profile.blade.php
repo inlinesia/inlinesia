@@ -10,6 +10,7 @@
         <span class="account-eyebrow">AKUN INLINESIA</span>
         <h1>Profil Anda</h1>
         <p>Kelola informasi akun dan data kontak yang digunakan saat mengikuti atau mengelola event.</p>
+        <a class="account-edit-link" href="{{ route('react.profile.show') }}">Buka versi React</a>
     </header>
 
     @if (! $user->hasVerifiedEmail() && $user->role !== 'admin')

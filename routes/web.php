@@ -122,6 +122,8 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/react/profil', [ProfileController::class, 'reactShow'])->name('react.profile.show');
+    Route::put('/react/profil', [ProfileController::class, 'update'])->name('react.profile.update');
 });
 
 Route::middleware(['auth', 'event-access'])->group(function () {
