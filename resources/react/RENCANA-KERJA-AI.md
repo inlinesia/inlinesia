@@ -18,21 +18,22 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [x] Direktori klub dan peserta React — `/react/direktori`; sumber di `resources/react/pages/DirectoryPage.jsx`. Privasi daftar peserta dan NIK tetap mengikuti aturan Laravel.
 - [x] Histori juara React — `/react/juara`; sumber di `resources/react/pages/ChampionHistoryPage.jsx`.
 - [x] Pemulihan cache histori juara dengan tipe tidak valid; sumber di `app/Services/ChampionHistory.php`.
+- [x] Lisensi React — `/react/lisensi`; sumber di `resources/react/pages/LicensePage.jsx`. Harga dan ketentuan tetap sama dengan versi Blade.
 
 ## Wajib ditangani sebelum halaman React berikutnya — deploy
 
-- [ ] Pulihkan akses SSH dan resource hosting, lalu sinkronkan server ke branch `master` yang terbaru. Perbaikan aplikasi yang perlu ikut terdeploy ada di commit `aa3df82`.
+- [ ] Pulihkan akses SSH dan resource hosting, lalu sinkronkan server ke branch `master` yang terbaru, termasuk perbaikan cache dari `aa3df82` dan halaman Lisensi React.
 - [ ] Pastikan manifest Vite server memiliki entry `resources/react/app.jsx` dan chunk `ChampionHistoryPage`.
 - [ ] Periksa `/react/juara` dan halaman React lain di `https://inlinesia.kilatschool.my.id`; jangan tandai deploy selesai kecuali respons HTTP berhasil dan React tampil.
 - [ ] Jangan mengulang `npm run build` di hosting sebelum batas proses/resource server pulih. Percobaan sebelumnya berlangsung lama, memunculkan `fork: Resource temporarily unavailable`, lalu SSH ter-reset.
 
-**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Dokumen handoff ini kemudian masuk ke branch GitHub `master`; jangan menganggap commit dokumentasi ini sebagai bukti deploy aplikasi. Pemeriksaan ulang pada 2026-12-28 pukul 08:38 WIB: beranda memberi HTTP 200, `/react/juara` dan `/react/kejuaraan` memberi HTTP 500, dan koneksi SSH masih di-reset. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
+**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Dokumen handoff ini kemudian masuk ke branch GitHub `master`; jangan menganggap commit dokumentasi ini sebagai bukti deploy aplikasi. Pemeriksaan ulang pada 2026-12-28 pukul 08:38 WIB: beranda memberi HTTP 200, `/react/juara` dan `/react/kejuaraan` memberi HTTP 500, dan koneksi SSH masih di-reset. Lisensi React sudah lulus test dan build lokal, tetapi belum diverifikasi di server. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
 
 ## Urutan pekerjaan setelah deploy pulih
 
 ### Halaman publik
 
-- [ ] Lisensi — `/lisensi`.
+- [x] Lisensi — `/lisensi` dan `/react/lisensi`.
 - [ ] Form sponsor website — `/sponsor/web`.
 - [ ] Form sponsor event — `/sponsor/event`.
 - [ ] Form pendaftaran klub — `/direktori/daftar-klub`.

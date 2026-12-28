@@ -12,7 +12,10 @@
             <h1>Lisensi &amp; Harga</h1>
             <p>Desain dan aplikasi Inlinesia adalah karya © 2026 Damai digital creative. Halaman ini berisi aturan pakai, pilihan paket event, dan ruang kerja sama sponsor. Tarif paket sudah ditetapkan dan pembayarannya dikonfirmasi manual.</p>
         </div>
-        <a class="account-edit-link" href="{{ route('home') }}">Kembali ke beranda</a>
+        <div class="public-directory-actions">
+            <a class="account-edit-link" href="{{ route('react.license') }}">Buka versi React</a>
+            <a class="account-edit-link" href="{{ route('home') }}">Kembali ke beranda</a>
+        </div>
     </header>
 
     <section class="account-table-card license-section" aria-labelledby="license-comparison-heading">

@@ -30,13 +30,46 @@ use App\Http\Controllers\PublicEventApplicationController;
 use App\Http\Controllers\SponsorController;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\View;
 
 Route::get('/', [HomePageController::class, 'show'])->name('home');
 Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.home');
 Route::get('/react/kejuaraan', [EventListingController::class, 'react'])->name('react.events.index');
 Route::get('/react/direktori', [DirectoryController::class, 'react'])->name('react.directory.index');
 Route::get('/react/juara', [ChampionController::class, 'react'])->name('react.champions.index');
+Route::get('/react/lisensi', function (Request $request): View {
+    $user = $request->user();
+
+    return view('react.license', [
+        'reactLicenseProps' => [
+            'mainWebSponsors' => [],
+            'user' => $user === null ? null : [
+                'name' => $user->name,
+                'role' => $user->role,
+                'isAdmin' => $user->isAdmin(),
+                'hasVerifiedEmail' => $user->hasVerifiedEmail(),
+                'canManageEvents' => $user->hasVerifiedEmail() || $user->isAdmin(),
+            ],
+            'csrfToken' => csrf_token(),
+            'logoUrl' => asset('images/inlinesia%20logo.png'),
+            'routes' => [
+                'home' => route('home'),
+                'login' => route('login'),
+                'register' => route('register'),
+                'profile' => route('profile.show'),
+                'dashboard' => route('guest.dashboard'),
+                'eventApplication' => route('event-applications.create'),
+                'logout' => route('logout'),
+                'champions' => route('champions.index'),
+                'license' => route('license'),
+                'sponsorWeb' => route('sponsor.web.form'),
+                'sponsorEvent' => route('sponsor.event.form'),
+            ],
+        ],
+    ]);
+})->name('react.license');
 
 Route::view('/lisensi', 'publik.lisensi')->name('license');
 Route::get('/juara', [ChampionController::class, 'index'])->name('champions.index');

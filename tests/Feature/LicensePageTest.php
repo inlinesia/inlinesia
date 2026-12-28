@@ -34,6 +34,23 @@ class LicensePageTest extends TestCase
             ->assertSeeText('085800006248');
     }
 
+    public function test_halaman_lisensi_menyediakan_versi_react_dengan_tautan_sponsor_laravel(): void
+    {
+        $this->get(route('license'))
+            ->assertSee(route('react.license'), false)
+            ->assertSeeText('Buka versi React');
+
+        $this->get(route('react.license'))
+            ->assertOk()
+            ->assertSee('id="react-app"', false)
+            ->assertSee('data-page="license"', false)
+            ->assertViewHas('reactLicenseProps', function (array $props): bool {
+                return $props['routes']['sponsorWeb'] === route('sponsor.web.form')
+                    && $props['routes']['sponsorEvent'] === route('sponsor.event.form')
+                    && $props['user'] === null;
+            });
+    }
+
     public function test_halaman_lisensi_menampilkan_perbandingan_paket_event(): void
     {
         $this->get(route('license'))
