@@ -44,7 +44,7 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 
 ### Alur akun dan dashboard
 
-- [ ] Masuk, daftar akun, dan verifikasi email — `/masuk`, `/daftar`, `/email/verify`.
+- [x] Masuk, daftar akun, dan verifikasi email — `/masuk`, `/daftar`, `/email/verify` (React di `/react/masuk`, `/react/daftar`, `/react/email/verify`; sumber `LoginPage.jsx`, `RegisterPage.jsx`, `EmailVerificationPage.jsx`). Ditambahkan route React di grup `guest`/`auth`, method `reactCreate`/`reactNotice` di controller Auth, view `resources/views/react/`, loader `login`/`register`/`verify-email`, tautan "Buka versi React", redirect registrasi React ke `react.verification.notice`, serta test di `tests/Feature/ReactAuthPagesTest.php`.
 - [ ] Profil akun — `/profil`.
 - [ ] Dasbor peserta dan halaman pengelolaan event — evaluasi cakupan route sebelum memulai; pertahankan middleware, policy, dan otorisasi yang ada.
 

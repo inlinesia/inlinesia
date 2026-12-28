@@ -10,6 +10,7 @@
         <span class="account-eyebrow">SENANG MELIHAT ANDA KEMBALI</span>
         <h1>Semua kegiatan, <span>dalam kendali.</span></h1>
         <p>Masuk untuk melanjutkan pengelolaan event, informasi klub, dan profil Anda.</p>
+        <a class="account-edit-link" href="{{ route('react.login') }}">Buka versi React</a>
         <a class="account-back-link" href="{{ route('events.index') }}">Lihat daftar lomba</a>
     </section>
 

@@ -102,6 +102,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/daftar', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
     Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/masuk', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:6,1')->name('login.store');
+    Route::get('/react/daftar', [RegisteredUserController::class, 'reactCreate'])->name('react.register');
+    Route::post('/react/daftar', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1')->name('react.register.store');
+    Route::get('/react/masuk', [AuthenticatedSessionController::class, 'reactCreate'])->name('react.login');
+    Route::post('/react/masuk', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:6,1')->name('react.login.store');
 });
 
 Route::post('/keluar', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
@@ -109,6 +113,7 @@ Route::post('/keluar', [AuthenticatedSessionController::class, 'destroy'])->midd
 Route::middleware('auth')->group(function () {
     Route::post('/nik/baca', NikLookupController::class)->middleware('throttle:30,1')->name('nik.lookup');
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/react/email/verify', [EmailVerificationController::class, 'reactNotice'])->name('react.verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed', 'throttle:6,1'])
         ->name('verification.verify');

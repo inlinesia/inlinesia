@@ -9,6 +9,7 @@
         <span class="account-eyebrow">VERIFIKASI AKUN</span>
         <h1>Satu langkah lagi <span>sebelum mulai.</span></h1>
         <p>Untuk mengajukan event atau mendaftar lomba, verifikasi alamat email akun Anda terlebih dahulu.</p>
+        <a class="account-edit-link" href="{{ route('react.verification.notice') }}">Buka versi React</a>
     </section>
     <section class="account-card">
         <div class="account-card-heading"><span class="account-eyebrow">TAUTAN VERIFIKASI</span><h2>Periksa email Anda</h2><p>Kami mengirim tautan verifikasi ke <strong>{{ auth()->user()->email }}</strong>. Buka email itu untuk menyelesaikan verifikasi. Tautan hanya berlaku sementara.</p></div>

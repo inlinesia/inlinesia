@@ -10,6 +10,7 @@
         <span class="account-eyebrow">BERGABUNG DENGAN INLINESIA</span>
         <h1>Mulai kelola kegiatan <span>sepatu roda.</span></h1>
         <p>Buat akun untuk menyiapkan event, mengatur informasi klub, atau mengikuti kegiatan sepatu roda bersama Inlinesia.</p>
+        <a class="account-edit-link" href="{{ route('react.register') }}">Buka versi React</a>
         <div class="account-note"><strong>Akun Admin</strong><span>Dibuat khusus oleh admin utama melalui panel pengelolaan akun.</span></div>
     </section>
 
