@@ -1231,6 +1231,7 @@
             <p class="bracket-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
         <div class="bracket-header-actions">
+            <a href="{{ route('react.owner.events.race.bracket', ['event' => $event, 'kategori' => $category, 'mata_lomba' => $race, 'gender' => $gender ?: null]) }}">Buka versi React</a>
             @if ($canManage)
                 <a href="{{ route('events.registrations.index', $event) }}">← Kembali ke daftar peserta</a>
             @else

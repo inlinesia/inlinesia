@@ -8,6 +8,7 @@ use App\Models\EventRaceEntry;
 use App\Models\EventRaceGroup;
 use App\Models\EventRaceHeat;
 use App\Models\EventRegistration;
+use App\Models\Sponsor;
 use App\Services\ChampionHistory;
 use App\Services\RaceHeatBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -35,6 +37,112 @@ class EventRaceBracketController extends Controller
 
     /** Halaman bagan turnamen: penyisihan → perempat final → semifinal → final → juara. */
     public function show(Request $request, Event $event): View
+    {
+        return view('verified.events.race.bracket', $this->bracketData($request, $event));
+    }
+
+    /**
+     * Bagan turnamen versi React: tampilan (kolom babak, heat, podium) sama
+     * dengan Blade lewat bracketData(). Pengaturan babak dan eksekusi hasil
+     * heat tetap lewat halaman/endpoint Laravel yang sudah ada.
+     */
+    public function reactShow(Request $request, Event $event): View
+    {
+        $data = $this->bracketData($request, $event);
+        $setting = $data['setting'];
+        $canManage = $data['canManage'];
+
+        return view('react.event-race-bracket', [
+            'reactEventRaceBracketProps' => [
+                'canManage' => $canManage,
+                'event' => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'startDate' => $event->start_date->format('d/m/Y'),
+                    'venue' => $event->venue,
+                ],
+                'categories' => $this->categories($event),
+                'category' => $data['category'],
+                'races' => $event->racesForCategory($data['category']),
+                'race' => $data['race'],
+                'gender' => $data['gender'],
+                'genderLabel' => $data['genderLabel'],
+                'released' => $setting->isBracketReleased(),
+                'stageSettings' => $data['stageSettings'],
+                'modes' => $data['modes'],
+                'systems' => $data['systems'],
+                'currentSystem' => $data['currentSystem'],
+                'columns' => collect($data['columns'])->map(fn (array $column): array => [
+                    'key' => $column['key'],
+                    'label' => $column['label'],
+                    'badge' => $column['badge'],
+                    'isUsed' => $column['is_used'],
+                    'isPodiumRound' => $column['is_podium_round'],
+                    'summary' => $column['summary'],
+                    'heats' => collect($column['heats'])->map(fn (array $heat): array => [
+                        'label' => $heat['label'],
+                        'quota' => $heat['quota'],
+                        'slots' => collect($heat['slots'])->map(fn (array $slot): array => [
+                            'number' => $slot['number'],
+                            'bib' => $slot['bib'],
+                            'name' => $slot['empty'] ? null : $slot['name'],
+                            'empty' => $slot['empty'],
+                            'qualified' => $slot['qualified'],
+                            'place' => $slot['place'],
+                            'time' => $slot['time'],
+                            'points' => $slot['points'],
+                        ])->all(),
+                    ])->all(),
+                ])->all(),
+                'podium' => $data['podium'],
+                'hasBracketData' => $data['hasBracketData'],
+                'statusMessage' => session('status'),
+                'warnings' => session('warnings', []),
+                'validationErrors' => session('errors')?->getBag('default')->all() ?? [],
+                'bracketUrl' => route('owner.events.race.bracket', ['event' => $event, 'kategori' => $data['category'], 'mata_lomba' => $data['race'], 'gender' => $data['gender'] ?: null]),
+                'dayUrl' => route('owner.events.race.day', ['event' => $event, 'kategori' => $data['category'], 'mata_lomba' => $data['race']]),
+                'raceOrderUrl' => route('events.race.order', $event),
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => [
+                    'name' => $request->user()->name,
+                    'role' => $request->user()->role,
+                    'isAdmin' => $request->user()->role === 'admin',
+                    'hasVerifiedEmail' => $request->user()->hasVerifiedEmail(),
+                    'canManageEvents' => true,
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'bladeBracket' => route('owner.events.race.bracket', $event),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Data bagan yang dipakai bersama oleh tampilan Blade dan React.
+     *
+     * @return array<string, mixed>
+     */
+    private function bracketData(Request $request, Event $event): array
     {
         $canManage = $this->canManage($request, $event);
 
@@ -80,7 +188,7 @@ class EventRaceBracketController extends Controller
         $columns = $this->columns($athletes, $heats, $projection);
         $podium = $this->podium($setting, $heats);
 
-        return view('verified.events.race.bracket', [
+        return [
             'canManage' => $canManage,
             'event' => $event,
             'category' => $category,
@@ -106,7 +214,7 @@ class EventRaceBracketController extends Controller
             'hasBracketData' => $athletes->isNotEmpty()
                 || $heats->contains(fn (Collection $stageHeats): bool => $stageHeats->isNotEmpty())
                 || collect($podium)->contains(fn (array $winner): bool => ! $winner['empty']),
-        ]);
+        ];
     }
 
     /**
