@@ -1,0 +1,61 @@
+# Rencana Kerja AI: Halaman React Inlinesia
+
+Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus membaca bagian status dan pekerjaan berikutnya sebelum mengubah kode. Centang tugas hanya setelah implementasi dan verifikasi terkait selesai; status deploy dicatat terpisah dari status kode.
+
+## Pola yang sudah digunakan
+
+- Sumber halaman React ada di `resources/react/`, sejajar dengan `resources/views/`.
+- Laravel tetap menangani route, autentikasi, validasi, otorisasi, dan penyimpanan data.
+- Halaman React biasanya ditambahkan sebagai route `/react/...`, wrapper Blade di `resources/views/react/`, loader di `resources/react/app.jsx`, serta tautan dari halaman Blade lama.
+- Pertahankan halaman Blade lama sebagai fallback. Jangan mengganti atau menghapusnya kecuali diminta.
+- Kirim hanya props yang diperlukan ke React. Jangan membuka data pribadi atau melemahkan aturan akses yang sudah ada.
+- Kerjakan satu halaman atau alur kecil pada satu waktu. Periksa controller, view, gaya, dan test yang sudah ada sebelum mengubahnya.
+
+## Sudah selesai — implementasi kode
+
+- [x] Beranda React — `/react/beranda`; sumber di `resources/react/pages/HomePage.jsx`.
+- [x] Daftar kejuaraan React — `/react/kejuaraan`; sumber di `resources/react/pages/EventListingPage.jsx`.
+- [x] Direktori klub dan peserta React — `/react/direktori`; sumber di `resources/react/pages/DirectoryPage.jsx`. Privasi daftar peserta dan NIK tetap mengikuti aturan Laravel.
+- [x] Histori juara React — `/react/juara`; sumber di `resources/react/pages/ChampionHistoryPage.jsx`.
+- [x] Pemulihan cache histori juara dengan tipe tidak valid; sumber di `app/Services/ChampionHistory.php`.
+
+## Wajib ditangani sebelum halaman React berikutnya — deploy
+
+- [ ] Pulihkan akses SSH dan resource hosting, lalu pastikan server menarik commit terbaru `aa3df82`.
+- [ ] Pastikan manifest Vite server memiliki entry `resources/react/app.jsx` dan chunk `ChampionHistoryPage`.
+- [ ] Periksa `/react/juara` dan halaman React lain di `https://inlinesia.kilatschool.my.id`; jangan tandai deploy selesai kecuali respons HTTP berhasil dan React tampil.
+- [ ] Jangan mengulang `npm run build` di hosting sebelum batas proses/resource server pulih. Percobaan sebelumnya berlangsung lama, memunculkan `fork: Resource temporarily unavailable`, lalu SSH ter-reset.
+
+**Status deploy terakhir yang diketahui:** commit `f1647b6` sempat dilaporkan selesai oleh hook deploy, tetapi pemeriksaan live menemukan error Vite manifest dan cache histori tidak valid. Perbaikan cache ada di commit `aa3df82` pada GitHub; push ke server setelahnya gagal karena SSH `Connection reset by peer`. Pemeriksaan live terakhir `/react/juara` memberi HTTP 503. Periksa ulang status saat melanjutkan karena kondisi server dapat berubah.
+
+## Urutan pekerjaan setelah deploy pulih
+
+### Halaman publik
+
+- [ ] Lisensi — `/lisensi`.
+- [ ] Form sponsor website — `/sponsor/web`.
+- [ ] Form sponsor event — `/sponsor/event`.
+- [ ] Form pendaftaran klub — `/direktori/daftar-klub`.
+- [ ] Form edit klub — `/direktori/klub/{club}/ubah`.
+- [ ] Form pendaftaran peserta — `/direktori/daftar-atlet`.
+- [ ] Form pendaftaran lomba — `/lomba/{event}/daftar`.
+
+### Alur akun dan dashboard
+
+- [ ] Masuk, daftar akun, dan verifikasi email — `/masuk`, `/daftar`, `/email/verify`.
+- [ ] Profil akun — `/profil`.
+- [ ] Dasbor peserta dan halaman pengelolaan event — evaluasi cakupan route sebelum memulai; pertahankan middleware, policy, dan otorisasi yang ada.
+
+### Admin
+
+- [ ] Halaman admin — inventarisasi dan sepakati cakupan dengan pemilik sebelum konversi. Jangan mengubah halaman admin atau alur transaksi massal sebagai bagian otomatis dari konversi halaman publik.
+
+## Checklist setiap tugas
+
+- [ ] Baca aturan proyek yang cocok di `.ai/rules/` dan periksa pola kode yang sudah ada.
+- [ ] Pertahankan kontrak Laravel: route bernama, validasi, pesan error, autentikasi, otorisasi, dan CSRF.
+- [ ] Tambah/perbarui test untuk perilaku yang berubah; jalankan test terdampak.
+- [ ] Jalankan `vendor/bin/pint --dirty --format agent` bila file PHP berubah.
+- [ ] Jalankan `npm run build` untuk perubahan React.
+- [ ] Periksa diff dan pastikan file tak terkait tidak ikut.
+- [ ] Perbarui checklist/status di dokumen ini, sertakan commit terbaru dan hasil deploy yang benar-benar diverifikasi.
