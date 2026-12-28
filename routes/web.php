@@ -212,6 +212,14 @@ Route::middleware(['auth', 'event-access'])->group(function () {
     Route::post('/ajukan-event', [PublicEventApplicationController::class, 'store'])
         ->middleware('throttle:4,1')
         ->name('event-applications.store');
+    Route::get('/react/ajukan-event', [PublicEventApplicationController::class, 'reactForm'])->name('react.event-applications.create');
+    Route::post('/react/ajukan-event', [PublicEventApplicationController::class, 'store'])
+        ->middleware('throttle:4,1')
+        ->name('react.event-applications.store');
+    Route::get('/react/ajukan-event/{event}', [PublicEventApplicationController::class, 'reactForm'])->name('react.event-applications.edit');
+    Route::put('/react/ajukan-event/{event}', [PublicEventApplicationController::class, 'update'])
+        ->middleware('throttle:4,1')
+        ->name('react.event-applications.update');
     Route::get('/ajukan-event/{event}', [PublicEventApplicationController::class, 'form'])
         ->name('event-applications.edit');
     Route::put('/ajukan-event/{event}', [PublicEventApplicationController::class, 'update'])

@@ -43,6 +43,7 @@
                 : 'Isi informasi event secara lengkap. Event hanya akan ditampilkan setelah disetujui Admin.' }}</p>
         </div>
         <a class="form-back-link" href="{{ $backUrl }}">{{ $isEditing ? 'Kembali ke dasbor' : 'Kembali ke daftar lomba' }}</a>
+        <a class="form-back-link" href="{{ $isEditing ? route('react.event-applications.edit', $event) : route('react.event-applications.create') }}">Buka versi React</a>
     </section>
 
     @if (! $isEditing && ! auth()->user()->hasVerifiedEmail() && ! $isAdmin)
