@@ -21,6 +21,7 @@ const pageLoaders = {
     profile: () => import('./pages/ProfilePage.jsx'),
     'guest-dashboard': () => import('./pages/GuestDashboardPage.jsx'),
     'race-order': () => import('./pages/RaceOrderPage.jsx'),
+    'event-categories': () => import('./pages/EventCategoriesPage.jsx'),
     champions: () => import('./pages/ChampionHistoryPage.jsx'),
     license: () => import('./pages/LicensePage.jsx'),
     'sponsor-web': () => import('./pages/SponsorWebPage.jsx'),

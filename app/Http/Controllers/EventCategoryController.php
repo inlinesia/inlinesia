@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Sponsor;
 use App\Services\CategoryFeeCalculator;
 use App\Services\PricingWaveResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -17,8 +19,112 @@ class EventCategoryController extends Controller
     {
         $isAdmin = $this->authorizeManager($request, $event);
         $categoryNames = $this->categoryNames($event);
+        $rules = $this->preparedRules($event, $categoryNames);
+        $birthYears = range(now()->year, 1900);
 
-        $rules = collect($event->category_rules ?: collect($event->categories ?: ['Kategori Umum'])
+        return view('verified.events.categories', [
+            ...compact('event', 'rules', 'isAdmin', 'birthYears', 'categoryNames'),
+            // Status kuota ikut dikirim ke tampilan supaya pengelola langsung
+            // tahu kategori mana yang sudah penuh tanpa harus membuka form.
+            'categoryStatuses' => $this->categoryStatuses($event),
+            // Halaman pengaturan kategori adalah continuation dari dasbor
+            // bersama, jadi chrome panel admin (sidebar) tidak ditampilkan
+            // meski dibuka oleh admin.
+            'hideSidebar' => true,
+        ]);
+    }
+
+    /**
+     * Tampilan ringkas aturan KU versi React. Pengubahan aturan tetap lewat
+     * form Blade karena formnya dinamis (tambah/hapus KU, gelombang tarif).
+     */
+    public function reactEdit(Request $request, Event $event): View
+    {
+        $isAdmin = $this->authorizeManager($request, $event);
+        $rules = $this->preparedRules($event, $this->categoryNames($event));
+        $categoryStatuses = $this->categoryStatuses($event);
+
+        return view('react.event-categories', [
+            'reactEventCategoriesProps' => [
+                'event' => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'isFree' => (bool) $event->is_free,
+                    'status' => $event->status,
+                    'registrationOpen' => (bool) $event->registration_open,
+                    'races' => array_values($event->races ?? []),
+                ],
+                'isAdmin' => $isAdmin,
+                'rules' => collect($rules)->map(function (array $rule) use ($categoryStatuses): array {
+                    $name = (string) ($rule['name'] ?? '');
+
+                    return [
+                        'name' => $name,
+                        'eligibilityType' => $rule['eligibility_types'][0] ?? 'birth_date',
+                        'birthDateFrom' => $rule['birth_date_from'] ?? null,
+                        'birthDateTo' => $rule['birth_date_to'] ?? null,
+                        'birthYears' => array_values($rule['birth_years'] ?? []),
+                        'minimumAge' => $rule['minimum_age'] ?? null,
+                        'maximumAge' => $rule['maximum_age'] ?? null,
+                        'genders' => array_values($rule['genders'] ?? []),
+                        'races' => array_values($rule['races'] ?? []),
+                        'outsideObligation' => (bool) ($rule['outside_obligation'] ?? false),
+                        'requiredRaces' => (int) ($rule['required_races'] ?? 1),
+                        'maxRegistrants' => $rule['max_registrants'] ?? null,
+                        'registrationOverride' => $rule['registration_override'] ?? 'auto',
+                        'quotaStatus' => $categoryStatuses[$name] ?? null,
+                        'packageFee' => (int) ($rule['package_fee'] ?? 0),
+                        'extraRaceFee' => (int) ($rule['extra_race_fee'] ?? 0),
+                        'outsideRaceFee' => (int) ($rule['outside_race_fee'] ?? 0),
+                        'discountPercent' => $rule['discount_percent'] ?? null,
+                        'discountAmount' => $rule['discount_amount'] ?? null,
+                        'pricingWaves' => array_values($rule['pricing_waves'] ?? []),
+                    ];
+                })->values()->all(),
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => [
+                    'name' => $request->user()->name,
+                    'role' => $request->user()->role,
+                    'isAdmin' => $isAdmin,
+                    'hasVerifiedEmail' => $request->user()->hasVerifiedEmail(),
+                    'canManageEvents' => true,
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'editForm' => route('owner.events.categories.edit', $event),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Aturan kategori yang sudah dinormalisasi untuk tampilan.
+     *
+     * @param  array<int, string>  $categoryNames
+     * @return array<int, array<string, mixed>>
+     */
+    private function preparedRules(Event $event, array $categoryNames): array
+    {
+        return collect($event->category_rules ?: collect($event->categories ?: ['Kategori Umum'])
             ->map(fn (string $name): array => [
                 'name' => $name,
                 'birth_date_from' => '',
@@ -72,18 +178,6 @@ class EventCategoryController extends Controller
             })
             ->values()
             ->all();
-        $birthYears = range(now()->year, 1900);
-
-        return view('verified.events.categories', [
-            ...compact('event', 'rules', 'isAdmin', 'birthYears', 'categoryNames'),
-            // Status kuota ikut dikirim ke tampilan supaya pengelola langsung
-            // tahu kategori mana yang sudah penuh tanpa harus membuka form.
-            'categoryStatuses' => $this->categoryStatuses($event),
-            // Halaman pengaturan kategori adalah continuation dari dasbor
-            // bersama, jadi chrome panel admin (sidebar) tidak ditampilkan
-            // meski dibuka oleh admin.
-            'hideSidebar' => true,
-        ]);
     }
 
     /**

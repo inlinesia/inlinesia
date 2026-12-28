@@ -148,6 +148,7 @@ Route::middleware(['auth', 'event-access'])->group(function () {
         ->name('events.registrations.cancellations.contact');
     Route::get('/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'edit'])->name('owner.events.categories.edit');
     Route::put('/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'update'])->name('owner.events.categories.update');
+    Route::get('/react/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'reactEdit'])->name('react.owner.events.categories.edit');
     Route::get('/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'index'])->name('owner.events.finance.index');
     Route::post('/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'store'])->name('owner.events.finance.store');
     // Sengaja tanpa ->scopeBindings(): implicit binding akan mencari relasi

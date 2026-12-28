@@ -49,7 +49,8 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [ ] Dasbor peserta dan halaman pengelolaan event — evaluasi cakupan route sebelum memulai; pertahankan middleware, policy, dan otorisasi yang ada.
   - [x] Dasbor peserta React (tampilan data) — `/react/dasbor-peserta`, sumber `resources/react/pages/GuestDashboardPage.jsx`. Props read-only dari `GuestDashboardController::react`; aksi berat (ubah biodata/mata lomba, pembatalan, transfer kepemilikan, dsb.) tetap memakai halaman/alur Laravel yang ada dan ditautkan dari halaman React. Test di `tests/Feature/ReactGuestDashboardTest.php`.
   - [x] Urutan lomba React — `/react/kejuaraan/{event}/urutan-lomba`, sumber `resources/react/pages/RaceOrderPage.jsx`. Method `EventRaceOrderController::reactShow` memakai ulang logika `show()` (jadwal + bagian yang sudah dirilis). Test di `tests/Feature/ReactRaceOrderTest.php`.
-  - [ ] Halaman pengelolaan event lain (`events.registrations.index`, `owner.events.categories.*`, `owner.events.finance.*`, `owner.events.race.*`, `events.registrations.*`, halaman ajukan/ubah event) — belum dikonversi, menunggu keputusan cakupan dari pemilik.
+  - [x] Ringkasan Atur KU & Kategori React — `/react/dasbor-peserta/kejuaraan/{event}/kategori`, sumber `resources/react/pages/EventCategoriesPage.jsx`. Tampilan ringkas (baca saja) dari aturan KU + status kuota + ringkasan harga; perubahan tetap lewat form Blade `owner.events.categories.edit` dan ditautkan dengan tombol "Ubah aturan KU". Test di `tests/Feature/ReactEventCategoriesTest.php`.
+  - [ ] Halaman pengelolaan event lain (`events.registrations.index`, `owner.events.finance.*`, `owner.events.race.*`, `events.registrations.*`, halaman ajukan/ubah event) — belum dikonversi, menunggu keputusan cakupan dari pemilik.
 
 ### Admin
 
