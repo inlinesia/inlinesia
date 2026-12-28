@@ -13,7 +13,10 @@
             <h1>Keuangan event</h1>
             <p class="page-subtitle">{{ $event->name }} · {{ $event->start_date->format('d/m/Y') }}–{{ $event->end_date->format('d/m/Y') }} · {{ $event->venue }}</p>
         </div>
-        <a class="form-back-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
+        <div>
+            <a class="form-back-link" href="{{ route('react.owner.events.finance.index', $event) }}">Buka versi React</a>
+            <a class="form-back-link" href="{{ route('guest.dashboard') }}">Kembali ke kelola event</a>
+        </div>
     </section>
 
     @if (session('status'))

@@ -6,9 +6,11 @@ use App\Models\Event;
 use App\Models\EventFinanceTransaction;
 use App\Models\EventRegistration;
 use App\Models\EventRegistrationFinancialEntry;
+use App\Models\Sponsor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -25,6 +27,143 @@ class EventFinanceController extends Controller
     public function index(Request $request, Event $event): View
     {
         $isAdmin = $this->authorizeManager($request, $event);
+
+        return view('verified.events.finance.index', $this->financeData($request, $event, $isAdmin));
+    }
+
+    /**
+     * Halaman keuangan versi React: ringkasan, grafik bulanan, rincian
+     * pengeluaran, form catatan, dan daftar catatan memakai data yang sama
+     * dengan versi Blade. Validasi & otorisasi tetap di controller ini.
+     */
+    public function reactIndex(Request $request, Event $event): View
+    {
+        $isAdmin = $this->authorizeManager($request, $event);
+        $data = $this->financeData($request, $event, $isAdmin);
+        $errors = session('errors')?->getBag('default');
+        $formatted = fn (int $amount): string => 'Rp '.number_format($amount, 0, ',', '.');
+
+        return view('react.event-finance', [
+            'reactEventFinanceProps' => [
+                'event' => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'dateRange' => $event->start_date->format('d/m/Y').'–'.$event->end_date->format('d/m/Y'),
+                    'venue' => $event->venue,
+                ],
+                'isAdmin' => $isAdmin,
+                'summary' => [
+                    'registrationIncome' => $data['registrationIncome'],
+                    'registrationIncomeLabel' => $formatted($data['registrationIncome']),
+                    'registrationRefunds' => $data['registrationRefunds'],
+                    'registrationRefundsLabel' => $data['registrationRefunds'] > 0 ? $formatted($data['registrationRefunds']) : null,
+                    'pendingIncome' => $data['pendingIncome'],
+                    'pendingIncomeLabel' => $data['pendingIncome'] > 0 ? $formatted($data['pendingIncome']) : null,
+                    'paidCount' => $data['paidCount'],
+                    'feesUncalculated' => $data['feesUncalculated'],
+                    'otherIncome' => $data['otherIncome'],
+                    'otherIncomeLabel' => $formatted($data['otherIncome']),
+                    'sponsorIncome' => $data['sponsorIncome'],
+                    'sponsorIncomeLabel' => $data['sponsorIncome'] > 0 ? number_format($data['sponsorIncome'], 0, ',', '.') : null,
+                    'expenses' => $data['expenses'],
+                    'expensesLabel' => $formatted($data['expenses']),
+                    'expenseNoteCount' => $data['transactions']->where('type', 'expense')->count(),
+                    'totalIncome' => $data['totalIncome'],
+                    'totalIncomeLabel' => $formatted($data['totalIncome']),
+                    'balance' => $data['balance'],
+                    'balanceAbsLabel' => $formatted(abs($data['balance'])),
+                ],
+                'chart' => collect($data['chart'])->map(fn (array $month): array => [
+                    ...$month,
+                    'incomeLabel' => number_format($month['income'], 0, ',', '.'),
+                    'refundLabel' => number_format($month['refund'], 0, ',', '.'),
+                    'expenseLabel' => number_format($month['expense'], 0, ',', '.'),
+                ])->values()->all(),
+                'expenseBreakdown' => collect($data['expenseBreakdown'])->map(fn (array $row): array => [
+                    ...$row,
+                    'totalLabel' => $formatted($row['total']),
+                ])->values()->all(),
+                'transactions' => $data['transactions']->map(fn (EventFinanceTransaction $transaction): array => [
+                    'id' => $transaction->id,
+                    'type' => $transaction->type,
+                    'isIncome' => $transaction->isIncome(),
+                    'description' => $transaction->description,
+                    'notes' => $transaction->notes,
+                    'category' => $transaction->category,
+                    'categoryLabel' => $transaction->categoryLabel(),
+                    'amount' => (int) $transaction->amount,
+                    'amountLabel' => $formatted((int) $transaction->amount),
+                    'occurredOn' => $transaction->occurred_on->toDateString(),
+                    'occurredOnLabel' => $transaction->occurred_on->format('d/m/Y'),
+                    'authorName' => $transaction->author?->name,
+                    'updateUrl' => route('owner.events.finance.update', [$event, $transaction]),
+                    'destroyUrl' => route('owner.events.finance.destroy', [$event, $transaction]),
+                ])->values()->all(),
+                'registrationEntries' => $data['registrationEntries']->map(fn ($entry): array => [
+                    'id' => $entry->id,
+                    'type' => $entry->type,
+                    'participantName' => $entry->registration?->participant_name ?? 'Pendaftaran dihapus',
+                    'description' => $entry->description,
+                    'amountLabel' => $formatted((int) $entry->amount),
+                    'occurredAtLabel' => $entry->occurred_at->format('d/m/Y'),
+                ])->values()->all(),
+                'categories' => [
+                    'income' => EventFinanceTransaction::INCOME_CATEGORIES,
+                    'expense' => EventFinanceTransaction::EXPENSE_CATEGORIES,
+                ],
+                'oldInput' => [
+                    'type' => old('type', 'income'),
+                    'category' => old('category', ''),
+                    'description' => old('description', ''),
+                    'amount' => old('amount', ''),
+                    'occurred_on' => old('occurred_on', today()->toDateString()),
+                    'notes' => old('notes', ''),
+                ],
+                'errors' => $errors?->getMessages() ?? [],
+                'validationErrors' => $errors?->all() ?? [],
+                'statusMessage' => session('status'),
+                'today' => today()->toDateString(),
+                'mainWebSponsors' => Sponsor::query()
+                    ->web()->approved()->active()
+                    ->where('package', Sponsor::PACKAGE_WEB_MAIN)
+                    ->get()
+                    ->map(fn (Sponsor $sponsor): array => [
+                        'id' => $sponsor->id,
+                        'name' => $sponsor->brand_name,
+                        'imageUrl' => Storage::url($sponsor->logo_path),
+                        'websiteUrl' => $sponsor->website_url,
+                    ])->values()->all(),
+                'user' => [
+                    'name' => $request->user()->name,
+                    'role' => $request->user()->role,
+                    'isAdmin' => $isAdmin,
+                    'hasVerifiedEmail' => $request->user()->hasVerifiedEmail(),
+                    'canManageEvents' => true,
+                ],
+                'csrfToken' => csrf_token(),
+                'logoUrl' => asset('images/inlinesia%20logo.png'),
+                'routes' => [
+                    'home' => route('home'),
+                    'login' => route('login'),
+                    'register' => route('register'),
+                    'profile' => route('profile.show'),
+                    'dashboard' => route('guest.dashboard'),
+                    'eventApplication' => route('event-applications.create'),
+                    'logout' => route('logout'),
+                    'champions' => route('champions.index'),
+                    'license' => route('license'),
+                    'store' => route('owner.events.finance.store', $event),
+                    'bladeIndex' => route('owner.events.finance.index', $event),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function financeData(Request $request, Event $event, bool $isAdmin): array
+    {
 
         $registrationIncome = $event->confirmedRegistrationIncome();
 
@@ -79,7 +218,7 @@ class EventFinanceController extends Controller
         $totalIncome = $registrationIncome + $otherIncome;
         $balance = $totalIncome - $expenses;
 
-        return view('verified.events.finance.index', [
+        return [
             'isAdmin' => $isAdmin,
             'event' => $event,
             'registrationIncome' => $registrationIncome,
@@ -110,7 +249,7 @@ class EventFinanceController extends Controller
                 ->sortByDesc('total')
                 ->values(),
             'chart' => $this->monthlySeries($event),
-        ]);
+        ];
     }
 
     public function store(Request $request, Event $event): RedirectResponse
