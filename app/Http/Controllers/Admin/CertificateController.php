@@ -58,6 +58,64 @@ class CertificateController extends Controller
      */
     public function index(Request $request): View
     {
+        return view('admin.certificates.index', $this->certificateIndexData($request));
+    }
+
+    public function reactIndex(Request $request): View
+    {
+        $data = $this->certificateIndexData($request);
+
+        return view('react.admin-certificates', [
+            'reactAdminCertificatesProps' => [
+                'events' => $data['events']->map(fn (Event $event): array => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'startDate' => $event->start_date->format('d/m/Y'),
+                    'endDate' => $event->end_date->format('d/m/Y'),
+                    'venue' => $event->venue,
+                ])->values()->all(),
+                'selectedEventId' => $data['event']?->id,
+                'categories' => $data['categories']->values()->all(),
+                'selectedCategory' => $data['kategori'],
+                'hanyaLunas' => $data['hanyaLunas'],
+                'registrations' => $data['registrations']->map(fn (EventRegistration $registration): array => [
+                    'id' => $registration->id,
+                    'participantName' => $registration->participant_name,
+                    'category' => $registration->category,
+                    'clubName' => $registration->club_name,
+                    'bib' => $registration->bib_number,
+                    'paymentStatus' => $registration->payment_status,
+                ])->values()->all(),
+                'certificateThemes' => collect(CertificateTheme::defaults())->map(fn (CertificateTheme $theme): array => [
+                    'value' => $theme->value,
+                    'label' => $theme->label(),
+                    'description' => $theme->description(),
+                ])->values()->all(),
+                'certificateBackgrounds' => $data['certificateBackgrounds']->values()->all(),
+                'certificateFonts' => collect(self::CERTIFICATE_FONTS)->map(fn (array $font, string $value): array => [
+                    'value' => $value,
+                    'label' => $font['label'],
+                ])->values()->all(),
+                'canvaConnection' => $data['canvaConnection'],
+                'canvaConfigured' => $data['canvaConfigured'],
+                'canvaCallbackUrl' => $data['canvaCallbackUrl'],
+                'csrfToken' => csrf_token(),
+                'routes' => [
+                    'dashboard' => route('admin.dashboard'),
+                    'index' => route('admin.certificates.index'),
+                    'canvaConnect' => route('admin.certificates.canva.connect'),
+                    'canvaTemplates' => route('admin.certificates.canva.templates'),
+                    'backgroundsStore' => route('admin.certificates.backgrounds.store'),
+                    'backgroundsDestroy' => route('admin.certificates.backgrounds.destroy', '__ID__'),
+                    'print' => route('admin.certificates.print.process'),
+                ],
+            ],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function certificateIndexData(Request $request): array
+    {
         $validated = $request->validate([
             'event_id' => ['nullable', 'integer', 'exists:events,id'],
             'kategori' => ['nullable', 'string', 'max:255'],
@@ -100,7 +158,7 @@ class CertificateController extends Controller
                 ->get(self::PARTICIPANT_COLUMNS);
         }
 
-        return view('admin.certificates.index', [
+        return [
             'events' => $events,
             'event' => $event,
             'categories' => $categories,
@@ -126,7 +184,7 @@ class CertificateController extends Controller
             'canvaConfigured' => filled(config('services.canva.client_id'))
                 && filled(config('services.canva.client_secret')),
             'canvaCallbackUrl' => route('admin.certificates.canva.callback'),
-        ]);
+        ];
     }
 
     /**

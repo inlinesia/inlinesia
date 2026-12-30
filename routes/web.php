@@ -30,6 +30,7 @@ use App\Http\Controllers\PublicEventApplicationController;
 use App\Http\Controllers\SponsorController;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -330,9 +331,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/sponsor/{sponsor}/setujui', [AdminSponsorController::class, 'approve'])->name('sponsors.approve');
     Route::post('/sponsor/{sponsor}/tolak', [AdminSponsorController::class, 'reject'])->name('sponsors.reject');
     Route::get('/akun', [UserController::class, 'index'])->name('accounts.index');
+    Route::get('/akun/react', [UserController::class, 'reactIndex'])->name('react.accounts.index');
     Route::get('/akun/buat', [UserController::class, 'form'])->name('accounts.create');
+    Route::get('/akun/buat/react', fn () => app(UserController::class)->reactForm())->name('react.accounts.create');
     Route::post('/akun', [UserController::class, 'store'])->name('accounts.store');
     Route::get('/akun/{user}/edit', [UserController::class, 'form'])->name('accounts.edit');
+    Route::get('/akun/{user}/edit/react', fn (User $user) => app(UserController::class)->reactForm($user))->name('react.accounts.edit');
     Route::put('/akun/{user}', [UserController::class, 'update'])->name('accounts.update');
     Route::post('/akun/{user}/kirim-verifikasi', [UserController::class, 'resendVerification'])
         ->middleware('throttle:6,1')
@@ -351,6 +355,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/data/hapus', [DataManagementController::class, 'destroySelected'])->name('data.delete.destroy');
     // Cetak sertifikat/piagam (khusus admin; tidak mengubah data, hanya membaca pendaftaran).
     Route::get('/sertifikat', [CertificateController::class, 'index'])->name('certificates.index');
+    Route::get('/sertifikat/react', [CertificateController::class, 'reactIndex'])->name('react.certificates.index');
     Route::get('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print');
     Route::post('/sertifikat/cetak', [CertificateController::class, 'print'])->name('certificates.print.process');
     Route::post('/sertifikat/latar', [CertificateBackgroundController::class, 'store'])->name('certificates.backgrounds.store');
