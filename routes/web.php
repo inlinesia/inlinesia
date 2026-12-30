@@ -269,7 +269,7 @@ Route::middleware(['auth', 'event-access'])->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/', function () {
+    $dashboardData = function (): array {
         $activeEvents = Event::query()
             ->where('status', 'approved')
             ->whereDate('end_date', '>=', today());
@@ -279,20 +279,54 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             ->get();
         $eventIds = (clone $activeEvents)->select('id')->pluck('id');
 
-        return view('admin.dashboard', [
+        return [
             'events' => $events,
             'activeEventCount' => (clone $activeEvents)->count(),
             'athleteCount' => EventRegistration::query()->whereIn('event_id', $eventIds)->count(),
             'clubCount' => EventRegistration::query()->whereIn('event_id', $eventIds)->whereNotNull('club_name')->distinct()->count('club_name'),
             'pendingApplicationCount' => Event::query()->where('status', 'pending')->whereNotNull('submitted_by')->count(),
+        ];
+    };
+
+    Route::get('/', fn () => view('admin.dashboard', $dashboardData()))->name('dashboard');
+    Route::get('/react', function () use ($dashboardData) {
+        $data = $dashboardData();
+
+        return view('react.admin-dashboard', [
+            'reactAdminDashboardProps' => [
+                'dateLabel' => now()->translatedFormat('l, d F Y'),
+                'activeEventCount' => $data['activeEventCount'],
+                'athleteCount' => $data['athleteCount'],
+                'clubCount' => $data['clubCount'],
+                'pendingApplicationCount' => $data['pendingApplicationCount'],
+                'events' => $data['events']->map(fn (Event $event): array => [
+                    'id' => $event->id,
+                    'day' => $event->start_date->format('d'),
+                    'month' => strtoupper($event->start_date->translatedFormat('M')),
+                    'name' => $event->name,
+                    'venue' => $event->venue,
+                    'venueAddress' => $event->venue_address,
+                    'raceCount' => count($event->races ?? []),
+                    'registrationsCount' => $event->registrations_count,
+                    'registrationClosed' => $event->registration_deadline && $event->registration_deadline->endOfDay()->isPast(),
+                ])->values()->all(),
+                'routes' => [
+                    'guestDashboard' => route('guest.dashboard'),
+                    'events' => route('events.index'),
+                    'eventSubmissions' => route('admin.event-submissions.index'),
+                    'license' => route('license'),
+                ],
+            ],
         ]);
-    })->name('dashboard');
+    })->name('react.dashboard');
     Route::patch('/kejuaraan/{event}/pemilik', [EventOwnershipController::class, 'update'])
         ->name('events.ownership.update');
     Route::get('/pengajuan-event', [EventSubmissionController::class, 'index'])->name('event-submissions.index');
+    Route::get('/pengajuan-event/react', [EventSubmissionController::class, 'reactIndex'])->name('react.event-submissions.index');
     Route::patch('/pengajuan-event/{event}/setujui', [EventSubmissionController::class, 'approve'])->name('event-submissions.approve');
     Route::patch('/pengajuan-event/{event}/tolak', [EventSubmissionController::class, 'reject'])->name('event-submissions.reject');
     Route::get('/sponsor', [AdminSponsorController::class, 'index'])->name('sponsors.index');
+    Route::get('/sponsor/react', [AdminSponsorController::class, 'reactIndex'])->name('react.sponsors.index');
     Route::post('/sponsor/{sponsor}/setujui', [AdminSponsorController::class, 'approve'])->name('sponsors.approve');
     Route::post('/sponsor/{sponsor}/tolak', [AdminSponsorController::class, 'reject'])->name('sponsors.reject');
     Route::get('/akun', [UserController::class, 'index'])->name('accounts.index');
@@ -306,6 +340,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/akun/{user}/verifikasi-manual', [UserController::class, 'verifyEmail'])
         ->name('accounts.verification.verify');
     Route::get('/pengaturan/tema', [ThemeSettingController::class, 'edit'])->name('settings.theme.edit');
+    Route::get('/pengaturan/tema/react', [ThemeSettingController::class, 'reactEdit'])->name('react.settings.theme.edit');
     Route::patch('/pengaturan/tema', [ThemeSettingController::class, 'update'])->name('settings.theme.update');
     Route::get('/data/backup', [DataManagementController::class, 'backup'])->name('data.backup');
     Route::post('/data/backup', [DataManagementController::class, 'createBackup'])->name('data.backup.create');

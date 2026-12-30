@@ -8,6 +8,10 @@ if (!(rootElement instanceof HTMLElement) || !pageProps) {
 }
 
 const pageLoaders = {
+    'admin-dashboard': () => import('./pages/AdminDashboardPage.jsx'),
+    'admin-event-submissions': () => import('./pages/AdminEventSubmissionsPage.jsx'),
+    'admin-sponsors': () => import('./pages/AdminSponsorsPage.jsx'),
+    'admin-theme': () => import('./pages/AdminThemePage.jsx'),
     home: () => import('./pages/HomePage.jsx'),
     events: () => import('./pages/EventListingPage.jsx'),
     directory: () => import('./pages/DirectoryPage.jsx'),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Notifications\EventDecisionNotification;
 use App\Notifications\EventSubmittedNotification;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,13 +24,71 @@ class EventSubmissionController extends Controller
             ->markAsRead();
 
         return view('admin.event-submissions.index', [
-            'events' => Event::query()
-                ->with('submitter')
-                ->where('status', 'pending')
-                ->whereNotNull('submitted_by')
-                ->latest()
-                ->paginate(10),
+            'events' => $this->pendingSubmissions(),
         ]);
+    }
+
+    public function reactIndex(): View
+    {
+        $admin = request()->user();
+        $admin->unreadNotifications()
+            ->where('type', EventSubmittedNotification::class)
+            ->get()
+            ->each
+            ->markAsRead();
+
+        $events = $this->pendingSubmissions();
+
+        return view('react.admin-event-submissions', [
+            'reactAdminEventSubmissionsProps' => [
+                'csrfToken' => csrf_token(),
+                'events' => collect($events->items())->map(fn (Event $event): array => [
+                    'id' => $event->id,
+                    'submittedAt' => $event->created_at->format('d/m/Y H:i'),
+                    'name' => $event->name,
+                    'submitterName' => $event->submitter->name,
+                    'submitterEmail' => $event->submitter->email,
+                    'submitterPhone' => $event->submitter->phone,
+                    'dateRange' => $event->start_date->format('d/m/Y').'—'.$event->end_date->format('d/m/Y'),
+                    'scale' => $event->scale,
+                    'venue' => $event->venue,
+                    'venueAddress' => $event->venue_address,
+                    'registrationDeadline' => $event->registration_deadline?->format('d/m/Y') ?? 'Belum ditentukan',
+                    'regulations' => $event->regulations,
+                    'officials' => $event->officials,
+                    'venueConditions' => $event->venue_conditions,
+                    'categories' => implode(', ', $event->categories ?? []),
+                    'races' => implode(', ', $event->races ?? []),
+                    'registrationInfo' => $event->registration_info,
+                    'fees' => $event->fees,
+                    'awards' => $event->awards,
+                    'forceMajeure' => $event->force_majeure,
+                    'schedule' => array_values($event->schedule ?? []),
+                    'approveUrl' => route('admin.event-submissions.approve', $event),
+                    'rejectUrl' => route('admin.event-submissions.reject', $event),
+                ])->values()->all(),
+                'pagination' => [
+                    'currentPage' => $events->currentPage(),
+                    'lastPage' => $events->lastPage(),
+                    'previousUrl' => $events->previousPageUrl(),
+                    'nextUrl' => $events->nextPageUrl(),
+                ],
+                'routes' => [
+                    'dashboard' => route('admin.dashboard'),
+                ],
+            ],
+        ]);
+    }
+
+    /** @return LengthAwarePaginator<int, Event> */
+    private function pendingSubmissions(): LengthAwarePaginator
+    {
+        return Event::query()
+            ->with('submitter')
+            ->where('status', 'pending')
+            ->whereNotNull('submitted_by')
+            ->latest()
+            ->paginate(10);
     }
 
     public function approve(Request $request, Event $event): RedirectResponse
