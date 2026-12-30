@@ -44,7 +44,11 @@ class ReactParticipantsTest extends TestCase
                     && $row['paymentLabel'] === 'Belum bayar'
                     && $row['statusLabel'] === 'Menunggu'
                     && $row['feeLabel'] !== null
-                    && is_string($row['editUrl']);
+                    && is_string($row['editUrl'])
+                    && $row['updateUrl'] === route('events.registrations.update', [$event, $registrations[0] ?? $event->registrations()->firstOrFail()])
+                    && $row['edit']['participantName'] === 'Atlet React Satu'
+                    && $row['edit']['nik'] === '3515014402100001'
+                    && $row['edit']['races'] === ['Classic Slalom'];
             });
     }
 

@@ -1,6 +1,147 @@
 import { Fragment, useState } from 'react';
 import { PublicFooter, PublicHeader } from '../components/SiteChrome.jsx';
 
+function EditParticipantDialog({ registration, races, csrfToken, validationErrors }) {
+    const [open, setOpen] = useState(false);
+    const edit = registration.edit;
+    const [isForeign, setIsForeign] = useState(Boolean(edit?.isForeignNational));
+    const [selectedRaces, setSelectedRaces] = useState(edit?.races ?? []);
+    const errors = validationErrors?.[String(registration.id)] ?? [];
+
+    if (!edit || !registration.updateUrl) {
+        return null;
+    }
+
+    const close = () => setOpen(false);
+
+    const toggleRace = (race) => {
+        setSelectedRaces((current) => current.includes(race)
+            ? current.filter((item) => item !== race)
+            : [...current, race]);
+    };
+
+    return (
+        <>
+            <button className="event-registration-edit-link" type="button" onClick={() => setOpen(true)}>
+                Edit data (React)
+            </button>
+            {open && (
+                <dialog
+                    className="event-registration-modal"
+                    open
+                    aria-labelledby={`ubah-peserta-react-${registration.id}`}
+                    onClick={(event) => { if (event.target === event.currentTarget) close(); }}
+                >
+                    <section className="account-edit-card event-registration-edit-card">
+                        <header className="event-registration-modal-heading">
+                            <div>
+                                <span className="account-eyebrow">Ubah data atlet</span>
+                                <h2 id={`ubah-peserta-react-${registration.id}`}>{registration.participantName}</h2>
+                                <p>KU: {registration.category ?? 'Menunggu konfirmasi pembayaran'}</p>
+                            </div>
+                            <button className="event-registration-modal-close" type="button" onClick={close} aria-label="Tutup">×</button>
+                        </header>
+                        {errors.length > 0 && (
+                            <div className="account-errors" role="alert">
+                                <strong>Periksa kembali data atlet.</strong>
+                                <ul>{errors.map((message, index) => <li key={`${index}-${message}`}>{message}</li>)}</ul>
+                            </div>
+                        )}
+                        {registration.proofUrl && (
+                            <p className="event-registration-proof-link">
+                                <a className="account-edit-link" href={registration.proofUrl} target="_blank" rel="noopener">Lihat bukti pembayaran</a>
+                            </p>
+                        )}
+                        <form className="account-form event-registration-edit-form" method="POST" action={registration.updateUrl}>
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <input type="hidden" name="_method" value="PUT" />
+                            <label>Kewarganegaraan
+                                <select name="is_foreign_national" value={isForeign ? '1' : '0'} onChange={(event) => setIsForeign(event.target.value === '1')}>
+                                    <option value="0">Warga negara Indonesia (punya NIK)</option>
+                                    <option value="1">Warga negara lain (punya paspor)</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>{isForeign ? 'Nomor paspor' : 'NIK'}</span>
+                                <input
+                                    name={isForeign ? 'passport_number' : 'nik'}
+                                    autoComplete="off"
+                                    defaultValue={isForeign ? (edit.passportNumber ?? '') : (edit.nik ?? '')}
+                                    maxLength={60}
+                                    required
+                                    inputMode={isForeign ? undefined : 'numeric'}
+                                    minLength={isForeign ? undefined : 16}
+                                    pattern={isForeign ? undefined : '[0-9]{16}'}
+                                />
+                                <small className="field-hint">
+                                    {isForeign
+                                        ? 'Nomor paspor sesuai dokumen yang Anda miliki. Nomor ini disimpan terenkripsi.'
+                                        : '16 digit. Wilayah, jenis kelamin, dan tanggal lahir akan terisi otomatis. Nomor ini disimpan terenkripsi.'}
+                                </small>
+                            </label>
+                            {isForeign && (
+                                <label>Negara asal
+                                    <input name="nationality" defaultValue={edit.nationality ?? ''} maxLength={80} placeholder="Contoh: Singapura" required />
+                                </label>
+                            )}
+                            <label>Nama lengkap
+                                <input name="participant_name" defaultValue={edit.participantName} maxLength={120} required />
+                            </label>
+                            <label>Nama panggilan <span className="optional-label">opsional</span>
+                                <input name="nickname" defaultValue={edit.nickname ?? ''} maxLength={80} />
+                            </label>
+                            <label>Jenis kelamin
+                                <select name="gender" defaultValue={edit.gender} required>
+                                    <option value="male">Laki-laki</option>
+                                    <option value="female">Perempuan</option>
+                                </select>
+                            </label>
+                            <label>Tanggal lahir
+                                <input name="date_of_birth" type="date" defaultValue={edit.dateOfBirth} required />
+                            </label>
+                            <label>Nama orang tua / wali
+                                <input name="guardian_name" defaultValue={edit.guardianName ?? ''} maxLength={120} required />
+                            </label>
+                            <label>WhatsApp
+                                <input name="whatsapp" type="tel" defaultValue={edit.whatsapp ?? ''} maxLength={40} required />
+                            </label>
+                            <label>Klub <span className="optional-label">opsional</span>
+                                <input name="club_name" defaultValue={edit.clubName ?? ''} maxLength={180} />
+                            </label>
+                            <label className="event-registration-full-width">Alamat lengkap terbaru
+                                <textarea name="address" rows="3" maxLength={1000} autoComplete="street-address" defaultValue={edit.address ?? ''} required />
+                            </label>
+                            <fieldset className="role-options event-registration-races">
+                                <legend>Mata lomba</legend>
+                                {races.map((race) => (
+                                    <label className="role-option" key={race}>
+                                        <input
+                                            type="checkbox"
+                                            name="races[]"
+                                            value={race}
+                                            checked={selectedRaces.includes(race)}
+                                            onChange={() => toggleRace(race)}
+                                        />
+                                        <span><strong>{race}</strong></span>
+                                    </label>
+                                ))}
+                            </fieldset>
+                            <label>Status pendaftaran
+                                <select name="status" defaultValue={edit.status} required>
+                                    <option value="pending">Menunggu panitia</option>
+                                    <option value="approved">Diterima</option>
+                                    <option value="rejected">Perlu ditinjau</option>
+                                </select>
+                            </label>
+                            <button className="account-submit" type="submit">Simpan data atlet</button>
+                        </form>
+                    </section>
+                </dialog>
+            )}
+        </>
+    );
+}
+
 function RaceOrderCard({ items, url, csrfToken, paidWithoutCategory }) {
     const [order, setOrder] = useState(items);
 
@@ -200,7 +341,7 @@ function RosterFilters({ filters, filterOptions, sort, canManage, routes, csrfTo
     );
 }
 
-function ManageParticipantRow({ registration, event, raceColumns, csrfToken }) {
+function ManageParticipantRow({ registration, event, raceColumns, csrfToken, races, validationErrors }) {
     const isRequested = registration.participantChangeStatus === 'pending'
         || registration.cancellationStatus === 'pending';
 
@@ -363,7 +504,12 @@ function ManageParticipantRow({ registration, event, raceColumns, csrfToken }) {
                 {registration.feeDiscountTotal && <small> Diskon −{registration.feeDiscountTotal}</small>}
             </td>
             <td>
-                <a className="event-registration-edit-link" href={`${registration.editUrl}`}>Edit data (Blade)</a>
+                <EditParticipantDialog
+                    registration={registration}
+                    races={races}
+                    csrfToken={csrfToken}
+                    validationErrors={validationErrors}
+                />
             </td>
         </tr>
     );
@@ -406,6 +552,7 @@ function ParticipantsPage(props) {
         registrations,
         publication,
         exportUrl,
+        races,
         raceOrderUrl,
         raceOrder,
         paidWithoutCategory,
@@ -562,6 +709,8 @@ function ParticipantsPage(props) {
                                                 event={event}
                                                 raceColumns={raceColumns}
                                                 csrfToken={csrfToken}
+                                                races={races}
+                                                validationErrors={validationErrors}
                                             />
                                         ) : (
                                             <PublicParticipantRow registration={registration} raceColumns={raceColumns} />

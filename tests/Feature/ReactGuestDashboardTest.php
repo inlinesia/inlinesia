@@ -80,6 +80,32 @@ class ReactGuestDashboardTest extends TestCase
             ->assertRedirect(route('verification.notice'));
     }
 
+    public function test_react_dashboard_shows_pending_cancellation_requests_with_contact_action(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner, 'approved');
+        $registration = $this->createRegistration($event, $owner, 'Atlet Pembatalan');
+        $registration->update([
+            'cancellation_status' => 'pending',
+            'cancellation_reason' => 'Sakit',
+            'cancellation_requested_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('react.guest.dashboard'))
+            ->assertOk()
+            ->assertViewHas('reactGuestDashboardProps', function (array $props) use ($event, $registration): bool {
+                $request = $props['cancellationRequests'][0] ?? null;
+
+                return $request !== null
+                    && $request['participantName'] === 'Atlet Pembatalan'
+                    && $request['eventName'] === $event->name
+                    && $request['reason'] === 'Sakit'
+                    && $request['reviewUrl'] === route('events.registrations.cancellations.review', [$event, $registration])
+                    && $request['contactUrl'] === route('events.registrations.cancellations.contact', [$event, $registration]);
+            });
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */

@@ -31,6 +31,8 @@ function GuestDashboardPage(props) {
     const {
         isAdmin,
         account,
+        csrfToken,
+        cancellationRequests,
         decisionNotifications,
         submissions,
         ownedEvents,
@@ -71,6 +73,35 @@ function GuestDashboardPage(props) {
                             {validationErrors.map((message, index) => <li key={`${index}-${message}`}>{message}</li>)}
                         </ul>
                     </div>
+                )}
+
+                {cancellationRequests.length > 0 && (
+                    <section className="profile-notifications cancellation-requests" aria-label="Notifikasi permintaan pembatalan">
+                        <h2>Permintaan pembatalan peserta</h2>
+                        {cancellationRequests.map((item) => (
+                            <article className="cancellation-request-item" key={`${item.participantName}-${item.eventName}-${item.requestedAt}`}>
+                                <p>
+                                    <strong>{item.participantName}</strong> — {item.eventName}
+                                    {item.requestedAt && <small>{item.requestedAt}</small>}
+                                </p>
+                                <p>Alasan: {item.reason}</p>
+                                <div className="cancellation-request-actions">
+                                    <form method="POST" action={item.reviewUrl}>
+                                        <input type="hidden" name="_token" value={csrfToken} />
+                                        <input type="hidden" name="decision" value="approve" />
+                                        <input type="hidden" name="refund_amount" value="0" />
+                                        <button className="account-edit-link btn-primary" type="submit">Setujui</button>
+                                    </form>
+                                    <form method="POST" action={item.reviewUrl}>
+                                        <input type="hidden" name="_token" value={csrfToken} />
+                                        <input type="hidden" name="decision" value="reject" />
+                                        <button className="account-edit-link btn-berry" type="submit">Tolak</button>
+                                    </form>
+                                    <a className="account-edit-link btn-grape" href={item.contactUrl}>Hubungi official</a>
+                                </div>
+                            </article>
+                        ))}
+                    </section>
                 )}
 
                 {decisionNotifications.length > 0 && (

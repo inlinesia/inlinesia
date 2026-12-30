@@ -213,6 +213,23 @@ class EventRegistrationManagementController extends Controller
                         'paymentConfirmUrl' => $canManage ? route('events.registrations.payment.confirm', [$event, $registration]) : null,
                         'paymentPricingChoice' => $canManage ? ($data['pricingChoices'][$registration->id] ?? null) : null,
                         'editUrl' => $canManage ? route('events.registrations.index', $event).'#peserta-'.$registration->id : null,
+                        'updateUrl' => $canManage ? route('events.registrations.update', [$event, $registration]) : null,
+                        'edit' => $canManage ? [
+                            'isForeignNational' => $registration->isForeignNational(),
+                            'nik' => $registration->nik,
+                            'passportNumber' => $registration->passport_number,
+                            'nationality' => $registration->nationality,
+                            'participantName' => $registration->participant_name,
+                            'nickname' => $registration->nickname,
+                            'gender' => (string) $registration->gender,
+                            'dateOfBirth' => $registration->date_of_birth?->format('Y-m-d') ?? '',
+                            'guardianName' => $registration->guardian_name,
+                            'whatsapp' => $registration->whatsapp,
+                            'clubName' => $registration->club_name,
+                            'address' => $registration->address,
+                            'races' => array_values($registration->races ?? []),
+                            'status' => (string) $registration->status,
+                        ] : null,
                     ];
                 })->values()->all(),
                 'publication' => $canManage && $event->status === 'approved' ? [
@@ -222,6 +239,7 @@ class EventRegistrationManagementController extends Controller
                     'label' => $event->isParticipantListReleased() ? 'Tarik rilis daftar' : 'Rilis daftar peserta',
                 ] : null,
                 'exportUrl' => route('events.registrations.export', $event),
+                'races' => array_values($event->races ?? []),
                 'raceOrderUrl' => $canManage ? route('events.registrations.race-order.update', $event) : null,
                 'raceOrder' => $canManage ? collect($data['raceOrder'])->map(fn (array $item): array => [
                     'key' => $item['key'],

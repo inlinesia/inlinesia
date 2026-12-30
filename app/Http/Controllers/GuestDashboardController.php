@@ -143,6 +143,15 @@ class GuestDashboardController extends Controller
                 'account' => [
                     'name' => $user->name,
                 ],
+                'csrfToken' => csrf_token(),
+                'cancellationRequests' => $this->pendingCancellations($request)->map(fn (array $request): array => [
+                    'participantName' => $request['registration']->participant_name,
+                    'eventName' => $request['event']->name,
+                    'reason' => $request['reason'] !== '' ? $request['reason'] : 'Tidak diisi.',
+                    'requestedAt' => $request['registration']->cancellation_requested_at?->format('d/m/Y H:i'),
+                    'reviewUrl' => route('events.registrations.cancellations.review', [$request['event'], $request['registration']]),
+                    'contactUrl' => route('events.registrations.cancellations.contact', [$request['event'], $request['registration']]),
+                ])->values()->all(),
                 'decisionNotifications' => $decisionNotifications->map(fn ($notification): array => [
                     'id' => $notification->id,
                     'eventName' => $notification->data['event_name'] ?? 'Pengajuan event',
