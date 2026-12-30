@@ -222,6 +222,25 @@ class EventRegistrationManagementController extends Controller
                     'label' => $event->isParticipantListReleased() ? 'Tarik rilis daftar' : 'Rilis daftar peserta',
                 ] : null,
                 'exportUrl' => route('events.registrations.export', $event),
+                'raceOrderUrl' => $canManage ? route('events.registrations.race-order.update', $event) : null,
+                'raceOrder' => $canManage ? collect($data['raceOrder'])->map(fn (array $item): array => [
+                    'key' => $item['key'],
+                    'category' => $item['category'],
+                    'gender' => $item['gender'],
+                    'genderLabel' => $item['gender_label'],
+                    'race' => $item['race'],
+                    'raceLabel' => $item['race_label'],
+                    'count' => $item['count'],
+                    'bracketUrl' => $item['race'] !== ''
+                        ? route('owner.events.race.bracket', [
+                            'event' => $event,
+                            'kategori' => $item['category'],
+                            'mata_lomba' => $item['race'],
+                            'gender' => $item['gender'],
+                        ])
+                        : null,
+                ])->values()->all() : [],
+                'paidWithoutCategory' => $canManage ? (int) $data['paidWithoutCategory'] : 0,
                 'editBaseUrl' => route('events.registrations.index', $event),
                 'statusMessage' => session('status'),
                 'validationErrors' => session('errors')?->getBag('default')->all() ?? [],

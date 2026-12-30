@@ -111,6 +111,34 @@ class ReactParticipantsTest extends TestCase
             });
     }
 
+    public function test_react_participants_exposes_race_order_editing_to_managers_only(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner);
+        $this->createRegistration($event, User::factory()->create(), 'Atlet Lunas', ['payment_status' => 'paid']);
+
+        $this->actingAs($owner)
+            ->get(route('react.events.registrations.index', $event))
+            ->assertOk()
+            ->assertViewHas('reactParticipantsProps', function (array $props) use ($event): bool {
+                return $props['raceOrderUrl'] === route('events.registrations.race-order.update', $event)
+                    && count($props['raceOrder']) === 1
+                    && $props['raceOrder'][0]['category'] === 'Dewasa Putra'
+                    && $props['raceOrder'][0]['race'] === 'Classic Slalom'
+                    && $props['raceOrder'][0]['bracketUrl'] !== null;
+            });
+
+        $event->update(['participants_published' => true]);
+        $viewer = User::factory()->create(['role' => 'individual']);
+        $this->actingAs($viewer)
+            ->get(route('react.events.registrations.index', $event))
+            ->assertOk()
+            ->assertViewHas('reactParticipantsProps', function (array $props): bool {
+                return $props['raceOrderUrl'] === null
+                    && $props['raceOrder'] === [];
+            });
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */

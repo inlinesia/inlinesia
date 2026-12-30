@@ -1,5 +1,94 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { PublicFooter, PublicHeader } from '../components/SiteChrome.jsx';
+
+function RaceOrderCard({ items, url, csrfToken, paidWithoutCategory }) {
+    const [order, setOrder] = useState(items);
+
+    if (items.length === 0) {
+        return paidWithoutCategory > 0 ? (
+            <section className="event-category-assign race-order-card" aria-label="Urutan perlombaan">
+                <p className="event-category-assign-warning" role="alert">
+                    {paidWithoutCategory} peserta sudah lunas tetapi belum memiliki KU, jadi belum masuk urutan.
+                </p>
+            </section>
+        ) : null;
+    }
+
+    const move = (index, direction) => {
+        const target = index + direction;
+        if (target < 0 || target >= order.length) {
+            return;
+        }
+        setOrder((current) => {
+            const next = [...current];
+            [next[index], next[target]] = [next[target], next[index]];
+            return next;
+        });
+    };
+
+    return (
+        <section className="event-category-assign race-order-card" aria-label="Urutan perlombaan">
+            <div className="event-category-assign-copy">
+                <span className="account-eyebrow">PEMBAGIAN KU</span>
+                <h2>Urutan perlombaan</h2>
+            </div>
+            <form method="POST" action={url} className="race-order-form">
+                <input type="hidden" name="_token" value={csrfToken} />
+                <input type="hidden" name="_method" value="PUT" />
+                <ol className="race-order-list" data-race-order-list data-sortable="true">
+                    {order.map((item, index) => (
+                        <li
+                            className="race-order-item"
+                            key={item.key}
+                            draggable="false"
+                            data-race-order-item
+                            data-race-order-key={item.key}
+                        >
+                            <span className="race-order-position">{index + 1}.</span>
+                            <span className="race-order-copy">
+                                <strong>{item.category}</strong>
+                                <span>{item.genderLabel}</span>
+                                <span>{item.raceLabel}</span>
+                            </span>
+                            <span className="race-order-count">{item.count} peserta</span>
+                            {item.bracketUrl && (
+                                <a className="race-order-scheme-link" href={item.bracketUrl}>Bagan Turnamen</a>
+                            )}
+                            <span className="race-order-controls">
+                                <button
+                                    type="button"
+                                    data-race-order-move="up"
+                                    disabled={index === 0}
+                                    onClick={() => move(index, -1)}
+                                    aria-label={`Naikkan ${item.category} ${item.genderLabel} ${item.raceLabel}`}
+                                >▲</button>
+                                <button
+                                    type="button"
+                                    data-race-order-move="down"
+                                    disabled={index === order.length - 1}
+                                    onClick={() => move(index, 1)}
+                                    aria-label={`Turunkan ${item.category} ${item.genderLabel} ${item.raceLabel}`}
+                                >▼</button>
+                            </span>
+                            <input type="hidden" name={`order[${index}][category]`} value={item.category} />
+                            <input type="hidden" name={`order[${index}][gender]`} value={item.gender} />
+                            <input type="hidden" name={`order[${index}][race]`} value={item.race} />
+                        </li>
+                    ))}
+                </ol>
+                <div className="race-order-actions">
+                    <button className="submission-approve" type="submit">Simpan</button>
+                    <small className="race-order-hint">Paling atas dilombakan lebih dulu.</small>
+                </div>
+            </form>
+            {paidWithoutCategory > 0 && (
+                <p className="event-category-assign-warning" role="alert">
+                    {paidWithoutCategory} peserta sudah lunas tetapi belum memiliki KU, jadi belum masuk urutan.
+                </p>
+            )}
+        </section>
+    );
+}
 
 function RosterFilters({ filters, filterOptions, sort, canManage, routes, csrfToken }) {
     const preserveSort = sort.key !== 'nama' || sort.direction !== 'asc';
@@ -317,6 +406,9 @@ function ParticipantsPage(props) {
         registrations,
         publication,
         exportUrl,
+        raceOrderUrl,
+        raceOrder,
+        paidWithoutCategory,
         routes,
         csrfToken,
         validationErrors,
@@ -366,6 +458,15 @@ function ParticipantsPage(props) {
                         </p>
                         <button className="submission-approve" type="submit">{publication.label}</button>
                     </form>
+                )}
+
+                {raceOrderUrl && (
+                    <RaceOrderCard
+                        items={raceOrder}
+                        url={raceOrderUrl}
+                        csrfToken={csrfToken}
+                        paidWithoutCategory={paidWithoutCategory}
+                    />
                 )}
 
                 <section className="account-table-card event-roster-table-card" aria-label="Daftar peserta kejuaraan">
