@@ -2,6 +2,13 @@
 
 Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus membaca bagian status dan pekerjaan berikutnya sebelum mengubah kode. Centang tugas hanya setelah implementasi dan verifikasi terkait selesai; status deploy dicatat terpisah dari status kode.
 
+## Kebijakan wajib build dan deploy
+
+- Jalankan `npm run build`, Vite, Webpack, dan build frontend lainnya hanya di mesin lokal atau CI terisolasi. Jangan menjalankannya di hosting/server produksi.
+- Sebelum push, periksa semua push URL serta `deploy/post-receive` dan pastikan tidak ada perintah build di server. Push dapat langsung memicu hook server.
+- Untuk perubahan frontend, build lokal lalu unggah artefak `public/build` ke aplikasi sebelum push. Hook menyalin artefak tersebut ke document root dan tidak membangunnya.
+- Jika batas proses hosting penuh atau akses SSH gagal dengan `fork: Resource temporarily unavailable`, hentikan percobaan deployment dan minta penyedia memulihkan proses terlebih dahulu.
+
 ## Pola yang sudah digunakan
 
 - Sumber halaman React ada di `resources/react/`, sejajar dengan `resources/views/`.
@@ -100,6 +107,6 @@ Rekomendasi berikutnya: sepakati cakupan baru sebelum melanjutkan halaman admin;
 - [ ] Pertahankan kontrak Laravel: route bernama, validasi, pesan error, autentikasi, otorisasi, dan CSRF.
 - [ ] Tambah/perbarui test untuk perilaku yang berubah; jalankan test terdampak.
 - [ ] Jalankan `vendor/bin/pint --dirty --format agent` bila file PHP berubah.
-- [ ] Jalankan `npm run build` untuk perubahan React.
+- [ ] Jika frontend berubah, jalankan `npm run build` secara lokal dan unggah artefak hasilnya; jangan build di server.
 - [ ] Periksa diff dan pastikan file tak terkait tidak ikut.
 - [ ] Perbarui checklist/status di dokumen ini, sertakan commit terbaru dan hasil deploy yang benar-benar diverifikasi.

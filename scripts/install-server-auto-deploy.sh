@@ -3,12 +3,14 @@
 #   bash scripts/install-server-auto-deploy.sh
 #
 # Membuat repo bare di server sebagai push URL kedua. Setiap `git push origin master`
-# akan mengirim ke GitHub DAN ke server; hook post-receive yang melakukan pull,
-# view:cache/config:cache, dan menyalin build ke docroot.
+# akan mengirim ke GitHub DAN ke server; hook post-receive menarik kode, menjalankan
+# migrasi/cache Laravel, dan menyalin artefak frontend yang sudah di-build lokal.
+# Untuk perubahan frontend, build dan unggah public/build ke server sebelum push.
 set -euo pipefail
 
 HOST=kilat
 BARE=/home/kilatsch/deploy-inlinesia.git
+PUSH_URL="$HOST:$BARE"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOOK="$REPO_ROOT/deploy/post-receive"
 
@@ -21,9 +23,12 @@ ssh "$HOST" "chmod +x '$BARE/hooks/post-receive' && echo OK"
 
 echo "Menambahkan push URL kedua ke remote origin ..."
 cd "$REPO_ROOT"
-git remote set-url --add --push origin "$HOST:$BARE"
+while git remote get-url --push --all origin | grep -Fqx "$PUSH_URL"; do
+    git remote set-url --delete --push origin "$PUSH_URL"
+done
+git remote set-url --add --push origin "$PUSH_URL"
 
 echo "Konfigurasi remote sekarang:"
 git remote -v
 
-echo "Selesai. Sekali jalankan: git push origin master"
+echo "Selesai. Untuk perubahan frontend, unggah public/build hasil build lokal sebelum git push origin master."

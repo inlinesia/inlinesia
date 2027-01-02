@@ -41,7 +41,9 @@ Pedoman Laravel Boost ini disusun khusus oleh pengelola Laravel untuk aplikasi i
 
 ### Bundling Frontend
 
-- Jika pengguna tidak melihat perubahan frontend tercermin di UI, kemungkinan mereka perlu menjalankan `npm run build`, `npm run dev`, atau `composer run dev`. Tanyakan kepada mereka.
+- Jalankan `npm run build` hanya di mesin pengembangan lokal atau CI terisolasi. Jangan pernah menjalankan npm, Vite, Webpack, atau build frontend lain di hosting/server produksi.
+- Sebelum push, periksa semua URL push dan hook deployment. Hentikan deployment bila hook membangun di server produksi atau perilakunya belum jelas.
+- Jika perubahan frontend belum terlihat di produksi, build secara lokal lalu unggah artefaknya; jangan meminta siapa pun menjalankan build di server.
 
 ### File Dokumentasi
 
@@ -151,7 +153,7 @@ Pedoman Laravel Boost ini disusun khusus oleh pengelola Laravel untuk aplikasi i
 
 ### Error Vite
 
-- Bila muncul "Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest", jalankan `npm run build` atau minta pengguna menjalankan `npm run dev` atau `composer run dev`.
+- Bila muncul "Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest", jalankan `npm run build` secara lokal lalu deploy artefak yang dihasilkan. Jangan pernah menjalankan build di server produksi.
 
 ---
 

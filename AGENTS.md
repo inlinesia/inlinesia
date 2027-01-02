@@ -34,7 +34,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If the user doesn't see a frontend change reflected in the UI, it could mean they need to run `npm run build`, `npm run dev`, or `composer run dev`. Ask them.
+- Run `npm run build` only on a local development machine or isolated CI runner. Never run npm, Vite, Webpack, or another frontend build on production/shared hosting.
+- Before pushing, inspect every push URL and deployment hook. Stop deployment if a hook builds on the production host or its behavior is unknown.
+- If frontend changes are not reflected in production, build locally and transfer the generated artifacts; do not ask anyone to build on the server.
 
 ## Documentation Files
 
@@ -143,7 +145,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Vite Error
 
-- If you receive an "Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest" error, you can run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+- If you receive an "Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest" error, build locally with `npm run build`, then deploy the generated artifacts. Never run the build on a production server.
 
 === pint/core rules ===
 
