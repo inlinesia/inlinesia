@@ -324,6 +324,61 @@ class AccountPortalTest extends TestCase
         Notification::assertSentTo($account, VerifyEmail::class);
     }
 
+    public function test_admin_email_change_keeps_the_account_update_when_verification_delivery_fails(): void
+    {
+        Exceptions::fake();
+        Notification::shouldReceive('send')
+            ->once()
+            ->andThrow(new TransportException('SMTP certificate mismatch'));
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $account = User::factory()->unverified()->create([
+            'email' => 'alamat-lama@example.test',
+            'role' => 'individual',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.accounts.update', $account), [
+                'name' => $account->name,
+                'email' => 'alamat-baru@example.test',
+                'role' => $account->role,
+            ])
+            ->assertRedirect(route('admin.accounts.index'))
+            ->assertSessionHas('warning', 'Email verifikasi belum berhasil dikirim karena layanan email bermasalah. Data akun tetap tersimpan; periksa konfigurasi SMTP sebelum mencoba lagi.');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $account->id,
+            'email' => 'alamat-baru@example.test',
+            'email_verified_at' => null,
+        ]);
+
+        Exceptions::assertReported(TransportException::class);
+    }
+
+    public function test_admin_resend_shows_a_warning_instead_of_an_error_page_when_delivery_fails(): void
+    {
+        Exceptions::fake();
+        Notification::shouldReceive('send')
+            ->once()
+            ->andThrow(new TransportException('SMTP certificate mismatch'));
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $account = User::factory()->unverified()->create();
+        $warning = 'Email verifikasi belum berhasil dikirim karena layanan email bermasalah. Data akun tetap tersimpan; periksa konfigurasi SMTP sebelum mencoba lagi.';
+
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.verification.resend', $account))
+            ->assertRedirect(route('admin.accounts.index'))
+            ->assertSessionHas('warning', $warning);
+
+        $this->actingAs($admin)
+            ->get(route('admin.accounts.index'))
+            ->assertOk()
+            ->assertSeeText($warning);
+
+        Exceptions::assertReported(TransportException::class);
+    }
+
     public function test_admin_can_search_filter_and_sort_the_account_list(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

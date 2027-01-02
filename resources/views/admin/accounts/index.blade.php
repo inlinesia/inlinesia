@@ -17,6 +17,14 @@
         </div>
     </section>
 
+    @if (session('status'))
+        <div class="account-success" role="status">{{ session('status') }}</div>
+    @endif
+
+    @if (session('warning'))
+        <div class="account-errors account-page-errors" role="alert">{{ session('warning') }}</div>
+    @endif
+
     @if ($errors->any())
         <div class="account-errors account-page-errors" role="alert">
             <strong>Perubahan belum dapat disimpan.</strong>

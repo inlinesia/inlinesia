@@ -11,9 +11,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class UserController extends Controller
 {
+    private const VERIFICATION_DELIVERY_WARNING = 'Email verifikasi belum berhasil dikirim karena layanan email bermasalah. Data akun tetap tersimpan; periksa konfigurasi SMTP sebelum mencoba lagi.';
+
     /**
      * Daftar akun dengan pencarian, filter, dan sortir.
      *
@@ -241,12 +244,21 @@ class UserController extends Controller
         }
         $user->save();
 
-        if ($user->wasChanged('email')) {
-            $user->sendEmailVerificationNotification();
+        $emailChanged = $user->wasChanged('email');
+
+        if ($emailChanged) {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (TransportExceptionInterface $exception) {
+                report($exception);
+
+                return redirect()->route('admin.accounts.index')
+                    ->with('warning', self::VERIFICATION_DELIVERY_WARNING);
+            }
         }
 
         return redirect()->route('admin.accounts.index')
-            ->with('status', $user->wasChanged('email') && $previousEmail !== $user->email
+            ->with('status', $emailChanged && $previousEmail !== $user->email
                 ? "Data akun berhasil diperbarui. Tautan verifikasi email dikirim ke {$user->email}."
                 : 'Data akun berhasil diperbarui.');
     }
@@ -258,7 +270,14 @@ class UserController extends Controller
                 ->with('status', "Email {$user->email} sudah terverifikasi.");
         }
 
-        $user->sendEmailVerificationNotification();
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return redirect()->route('admin.accounts.index')
+                ->with('warning', self::VERIFICATION_DELIVERY_WARNING);
+        }
 
         return redirect()->route('admin.accounts.index')
             ->with('status', "Tautan verifikasi dikirim ke {$user->email}.");
