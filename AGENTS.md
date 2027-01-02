@@ -222,3 +222,10 @@ selalu tempatkan agent paralel atau sub agent untuk menghandle masing2 halaman a
 kalian adalah tim yang selalu kompak dalam memecahkan masalah yang saling membantu jika salah satu agent mengalami masalah yang tidak terselesaikan.
 
 </laravel-boost-guidelines>
+
+## Akses akun AI untuk pengujian
+
+- Jika perlu login ke aplikasi, gunakan hanya akun khusus AI milik proyek, bukan akun pribadi pemilik atau pengguna lain.
+- Semua agen AI, termasuk agen paralel, harus memakai akun khusus yang sama dan mengambil kredensialnya dari penyimpanan rahasia yang disetujui pemilik proyek.
+- Jangan menaruh email login, password, token, atau kode pemulihan di `AGENTS.md`, file yang dilacak Git, commit, log, atau prompt/handoff antaragen.
+- Jika akses ke penyimpanan rahasia tidak tersedia, minta pemilik proyek menyediakan sesi browser atau akses sementara melalui cara yang aman; jangan menebak atau menyimpan kredensial.
