@@ -59,6 +59,43 @@ class ReactEventListingPageTest extends TestCase
             });
     }
 
+    public function test_verified_users_see_floor_plan_and_file_links_when_registration_is_closed(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $viewer = User::factory()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner, 'approved', 'Kejuaraan Tanpa Pendaftaran');
+        $event->update(['registration_open' => false]);
+
+        $this->actingAs($viewer)
+            ->get(route('react.events.index'))
+            ->assertViewHas('reactEventsProps', function (array $props) use ($event): bool {
+                $listedEvent = collect($props['events'])->firstWhere('id', $event->id);
+
+                return $listedEvent !== null
+                    && $listedEvent['registrationIsOpen'] === false
+                    && $listedEvent['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $listedEvent['canEditFloorPlan'] === false
+                    && $listedEvent['filesUrl'] === route('react.events.files.index', $event);
+            });
+    }
+
+    public function test_unverified_account_still_sees_the_floor_plan_link_on_the_react_listing(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $viewer = User::factory()->unverified()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner, 'approved', 'Kejuaraan Tanpa Verifikasi');
+
+        $this->actingAs($viewer)
+            ->get(route('react.events.index'))
+            ->assertViewHas('reactEventsProps', function (array $props) use ($event): bool {
+                $listedEvent = collect($props['events'])->firstWhere('id', $event->id);
+
+                return $listedEvent !== null
+                    && $listedEvent['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $listedEvent['canEditFloorPlan'] === false;
+            });
+    }
+
     public function test_react_listing_pagination_stays_on_the_react_route(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);

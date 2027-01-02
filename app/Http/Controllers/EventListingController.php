@@ -159,6 +159,11 @@ class EventListingController extends Controller
                     'organizerWhatsapp' => $event->organizer_whatsapp,
                     'whatsappGroupLink' => $event->whatsapp_group_link,
                     'sponsorUrl' => route('sponsor.event.form', ['event' => $event->id]),
+                    'filesUrl' => route('react.events.files.index', $event),
+                    'floorPlanUrl' => $user !== null && ! $event->isAdvertisementOnly()
+                        ? route('react.owner.events.floor-plan.index', $event)
+                        : null,
+                    'canEditFloorPlan' => $isAdmin || ($user !== null && $event->submitted_by === $user->id),
                 ];
             })->all(),
             'pagination' => [

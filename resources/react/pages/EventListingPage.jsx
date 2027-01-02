@@ -1,7 +1,7 @@
 import { PublicFooter, PublicHeader } from '../components/SiteChrome.jsx';
 
 function EventActions({ event }) {
-    const { registrationAction, rosterAction } = event;
+    const { registrationAction, rosterAction, floorPlanUrl, filesUrl } = event;
 
     return (
         <div className="listing-event-actions">
@@ -19,6 +19,14 @@ function EventActions({ event }) {
             )}
             {rosterAction && (
                 <a className="listing-roster-link" href={rosterAction.url}>{rosterAction.label}</a>
+            )}
+            {floorPlanUrl && (
+                <a className="listing-roster-link" href={floorPlanUrl}>
+                    {event.canEditFloorPlan ? 'Atur denah venue' : 'Lihat denah venue'}
+                </a>
+            )}
+            {filesUrl && (
+                <a className="listing-roster-link" href={filesUrl}>Daftar file event</a>
             )}
             {event.whatsappGroupLink && (
                 <a className="listing-group-link" href={event.whatsappGroupLink} target="_blank" rel="noopener noreferrer">

@@ -58,6 +58,10 @@ class GuestDashboardTest extends TestCase
             ->assertSee(route('event-applications.create'), false)
             ->assertSee('Daftarkan event')
             ->assertSee('Kediri Roller Cup')
+            ->assertSee('Atur denah venue')
+            ->assertSee(route('react.owner.events.floor-plan.index', $event), false)
+            ->assertSee('Daftar file event')
+            ->assertSee(route('react.events.files.index', $event), false)
             ->assertSee('Atlet Milik Saya')
             ->assertDontSee('Atlet Milik Orang Lain')
             ->assertSee(route('events.registration.create', $event), false)
@@ -164,6 +168,22 @@ class GuestDashboardTest extends TestCase
             ->get(route('guest.dashboard'))
             ->assertDontSee(route('events.registration.create', $event), false)
             ->assertSee('Pendaftaran segera dibuka');
+    }
+
+    public function test_other_roles_can_view_the_denah_and_files_from_available_event_cards(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $viewer = User::factory()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner, 'approved');
+        $event->update(['registration_open' => false]);
+
+        $this->actingAs($viewer)
+            ->get(route('guest.dashboard'))
+            ->assertOk()
+            ->assertSee('Lihat denah venue')
+            ->assertSee(route('react.owner.events.floor-plan.index', $event), false)
+            ->assertSee('Daftar file event')
+            ->assertSee(route('react.events.files.index', $event), false);
     }
 
     public function test_peserta_lunas_melihat_daftar_dan_tombol_sponsor_muncul(): void

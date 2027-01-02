@@ -185,7 +185,13 @@
                         @if ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved'))
                             <a class="account-edit-link" href="{{ route('owner.events.finance.index', $ownedEvent) }}">Kelola keuangan</a>
                         @endif
+                        @if (! $ownedEvent->isAdvertisementOnly() && ($isAdmin || $ownedEvent->status === 'approved'))
+                            <a class="account-edit-link" href="{{ route('react.owner.events.floor-plan.index', $ownedEvent) }}">
+                                {{ $isAdmin || $ownedEvent->submitted_by === $user->id ? 'Atur denah venue' : 'Lihat denah venue' }}
+                            </a>
+                        @endif
                         @endunless
+                        <a class="account-edit-link" href="{{ route('react.events.files.index', $ownedEvent) }}">Daftar file event</a>
                         @if ($isAdmin && ($ownedEvent->submitted_by === null || $ownedEvent->submitter?->role === 'admin'))
                             <form class="event-ownership-transfer" method="POST" action="{{ route('admin.events.ownership.update', $ownedEvent) }}">
                                 @csrf
@@ -454,6 +460,12 @@
                     @if ($event->isParticipantListReleased())
                         <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $isAdmin || $event->isOwnedBy($user) || in_array($event->id, $paidEventIds, true) ? 'Lihat semua peserta' : 'Lihat peserta' }}</a>
                     @endif
+                    @unless ($event->isAdvertisementOnly())
+                        <a class="listing-roster-link" href="{{ route('react.owner.events.floor-plan.index', $event) }}">
+                            {{ $isAdmin || $event->isOwnedBy($user) ? 'Atur denah venue' : 'Lihat denah venue' }}
+                        </a>
+                    @endunless
+                    <a class="listing-roster-link" href="{{ route('react.events.files.index', $event) }}">Daftar file event</a>
                     <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini</a>
                 </div>
             </article>

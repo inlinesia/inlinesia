@@ -68,6 +68,7 @@ class ReactGuestDashboardTest extends TestCase
                     && $owned['canManageFinance'] === true
                     && $owned['canEditFloorPlan'] === true
                     && $owned['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $owned['filesUrl'] === route('react.events.files.index', $event)
                     && $owned['editUrl'] === route('event-applications.edit', $event)
                     && $owned['deleteUrl'] === route('event-applications.destroy', $event);
             });
@@ -87,6 +88,7 @@ class ReactGuestDashboardTest extends TestCase
 
                 return $availableEvent !== null
                     && $availableEvent['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $availableEvent['filesUrl'] === route('react.events.files.index', $event)
                     && $availableEvent['canEditFloorPlan'] === false;
             });
     }

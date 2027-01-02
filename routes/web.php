@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ChampionController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EventCategoryController;
+use App\Http\Controllers\EventFileController;
 use App\Http\Controllers\EventFinanceController;
 use App\Http\Controllers\EventFloorPlanController;
 use App\Http\Controllers\EventListingController;
@@ -39,6 +40,11 @@ use Illuminate\View\View;
 Route::get('/', [HomePageController::class, 'show'])->name('home');
 Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.home');
 Route::get('/react/kejuaraan', [EventListingController::class, 'react'])->name('react.events.index');
+Route::get('/react/kejuaraan/{event}/berkas', [EventFileController::class, 'index'])
+    ->name('react.events.files.index');
+Route::get('/kejuaraan/{event}/berkas/{eventFile}/unduh', [EventFileController::class, 'download'])
+    ->scopeBindings()
+    ->name('events.files.download');
 Route::get('/react/direktori', [DirectoryController::class, 'react'])->name('react.directory.index');
 Route::get('/react/direktori/daftar-klub', [DirectoryController::class, 'reactCreateClub'])->name('react.directory.clubs.create');
 Route::post('/react/direktori/daftar-klub', [DirectoryController::class, 'storeClub'])
@@ -155,6 +161,9 @@ Route::middleware(['auth', 'event-access'])->group(function () {
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'reactEdit'])->name('react.owner.events.categories.edit');
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/denah', [EventFloorPlanController::class, 'reactIndex'])
         ->name('react.owner.events.floor-plan.index');
+    Route::post('/dasbor-peserta/kejuaraan/{event}/berkas', [EventFileController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('owner.events.files.store');
     Route::get('/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'index'])->name('owner.events.finance.index');
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'reactIndex'])->name('react.owner.events.finance.index');
     Route::post('/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'store'])->name('owner.events.finance.store');

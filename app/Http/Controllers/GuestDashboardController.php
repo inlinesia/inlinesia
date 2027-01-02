@@ -218,6 +218,7 @@ class GuestDashboardController extends Controller
                             : null,
                         'canEditFloorPlan' => ! $ownedEvent->isAdvertisementOnly()
                             && ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved')),
+                        'filesUrl' => route('react.events.files.index', $ownedEvent),
                     ];
                 })->values()->all(),
                 'registrations' => $registrations->map(function (EventRegistration $registration) use ($runningWaves): array {
@@ -300,6 +301,7 @@ class GuestDashboardController extends Controller
                             ? null
                             : route('react.owner.events.floor-plan.index', $event),
                         'canEditFloorPlan' => $isAdmin || $event->isOwnedBy($user),
+                        'filesUrl' => route('react.events.files.index', $event),
                     ];
                 })->values()->all(),
                 'registrationView' => [

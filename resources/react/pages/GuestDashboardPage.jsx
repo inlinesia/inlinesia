@@ -219,6 +219,9 @@ function GuestDashboardPage(props) {
                                             {ownedEvent.canEditFloorPlan ? 'Atur denah venue' : 'Lihat denah venue'}
                                         </a>
                                     )}
+                                    {ownedEvent.filesUrl && (
+                                        <a className="account-edit-link" href={ownedEvent.filesUrl}>Daftar file event</a>
+                                    )}
                                 </div>
                             </article>
                         ))}
@@ -356,6 +359,9 @@ function GuestDashboardPage(props) {
                                     <a className="listing-roster-link" href={event.floorPlanUrl}>
                                         {event.canEditFloorPlan ? 'Atur denah venue' : 'Lihat denah venue'}
                                     </a>
+                                )}
+                                {event.filesUrl && (
+                                    <a className="listing-roster-link" href={event.filesUrl}>Daftar file event</a>
                                 )}
                                 <a className="listing-roster-link" href={event.sponsorUrl}>Sponsori event ini</a>
                             </div>

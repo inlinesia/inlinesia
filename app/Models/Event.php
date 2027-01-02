@@ -90,6 +90,11 @@ class Event extends Model
         return $this->hasMany(EventRegistration::class);
     }
 
+    public function eventFiles(): HasMany
+    {
+        return $this->hasMany(EventFile::class);
+    }
+
     public function registrationFinancialEntries(): HasMany
     {
         return $this->hasMany(EventRegistrationFinancialEntry::class);

@@ -61,6 +61,22 @@ class EventListingTest extends TestCase
             ->assertDontSee(route('event-applications.edit', $otherEvent), false);
     }
 
+    public function test_verified_users_see_floor_plan_link_when_registration_is_closed(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $viewer = User::factory()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner, 'approved', 'Event Tanpa Pendaftaran');
+        $event->update(['registration_open' => false]);
+
+        $this->actingAs($viewer)
+            ->get(route('events.index'))
+            ->assertOk()
+            ->assertSee('Lihat denah venue')
+            ->assertSee(route('react.owner.events.floor-plan.index', $event), false)
+            ->assertSee('Daftar file event')
+            ->assertSee(route('react.events.files.index', $event), false);
+    }
+
     public function test_unverified_user_is_prompted_to_verify_before_registering_or_applying(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
@@ -77,7 +93,11 @@ class EventListingTest extends TestCase
             ->assertSee(route('verification.notice'), false)
             ->assertSee('Verifikasi email untuk mendaftar')
             ->assertDontSee(route('events.registration.create', $event), false)
+            ->assertSee(route('react.owner.events.floor-plan.index', $event), false)
             ->assertDontSee('Buat akun untuk mengajukan event');
+
+        $this->get(route('react.owner.events.floor-plan.index', $event))
+            ->assertRedirect(route('verification.notice'));
     }
 
     public function test_admin_uses_shared_dashboard_for_management_and_notifications_for_review_only(): void
