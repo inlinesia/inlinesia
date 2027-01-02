@@ -13,9 +13,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisteredUserController extends Controller
 {
+    private const VERIFICATION_DELIVERY_WARNING = 'Akun berhasil dibuat, tetapi email verifikasi belum dapat dikirim. Jangan mendaftar ulang; coba kirim ulang tautan beberapa saat lagi.';
+
     public function create(): View
     {
         return view('auth.register', [
@@ -101,11 +104,24 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        event(new Registered($user));
+        $verificationEmailFailed = false;
+
+        try {
+            event(new Registered($user));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+            $verificationEmailFailed = true;
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route($request->routeIs('react.register.store') ? 'react.verification.notice' : 'verification.notice')
-            ->with('status', 'Akun berhasil dibuat. Verifikasi email Anda sebelum mengajukan atau mendaftar event.');
+        $redirect = redirect()->route($request->routeIs('react.register.store') ? 'react.verification.notice' : 'verification.notice');
+
+        if ($verificationEmailFailed) {
+            return $redirect->with('warning', self::VERIFICATION_DELIVERY_WARNING);
+        }
+
+        return $redirect->with('status', 'Akun berhasil dibuat. Verifikasi email Anda sebelum mengajukan atau mendaftar event.');
     }
 }

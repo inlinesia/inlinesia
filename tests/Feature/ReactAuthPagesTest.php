@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class ReactAuthPagesTest extends TestCase
@@ -162,5 +165,26 @@ class ReactAuthPagesTest extends TestCase
             ->assertOk()
             ->assertSee('data-page="verify-email"', false)
             ->assertSee('Tautan verifikasi email telah dikirim ulang.');
+    }
+
+    public function test_react_verification_resend_reports_warning_when_email_delivery_fails(): void
+    {
+        $user = User::factory()->unverified()->create();
+        Exceptions::fake();
+        Notification::shouldReceive('send')
+            ->once()
+            ->andThrow(new TransportException('Mail transport unavailable'));
+
+        $this->actingAs($user)
+            ->from(route('react.verification.notice'))
+            ->followingRedirects()
+            ->post(route('verification.send'))
+            ->assertOk()
+            ->assertSeeText('Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi.')
+            ->assertViewHas('reactVerifyEmailProps', function (array $props): bool {
+                return $props['warningMessage'] === 'Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi.';
+            });
+
+        Exceptions::assertReported(TransportException::class);
     }
 }

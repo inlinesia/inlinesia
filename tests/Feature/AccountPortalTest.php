@@ -7,10 +7,12 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event as EventFacade;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class AccountPortalTest extends TestCase
@@ -80,6 +82,34 @@ class AccountPortalTest extends TestCase
             ->assertSessionHas('status', 'Email berhasil diverifikasi. Anda sekarang dapat mengajukan atau mendaftar event.');
 
         $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_registration_keeps_account_and_reports_warning_when_verification_email_fails(): void
+    {
+        Exceptions::fake();
+        Notification::shouldReceive('send')
+            ->once()
+            ->andThrow(new TransportException('Mail transport unavailable'));
+
+        $response = $this->post(route('register.store'), [
+            'name' => 'Pendaftar Baru',
+            'email' => 'email-gagal@example.test',
+            'role' => 'individual',
+            'password' => 'SandiAman123!',
+            'password_confirmation' => 'SandiAman123!',
+        ]);
+
+        $response->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('warning', 'Akun berhasil dibuat, tetapi email verifikasi belum dapat dikirim. Jangan mendaftar ulang; coba kirim ulang tautan beberapa saat lagi.');
+
+        $user = User::query()->where('email', 'email-gagal@example.test')->firstOrFail();
+
+        $this->assertModelExists($user);
+        $this->assertAuthenticatedAs($user);
+        Exceptions::assertReported(TransportException::class);
+
+        $this->get(route('verification.notice'))
+            ->assertSeeText('Akun berhasil dibuat, tetapi email verifikasi belum dapat dikirim. Jangan mendaftar ulang; coba kirim ulang tautan beberapa saat lagi.');
     }
 
     public function test_public_registration_cannot_select_admin_role(): void

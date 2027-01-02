@@ -1,7 +1,7 @@
 import { PublicFooter, PublicHeader } from '../components/SiteChrome.jsx';
 
 function EmailVerificationPage(props) {
-    const { email, validationErrors, routes } = props;
+    const { email, validationErrors, routes, warningMessage } = props;
 
     return (
         <div className="public-site">
@@ -22,6 +22,10 @@ function EmailVerificationPage(props) {
 
                     {props.statusMessage && (
                         <div className="account-success" role="status">{props.statusMessage}</div>
+                    )}
+
+                    {warningMessage && (
+                        <div className="account-errors" role="alert">{warningMessage}</div>
                     )}
 
                     {validationErrors.length > 0 && (

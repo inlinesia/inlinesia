@@ -11,9 +11,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class EmailVerificationController extends Controller
 {
+    private const RESEND_DELIVERY_WARNING = 'Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi.';
+
     public function notice(Request $request): View|RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
@@ -45,6 +48,7 @@ class EmailVerificationController extends Controller
             'reactVerifyEmailProps' => [
                 'email' => $user->email,
                 'statusMessage' => session('status'),
+                'warningMessage' => session('warning'),
                 'errors' => $errors?->getMessages() ?? [],
                 'validationErrors' => $errors?->all() ?? [],
                 'mainWebSponsors' => Sponsor::query()
@@ -102,7 +106,13 @@ class EmailVerificationController extends Controller
             return redirect()->route('profile.show');
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return back()->with('warning', self::RESEND_DELIVERY_WARNING);
+        }
 
         return back()->with('status', 'Tautan verifikasi email telah dikirim ulang.');
     }
