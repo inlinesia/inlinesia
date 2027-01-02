@@ -19,6 +19,7 @@ class ReactGuestDashboardTest extends TestCase
         $user = User::factory()->create(['role' => 'individual', 'name' => 'Pemilik Dasbor']);
         $other = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($user, 'approved');
+        $event->update(['google_maps_link' => 'https://maps.app.goo.gl/KediriVenue']);
         $this->createRegistration($event, $user, 'Atlet Milik Saya');
         $this->createRegistration($event, $other, 'Atlet Milik Orang Lain');
 
@@ -44,6 +45,7 @@ class ReactGuestDashboardTest extends TestCase
                     && $registration['eventName'] === 'Kediri Roller Cup'
                     && $registration['isPaid'] === false
                     && collect($props['events'])->firstWhere('id', $event->id)['name'] === 'Kediri Roller Cup'
+                    && collect($props['events'])->firstWhere('id', $event->id)['googleMapsLink'] === 'https://maps.app.goo.gl/KediriVenue'
                     && $props['registrationView']['available'] === true;
             });
     }
@@ -53,6 +55,7 @@ class ReactGuestDashboardTest extends TestCase
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner, 'approved', [
             'registration_open' => true,
+            'google_maps_link' => 'https://maps.app.goo.gl/KediriVenue',
         ]);
 
         $this->actingAs($owner)
@@ -70,6 +73,7 @@ class ReactGuestDashboardTest extends TestCase
                     && $owned['canManageFinance'] === true
                     && $owned['canEditFloorPlan'] === true
                     && $owned['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $owned['googleMapsLink'] === 'https://maps.app.goo.gl/KediriVenue'
                     && $owned['filesUrl'] === route('react.events.files.index', $event)
                     && $owned['editUrl'] === route('event-applications.edit', $event)
                     && $owned['deleteUrl'] === route('event-applications.destroy', $event)

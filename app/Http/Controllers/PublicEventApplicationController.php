@@ -94,6 +94,7 @@ class PublicEventApplicationController extends Controller
                     'registration_deadline' => $dateValue('registration_deadline'),
                     'venue' => $value('venue'),
                     'venue_address' => $value('venue_address'),
+                    'google_maps_link' => $value('google_maps_link'),
                     'short_description' => $value('short_description'),
                     'organizer_whatsapp' => $value('organizer_whatsapp'),
                     'whatsapp_group_link' => $value('whatsapp_group_link'),

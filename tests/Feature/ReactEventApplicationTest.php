@@ -15,6 +15,7 @@ class ReactEventApplicationTest extends TestCase
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
         $event = $this->createEvent($owner);
+        $event->update(['google_maps_link' => 'https://maps.app.goo.gl/KediriVenue']);
 
         $this->actingAs($owner)
             ->get(route('event-applications.create'))
@@ -53,6 +54,7 @@ class ReactEventApplicationTest extends TestCase
                     && $props['event']['statusLabel'] === 'Menunggu persetujuan Admin'
                     && $props['routes']['update'] === route('react.event-applications.update', $event)
                     && $props['oldInput']['name'] === 'Kediri Roller Cup'
+                    && $props['oldInput']['google_maps_link'] === 'https://maps.app.goo.gl/KediriVenue'
                     && $props['oldInput']['categories'] === "Beginner\nNon-Beginner"
                     && $props['oldInput']['schedule'] === "Hari pertama — pembukaan\nHari kedua — final";
             });
@@ -63,7 +65,9 @@ class ReactEventApplicationTest extends TestCase
         $owner = User::factory()->create(['role' => 'club_manager']);
 
         $this->actingAs($owner)
-            ->post(route('react.event-applications.store'), $this->validApplication())
+            ->post(route('react.event-applications.store'), $this->validApplication([
+                'google_maps_link' => 'https://maps.app.goo.gl/KediriVenue',
+            ]))
             ->assertRedirect(route('guest.dashboard'))
             ->assertSessionHas('status');
 
@@ -71,15 +75,18 @@ class ReactEventApplicationTest extends TestCase
         $this->assertSame('pending', $event->status);
         $this->assertSame($owner->id, $event->submitted_by);
         $this->assertSame(['Beginner', 'Non-Beginner'], $event->categories);
+        $this->assertSame('https://maps.app.goo.gl/KediriVenue', $event->google_maps_link);
 
         $this->actingAs($owner)
             ->put(route('react.event-applications.update', $event), $this->validApplication([
                 'name' => 'Kediri Roller Cup Edisi React',
+                'google_maps_link' => 'https://www.google.com/maps/place/GOR+Jayabaya',
             ]))
             ->assertRedirect(route('guest.dashboard'))
             ->assertSessionHas('status');
 
         $this->assertSame('Kediri Roller Cup Edisi React', $event->fresh()->name);
+        $this->assertSame('https://www.google.com/maps/place/GOR+Jayabaya', $event->fresh()->google_maps_link);
     }
 
     public function test_react_application_requires_ownership_and_valid_input(): void

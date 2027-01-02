@@ -108,6 +108,57 @@ class EventApplicationTest extends TestCase
         $this->assertDatabaseCount('events', 0);
     }
 
+    public function test_event_owner_can_save_google_maps_link_and_visitors_can_open_it(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($owner, 'approved');
+        $googleMapsLink = 'https://maps.app.goo.gl/KediriVenue';
+
+        $this->actingAs($owner)
+            ->get(route('event-applications.edit', $event))
+            ->assertOk()
+            ->assertSee('id="google_maps_link"', false);
+
+        $this->actingAs($owner)
+            ->put(route('event-applications.update', $event), $this->validApplication([
+                'google_maps_link' => $googleMapsLink,
+            ]))
+            ->assertRedirect(route('guest.dashboard'))
+            ->assertSessionHas('status');
+
+        $this->assertSame($googleMapsLink, $event->fresh()->google_maps_link);
+
+        $this->get(route('events.index'))
+            ->assertSee('Lihat di Google Maps')
+            ->assertSee('href="'.$googleMapsLink.'" target="_blank" rel="noopener noreferrer"', false);
+
+        $this->get(route('home'))
+            ->assertSee('Lihat di Google Maps')
+            ->assertSee('href="'.$googleMapsLink.'" target="_blank" rel="noopener noreferrer"', false);
+
+        $this->actingAs($owner)
+            ->get(route('guest.dashboard'))
+            ->assertSee('Lihat di Google Maps')
+            ->assertSee('href="'.$googleMapsLink.'" target="_blank" rel="noopener noreferrer"', false);
+    }
+
+    public function test_event_application_rejects_non_google_maps_urls(): void
+    {
+        $owner = User::factory()->create(['role' => 'club_manager']);
+
+        $this->actingAs($owner)
+            ->from(route('event-applications.create'))
+            ->post(route('event-applications.store'), $this->validApplication([
+                'google_maps_link' => 'https://example.com/maps/place',
+            ]))
+            ->assertRedirect(route('event-applications.create'))
+            ->assertSessionHasErrors([
+                'google_maps_link' => 'Tautan harus mengarah ke Google Maps.',
+            ]);
+
+        $this->assertDatabaseCount('events', 0);
+    }
+
     public function test_admin_approval_notifies_submitter_and_publishes_event(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -775,7 +826,7 @@ class EventApplicationTest extends TestCase
         $this->assertDatabaseMissing('events', ['id' => $event->id]);
     }
 
-    private function validApplication(): array
+    private function validApplication(array $overrides = []): array
     {
         $startDate = today()->addMonth();
 
@@ -799,6 +850,7 @@ class EventApplicationTest extends TestCase
             'is_free' => '0',
             'force_majeure' => 'Panitia akan mengumumkan perubahan jadwal.',
             'schedule' => "Hari pertama — pembukaan\nHari kedua — final",
+            ...$overrides,
         ];
     }
 

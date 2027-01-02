@@ -162,6 +162,11 @@ function GuestDashboardPage(props) {
                                         <p className="listing-event-summary">{ownedEvent.shortDescription}</p>
                                     )}
                                     <p>{ownedEvent.venue} · {ownedEvent.venueAddress}</p>
+                                    {ownedEvent.googleMapsLink && (
+                                        <a className="listing-roster-link" href={ownedEvent.googleMapsLink} target="_blank" rel="noopener noreferrer">
+                                            Lihat di Google Maps
+                                        </a>
+                                    )}
                                     <div className="guest-event-meta">
                                         <small>WhatsApp pengelola: {ownedEvent.organizerWhatsapp}</small>
                                         {!ownedEvent.isAdvertisementOnly && (
@@ -397,6 +402,11 @@ function GuestDashboardPage(props) {
                                 {event.floorPlanUrl && (
                                     <a className="listing-roster-link" href={event.floorPlanUrl}>
                                         {event.canEditFloorPlan ? 'Atur denah venue' : 'Lihat denah venue'}
+                                    </a>
+                                )}
+                                {event.googleMapsLink && (
+                                    <a className="listing-roster-link" href={event.googleMapsLink} target="_blank" rel="noopener noreferrer">
+                                        Lihat di Google Maps
                                     </a>
                                 )}
                                 {event.filesUrl && (

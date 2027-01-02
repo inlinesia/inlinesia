@@ -157,6 +157,7 @@ class EventListingController extends Controller
                     'shortDescription' => $event->short_description,
                     'venueAddress' => $event->venue_address,
                     'venue' => $event->venue,
+                    'googleMapsLink' => $event->google_maps_link,
                     'raceCount' => count($event->races ?? []),
                     'dateRange' => $event->start_date->format('d/m/Y').'–'.$event->end_date->format('d/m/Y'),
                     'organizerWhatsapp' => $event->organizer_whatsapp,

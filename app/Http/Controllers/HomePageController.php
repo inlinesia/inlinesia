@@ -125,6 +125,7 @@ class HomePageController extends Controller
                 'scale' => $event->scale,
                 'venue' => $event->venue,
                 'venueAddress' => $event->venue_address,
+                'googleMapsLink' => $event->google_maps_link,
                 'shortDescription' => $event->short_description,
                 'raceCount' => count($event->races ?? []),
                 'registrationStatus' => $registrationStatus,

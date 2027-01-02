@@ -104,6 +104,9 @@
                     @if ($event->whatsapp_group_link)
                         <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
                     @endif
+                    @if ($event->google_maps_link)
+                        <a class="listing-roster-link" href="{{ $event->google_maps_link }}" target="_blank" rel="noopener noreferrer">Lihat di Google Maps</a>
+                    @endif
                     @if (! $event->isAdvertisementOnly() && ($event->floor_plan !== null || $isAdmin || ($event->isOwnedBy(auth()->user()) && $isVerified)))
                         <a class="listing-roster-link" href="{{ route('react.events.floor-plan.show', $event) }}">
                             {{ $isAdmin || ($event->isOwnedBy(auth()->user()) && $isVerified) ? 'Atur denah venue' : 'Lihat denah venue' }}

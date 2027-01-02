@@ -271,6 +271,20 @@ function EventApplicationPage(props) {
                                 <input id="venue_address" name="venue_address" defaultValue={oldInput.venue_address} maxLength={1000} required />
                                 {fieldError('venue_address')}
                             </div>
+                            <div className="form-field">
+                                <label htmlFor="google_maps_link">Tautan Google Maps <span className="optional-label">opsional</span></label>
+                                <input
+                                    id="google_maps_link"
+                                    name="google_maps_link"
+                                    type="url"
+                                    defaultValue={oldInput.google_maps_link}
+                                    maxLength="2048"
+                                    placeholder="https://maps.app.goo.gl/..."
+                                    autoComplete="url"
+                                />
+                                <small className="field-hint">Jika diisi, tautan lokasi akan muncul pada kartu event dan membuka Google Maps.</small>
+                                {fieldError('google_maps_link')}
+                            </div>
                             {isAd && (
                                 <div className="form-field form-field-full">
                                     <label htmlFor="short_description">Deskripsi singkat event <span>*</span></label>

@@ -28,6 +28,11 @@ function EventActions({ event }) {
             {filesUrl && (
                 <a className="listing-roster-link" href={filesUrl}>Daftar file event</a>
             )}
+            {event.googleMapsLink && (
+                <a className="listing-roster-link" href={event.googleMapsLink} target="_blank" rel="noopener noreferrer">
+                    Lihat di Google Maps
+                </a>
+            )}
             {event.whatsappGroupLink && (
                 <a className="listing-group-link" href={event.whatsappGroupLink} target="_blank" rel="noopener noreferrer">
                     Gabung grup WA

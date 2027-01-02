@@ -21,7 +21,7 @@ class ReactHomePageTest extends TestCase
     public function test_react_homepage_receives_only_approved_upcoming_events(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
-        Event::query()->create([
+        $publicEvent = Event::query()->create([
             'submitted_by' => $owner->id,
             'name' => 'Kejuaraan React Inlinesia',
             'start_date' => today()->addDays(30)->format('Y-m-d'),
@@ -35,6 +35,7 @@ class ReactHomePageTest extends TestCase
             'schedule' => ['Final'],
             'status' => 'approved',
             'registration_open' => true,
+            'google_maps_link' => 'https://maps.app.goo.gl/KediriVenue',
         ]);
         Event::query()->create([
             'submitted_by' => $owner->id,
@@ -74,6 +75,12 @@ class ReactHomePageTest extends TestCase
             ->assertSeeText('Kejuaraan React Inlinesia')
             ->assertSeeText('Masuk untuk mendaftar')
             ->assertDontSeeText('Kejuaraan React Belum Disetujui')
-            ->assertDontSeeText('Kejuaraan React Sudah Lewat');
+            ->assertDontSeeText('Kejuaraan React Sudah Lewat')
+            ->assertViewHas('reactHomeProps', function (array $props) use ($publicEvent): bool {
+                $listedEvent = collect($props['events'])->firstWhere('name', $publicEvent->name);
+
+                return $listedEvent !== null
+                    && $listedEvent['googleMapsLink'] === 'https://maps.app.goo.gl/KediriVenue';
+            });
     }
 }

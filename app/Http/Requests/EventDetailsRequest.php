@@ -44,6 +44,12 @@ class EventDetailsRequest extends FormRequest
         $endRule = ['required', 'date', 'after_or_equal:start_date'];
         $venueRule = ['required', 'string', 'max:180'];
         $addressRule = ['required', 'string', 'max:1000'];
+        $googleMapsRule = [
+            'nullable',
+            'url:http,https',
+            'max:2048',
+            'regex:~^https?://(?:(?:www\.)?google\.(?:com|co\.id)/maps(?:[/?#]|$)|maps\.google\.(?:com|co\.id)(?:/|$)|maps\.app\.goo\.gl/|goo\.gl/maps/)~i',
+        ];
         $whatsappRule = ['required', 'string', 'max:40', 'regex:/^(?=(?:\D*\d){8,15}\D*$)\+?[0-9\s().-]{8,40}$/'];
         $groupRule = ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i'];
 
@@ -55,6 +61,7 @@ class EventDetailsRequest extends FormRequest
                 'end_date' => $endRule,
                 'venue' => $venueRule,
                 'venue_address' => $addressRule,
+                'google_maps_link' => $googleMapsRule,
                 'scale' => ['required', 'string', 'max:120'],
                 'short_description' => ['required', 'string', 'max:500'],
                 'organizer_whatsapp' => $whatsappRule,
@@ -75,6 +82,7 @@ class EventDetailsRequest extends FormRequest
             'end_date' => $endRule,
             'venue' => $venueRule,
             'venue_address' => $addressRule,
+            'google_maps_link' => $googleMapsRule,
             'short_description' => ['nullable', 'string', 'max:500'],
             'organizer_whatsapp' => $whatsappRule,
             'whatsapp_group_link' => $groupRule,
@@ -108,6 +116,20 @@ class EventDetailsRequest extends FormRequest
     }
 
     /**
+     * Pesan singkat agar pengelola tahu format tautan peta yang dapat disimpan.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'google_maps_link.url' => 'Masukkan URL Google Maps yang valid.',
+            'google_maps_link.max' => 'URL Google Maps tidak boleh lebih dari 2048 karakter.',
+            'google_maps_link.regex' => 'Tautan harus mengarah ke Google Maps.',
+        ];
+    }
+
+    /**
      * Data event siap disimpan, dengan kolom per-baris diubah menjadi array.
      *
      * @return array<string, mixed>
@@ -130,6 +152,8 @@ class EventDetailsRequest extends FormRequest
 
         $validated['name'] = trim($validated['name']);
         $validated['venue'] = trim($validated['venue']);
+        $googleMapsLink = trim((string) ($validated['google_maps_link'] ?? ''));
+        $validated['google_maps_link'] = $googleMapsLink === '' ? null : $googleMapsLink;
         $validated['organizer_whatsapp'] = trim($validated['organizer_whatsapp']);
         $groupLink = trim((string) ($validated['whatsapp_group_link'] ?? ''));
         $validated['whatsapp_group_link'] = $groupLink === '' ? null : $groupLink;

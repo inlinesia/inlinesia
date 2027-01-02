@@ -181,6 +181,11 @@ function EventCard({ event }) {
                     Gabung grup WA
                 </a>
             )}
+            {event.googleMapsLink && (
+                <a className="listing-roster-link" href={event.googleMapsLink} target="_blank" rel="noopener noreferrer">
+                    Lihat di Google Maps
+                </a>
+            )}
         </article>
     );
 }

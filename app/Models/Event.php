@@ -21,6 +21,7 @@ class Event extends Model
         'end_date',
         'venue',
         'venue_address',
+        'google_maps_link',
         'short_description',
         'organizer_whatsapp',
         'whatsapp_group_link',

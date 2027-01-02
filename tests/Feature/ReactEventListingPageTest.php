@@ -18,6 +18,7 @@ class ReactEventListingPageTest extends TestCase
         $event->update([
             'category_rules' => [['name' => 'Junior']],
             'whatsapp_group_link' => 'https://chat.whatsapp.com/ABC123',
+            'google_maps_link' => 'https://maps.app.goo.gl/KediriVenue',
         ]);
         $this->createEvent($owner, 'pending', 'Kejuaraan React Menunggu');
         $this->createEvent($owner, 'approved', 'Kejuaraan React Lampau', -4);
@@ -38,7 +39,8 @@ class ReactEventListingPageTest extends TestCase
 
                 return $listedEvent !== null
                     && $listedEvent['registrationAction']['label'] === 'Masuk untuk mendaftar'
-                    && $listedEvent['whatsappGroupLink'] === 'https://chat.whatsapp.com/ABC123';
+                    && $listedEvent['whatsappGroupLink'] === 'https://chat.whatsapp.com/ABC123'
+                    && $listedEvent['googleMapsLink'] === 'https://maps.app.goo.gl/KediriVenue';
             });
     }
 

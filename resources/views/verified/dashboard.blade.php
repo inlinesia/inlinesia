@@ -129,6 +129,9 @@
                             <p class="listing-event-summary">{{ $ownedEvent->short_description }}</p>
                         @endif
                         <p>{{ $ownedEvent->venue }} · {{ $ownedEvent->venue_address }}</p>
+                        @if ($ownedEvent->google_maps_link)
+                            <a class="listing-roster-link" href="{{ $ownedEvent->google_maps_link }}" target="_blank" rel="noopener noreferrer">Lihat di Google Maps</a>
+                        @endif
                         <div class="guest-event-meta">
                             <small>WhatsApp pengelola: {{ $ownedEvent->organizer_whatsapp ?: 'Belum diisi' }}</small>
                             @unless ($ownedEvent->isAdvertisementOnly())
@@ -456,6 +459,9 @@
                     @endif
                     @if ($event->whatsapp_group_link)
                         <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
+                    @endif
+                    @if ($event->google_maps_link)
+                        <a class="listing-roster-link" href="{{ $event->google_maps_link }}" target="_blank" rel="noopener noreferrer">Lihat di Google Maps</a>
                     @endif
                     @if ($event->isParticipantListReleased())
                         <a class="listing-roster-link" href="{{ route('events.registrations.index', $event) }}">{{ $isAdmin || $event->isOwnedBy($user) || in_array($event->id, $paidEventIds, true) ? 'Lihat semua peserta' : 'Lihat peserta' }}</a>

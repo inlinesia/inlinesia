@@ -200,6 +200,9 @@
                     @if ($event->whatsapp_group_link)
                         <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
                     @endif
+                    @if ($event->google_maps_link)
+                        <a class="listing-roster-link" href="{{ $event->google_maps_link }}" target="_blank" rel="noopener noreferrer">Lihat di Google Maps</a>
+                    @endif
                 </article>
             @empty
                 <div class="listing-empty-state">
