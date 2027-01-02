@@ -578,6 +578,30 @@ export function mountFloorPlanEditor(
             }
 
             if (!response.ok) {
+                if (response.status === 422 && response.headers.get('content-type')?.includes('application/json')) {
+                    const errorResponse = await response.json();
+                    const validationErrors = errorResponse?.errors && typeof errorResponse.errors === 'object'
+                        ? Object.entries(errorResponse.errors).flatMap(([field, messages]) => {
+                            if (!Array.isArray(messages)) {
+                                return [];
+                            }
+
+                            return messages
+                                .filter((message) => typeof message === 'string')
+                                .map((message) => `${field}: ${message}`);
+                        })
+                        : [];
+                    const details = validationErrors.slice(0, 3).join(' ');
+
+                    if (details) {
+                        throw new Error(`Data denah ditolak server: ${details}`);
+                    }
+
+                    if (typeof errorResponse?.message === 'string') {
+                        throw new Error(`Data denah ditolak server: ${errorResponse.message}`);
+                    }
+                }
+
                 throw new Error(`Denah gagal disimpan (HTTP ${response.status}).`);
             }
 
