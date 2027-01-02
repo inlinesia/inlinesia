@@ -541,9 +541,9 @@ export function mountFloorPlanEditor(
         context.clearRect(0, 0, width, height);
         drawGrid(width, height);
         drawLines();
-        drawPlacementPreview();
         objects.forEach(drawObject);
         drawNotes();
+        drawPlacementPreview();
         updateInfo();
     }
 
