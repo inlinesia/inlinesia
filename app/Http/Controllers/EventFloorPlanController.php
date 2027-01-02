@@ -57,7 +57,7 @@ class EventFloorPlanController extends Controller
 
         $validated = $request->validate([
             'floor_plan' => ['required', 'array:lines,objects,notes,scale'],
-            'floor_plan.lines' => ['required', 'array', 'max:1000'],
+            'floor_plan.lines' => ['present', 'array', 'max:1000'],
             'floor_plan.lines.*' => ['required', 'array:a,b'],
             'floor_plan.lines.*.a' => ['required', 'array:x,y'],
             'floor_plan.lines.*.a.x' => ['required', 'numeric', 'between:-100000,100000'],
@@ -65,7 +65,7 @@ class EventFloorPlanController extends Controller
             'floor_plan.lines.*.b' => ['required', 'array:x,y'],
             'floor_plan.lines.*.b.x' => ['required', 'numeric', 'between:-100000,100000'],
             'floor_plan.lines.*.b.y' => ['required', 'numeric', 'between:-100000,100000'],
-            'floor_plan.objects' => ['required', 'array', 'max:500'],
+            'floor_plan.objects' => ['present', 'array', 'max:500'],
             'floor_plan.objects.*' => ['required', 'array:type,label,x,y,w,h,rotation'],
             'floor_plan.objects.*.type' => [
                 'required',
@@ -78,7 +78,7 @@ class EventFloorPlanController extends Controller
             'floor_plan.objects.*.w' => ['required', 'numeric', 'gt:0', 'lte:100000'],
             'floor_plan.objects.*.h' => ['required', 'numeric', 'gt:0', 'lte:100000'],
             'floor_plan.objects.*.rotation' => ['required', 'numeric', 'between:0,359'],
-            'floor_plan.notes' => ['required', 'array', 'max:500'],
+            'floor_plan.notes' => ['present', 'array', 'max:500'],
             'floor_plan.notes.*' => ['required', 'array:text,x,y,size,color,rotation'],
             'floor_plan.notes.*.text' => ['required', 'string', 'max:250'],
             'floor_plan.notes.*.x' => ['required', 'numeric', 'between:-100000,100000'],

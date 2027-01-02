@@ -116,6 +116,38 @@ class EventFloorPlanTest extends TestCase
         $this->assertSame($floorPlan, $event->fresh()->floor_plan);
     }
 
+    public function test_owner_can_save_a_floor_plan_containing_only_lines(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+        $floorPlan = $this->floorPlan();
+        $floorPlan['objects'] = [];
+        $floorPlan['notes'] = [];
+
+        $this->actingAs($owner)
+            ->putJson(route('owner.events.floor-plan.update', $event), ['floor_plan' => $floorPlan])
+            ->assertOk()
+            ->assertJsonPath('message', 'Denah berhasil disimpan.');
+
+        $this->assertSame($floorPlan, $event->fresh()->floor_plan);
+    }
+
+    public function test_owner_can_save_a_floor_plan_containing_only_objects(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner);
+        $floorPlan = $this->floorPlan();
+        $floorPlan['lines'] = [];
+        $floorPlan['notes'] = [];
+
+        $this->actingAs($owner)
+            ->putJson(route('owner.events.floor-plan.update', $event), ['floor_plan' => $floorPlan])
+            ->assertOk()
+            ->assertJsonPath('message', 'Denah berhasil disimpan.');
+
+        $this->assertSame($floorPlan, $event->fresh()->floor_plan);
+    }
+
     public function test_public_can_view_a_saved_floor_plan_for_an_approved_event(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
