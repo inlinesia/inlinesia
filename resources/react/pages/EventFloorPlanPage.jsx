@@ -5,32 +5,41 @@ import '../../css/floor-plan.css';
 
 export default function EventFloorPlanPage(props) {
     const editorRoot = useRef(null);
-    const { canEdit, event, routes } = props;
+    const { canEdit, event, floorPlan, hasSavedFloorPlan, routes } = props;
 
-    useEffect(() => mountFloorPlanEditor(editorRoot.current, { readOnly: !canEdit }), [canEdit]);
+    useEffect(() => mountFloorPlanEditor(editorRoot.current, {
+        readOnly: !canEdit,
+        initialPlan: floorPlan,
+        saveUrl: routes.saveFloorPlan,
+        csrfToken: props.csrfToken,
+    }), [canEdit, floorPlan, hasSavedFloorPlan, props.csrfToken, routes.saveFloorPlan]);
 
     return (
         <div className="public-site">
             <PublicHeader props={props} minimal />
             <main className="profile-page event-floor-plan-page">
                 <header className="profile-heading">
-                    <span className="account-eyebrow">PENGELOLAAN KEJUARAAN</span>
+                    <span className="account-eyebrow">DENAH KEJUARAAN</span>
                     <h1>Denah venue</h1>
                     <p>{event.name} · {event.venue}{event.venueAddress ? `, ${event.venueAddress}` : ''}</p>
-                    <a className="account-back-link" href={routes.dashboard}>Kembali ke event saya</a>
+                    <a className="account-back-link" href={routes.back}>{routes.backLabel}</a>
                 </header>
 
                 {/* Kartu utama ini menampung kontrol dan kanvas editor denah. */}
                 <section className="floor-plan-workspace" aria-labelledby="floor-plan-heading">
                     <div className="floor-plan-heading">
                         <div>
-                            <h2 id="floor-plan-heading">Susun ruang venue</h2>
-                            <p>Gambar batas ruang, tempatkan objek, lalu beri nama area.</p>
+                            <h2 id="floor-plan-heading">{canEdit ? 'Atur ruang venue' : 'Denah venue'}</h2>
+                            <p>
+                                {canEdit
+                                    ? 'Gambar batas ruang, tempatkan objek, lalu beri nama area.'
+                                    : 'Denah venue yang dibagikan oleh pengelola event.'}
+                            </p>
                         </div>
                         <p className="floor-plan-session-note">
                             {canEdit
-                                ? 'Perubahan hanya berlaku selama halaman ini terbuka.'
-                                : 'Mode baca saja: Anda dapat melihat, menggeser, dan memperbesar denah.'}
+                                ? 'Simpan denah agar semua orang dapat melihat versi terbaru.'
+                                : 'Denah publik. Anda dapat menggeser dan memperbesar tampilan.'}
                         </p>
                     </div>
 
@@ -38,11 +47,21 @@ export default function EventFloorPlanPage(props) {
                         <div className="floor-plan-toolbar" aria-label="Mode dan tampilan denah">
                             <div className="floor-plan-tool-group" role="group" aria-label="Mode editor">
                                 <button type="button" data-floor-plan-mode="draw" disabled={!canEdit}>Garis</button>
-                                <button type="button" data-floor-plan-mode="select" className="is-active" aria-pressed="true">Pilih/Edit</button>
+                                <button type="button" data-floor-plan-mode="select" className="is-active" aria-pressed="true">
+                                    {canEdit ? 'Pilih/Edit' : 'Pilih'}
+                                </button>
                                 <button type="button" data-floor-plan-mode="object" disabled={!canEdit}>Objek</button>
                                 <button type="button" data-floor-plan-mode="text" disabled={!canEdit}>Teks</button>
                                 <button type="button" data-floor-plan-mode="pan">Geser</button>
                             </div>
+                            {canEdit && (
+                                <div className="floor-plan-save-actions">
+                                    <button type="button" className="is-save" data-floor-plan-action="save">
+                                        {hasSavedFloorPlan ? 'Simpan perubahan' : 'Simpan denah'}
+                                    </button>
+                                    <a href={routes.publicFloorPlan}>Lihat halaman publik</a>
+                                </div>
+                            )}
                             <div className="floor-plan-tool-group" role="group" aria-label="Perbesar atau geser tampilan">
                                 <button type="button" data-floor-plan-action="zoom-in" aria-label="Perbesar denah">＋</button>
                                 <span data-floor-plan-zoom>100%</span>
@@ -54,7 +73,7 @@ export default function EventFloorPlanPage(props) {
                         <div className="floor-plan-toolbar floor-plan-settings">
                             <label>
                                 Skala
-                                <select data-floor-plan-scale defaultValue="0.1">
+                                <select data-floor-plan-scale defaultValue={String(floorPlan.scale)} disabled={!canEdit}>
                                     <option value="0.1">10 cm/titik</option>
                                     <option value="0.2">20 cm/titik</option>
                                     <option value="0.3">30 cm/titik</option>
@@ -110,6 +129,9 @@ export default function EventFloorPlanPage(props) {
                             <p data-floor-plan-status>Pilih mode untuk mulai.</p>
                             <p data-floor-plan-measurement>Total panjang garis: 0 m</p>
                             <p data-floor-plan-selection>Belum ada objek dipilih.</p>
+                            <p data-floor-plan-save-status>
+                                {hasSavedFloorPlan ? 'Denah tersimpan dan dapat dilihat publik.' : 'Denah belum disimpan.'}
+                            </p>
                         </div>
 
                         <canvas data-floor-plan-canvas aria-label="Kanvas denah venue interaktif" />

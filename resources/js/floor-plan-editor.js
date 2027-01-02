@@ -1,4 +1,12 @@
-export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
+export function mountFloorPlanEditor(
+    root,
+    {
+        readOnly = false,
+        initialPlan = null,
+        saveUrl = null,
+        csrfToken = null,
+    } = {},
+) {
     if (!(root instanceof HTMLElement)) {
         throw new Error('Elemen editor denah tidak tersedia.');
     }
@@ -23,29 +31,42 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
     const status = getElement('[data-floor-plan-status]');
     const measurement = getElement('[data-floor-plan-measurement]');
     const selectionInfo = getElement('[data-floor-plan-selection]');
+    const saveStatus = getElement('[data-floor-plan-save-status]');
     const zoomText = getElement('[data-floor-plan-zoom]');
     const scaleSelect = getElement('[data-floor-plan-scale]');
     const objectTypeSelect = getElement('[data-floor-plan-object-type]');
     const widthInput = getElement('[data-floor-plan-width]');
     const heightInput = getElement('[data-floor-plan-height]');
     const modeButtons = [...root.querySelectorAll('[data-floor-plan-mode]')];
+    const saveButton = readOnly ? null : getElement('[data-floor-plan-action="save"]');
     const gridSize = 32;
     const listeners = [];
 
-    let lines = [];
-    let objects = [];
-    let notes = [];
+    if (!readOnly && (!saveUrl || !csrfToken)) {
+        throw new Error('Alamat atau token penyimpanan denah tidak tersedia.');
+    }
+
+    const savedPlan = initialPlan ?? { lines: [], objects: [], notes: [], scale: 0.1 };
+    let lines = savedPlan.lines;
+    let objects = savedPlan.objects;
+    let notes = savedPlan.notes;
     let selected = null;
     let firstPoint = null;
     let mode = 'select';
-    let scale = 0.1;
+    let scale = Number(savedPlan.scale);
     let zoom = 1;
     let cameraX = 0;
     let cameraY = 0;
     let devicePixelRatio = 1;
     let gesture = null;
     let history = [];
+    let changeVersion = 0;
     const pointers = new Map();
+
+    function markChanged() {
+        changeVersion += 1;
+        saveStatus.textContent = 'Ada perubahan yang belum disimpan.';
+    }
 
     const listen = (element, eventName, handler, options) => {
         element.addEventListener(eventName, handler, options);
@@ -53,6 +74,7 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
     };
 
     function saveHistory() {
+        markChanged();
         history.push(JSON.stringify({ lines, objects, notes }));
 
         if (history.length > 100) {
@@ -70,6 +92,7 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
         objects = previous.objects;
         notes = previous.notes;
         selected = null;
+        markChanged();
         draw();
     }
 
@@ -281,7 +304,7 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
         zoomText.textContent = `${Math.round(zoom * 100)}%`;
         status.textContent = {
             draw: firstPoint ? 'Pilih titik kedua.' : 'Pilih titik pertama.',
-            select: 'Ketuk garis atau objek untuk memilih dan mengedit.',
+            select: readOnly ? 'Ketuk garis atau objek untuk melihat keterangannya.' : 'Ketuk garis atau objek untuk memilih dan mengedit.',
             object: 'Ketuk area denah untuk menambahkan objek.',
             text: 'Ketuk area denah untuk menambahkan catatan.',
             pan: 'Tarik layar untuk menggeser denah.',
@@ -311,6 +334,64 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
         objects.forEach(drawObject);
         drawNotes();
         updateInfo();
+    }
+
+    async function savePlan() {
+        if (!saveButton) {
+            return;
+        }
+
+        const submittedVersion = changeVersion;
+        saveButton.disabled = true;
+        saveStatus.textContent = 'Menyimpan denah...';
+
+        try {
+            const response = await fetch(saveUrl, {
+                method: 'PUT',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    floor_plan: { lines, objects, notes, scale },
+                }),
+            });
+
+            if (response.status === 401 || response.status === 419) {
+                throw new Error('Sesi login berakhir. Masuk kembali, lalu simpan denah.');
+            }
+
+            if (response.status === 403) {
+                throw new Error('Akun ini tidak memiliki izin untuk menyimpan denah.');
+            }
+
+            if (!response.ok) {
+                throw new Error(`Denah gagal disimpan (HTTP ${response.status}).`);
+            }
+
+            if (!response.headers.get('content-type')?.includes('application/json')) {
+                throw new Error('Respons penyimpanan tidak sesuai. Muat ulang halaman dan coba lagi.');
+            }
+
+            const result = await response.json();
+
+            if (typeof result.message !== 'string') {
+                throw new Error('Server tidak mengirim konfirmasi penyimpanan denah.');
+            }
+
+            saveButton.textContent = 'Simpan perubahan';
+            saveStatus.textContent = submittedVersion === changeVersion
+                ? result.message
+                : 'Denah tersimpan, tetapi masih ada perubahan baru yang belum disimpan.';
+        } catch (error) {
+            console.error('Gagal menyimpan denah venue.', error);
+            saveStatus.textContent = error instanceof Error
+                ? error.message
+                : 'Denah gagal disimpan. Coba lagi.';
+        } finally {
+            saveButton.disabled = false;
+        }
     }
 
     function resizeCanvas() {
@@ -781,6 +862,7 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
     listen(getElement('[data-floor-plan-action="zoom-out"]'), 'click', () => zoomAtCenter(0.8));
     listen(getElement('[data-floor-plan-action="reset-view"]'), 'click', resetView);
     if (!readOnly) {
+        listen(saveButton, 'click', savePlan);
         listen(getElement('[data-floor-plan-action="update-size"]'), 'click', updateSelectedSize);
         listen(getElement('[data-floor-plan-action="rotate"]'), 'click', rotateSelected);
         listen(getElement('[data-floor-plan-action="edit-text"]'), 'click', editSelectedText);
@@ -790,6 +872,7 @@ export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
     }
     listen(scaleSelect, 'change', (event) => {
         scale = Number(event.currentTarget.value);
+        markChanged();
         draw();
     });
     listen(canvas, 'pointerdown', handlePointerDown);

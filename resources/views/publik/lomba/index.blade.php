@@ -104,12 +104,10 @@
                     @if ($event->whatsapp_group_link)
                         <a class="listing-group-link" href="{{ $event->whatsapp_group_link }}" target="_blank" rel="noopener noreferrer">Gabung grup WA</a>
                     @endif
-                    @if (auth()->check())
-                        @unless ($event->isAdvertisementOnly())
-                            <a class="listing-roster-link" href="{{ route('react.owner.events.floor-plan.index', $event) }}">
-                                {{ $isAdmin || $event->isOwnedBy(auth()->user()) ? 'Atur denah venue' : 'Lihat denah venue' }}
-                            </a>
-                        @endunless
+                    @if (! $event->isAdvertisementOnly() && ($event->floor_plan !== null || $isAdmin || ($event->isOwnedBy(auth()->user()) && $isVerified)))
+                        <a class="listing-roster-link" href="{{ route('react.events.floor-plan.show', $event) }}">
+                            {{ $isAdmin || ($event->isOwnedBy(auth()->user()) && $isVerified) ? 'Atur denah venue' : 'Lihat denah venue' }}
+                        </a>
                     @endif
                     <a class="listing-roster-link" href="{{ route('react.events.files.index', $event) }}">Daftar file event</a>
                     <a class="listing-roster-link" href="{{ route('sponsor.event.form', ['event' => $event->id]) }}">Sponsori event ini</a>

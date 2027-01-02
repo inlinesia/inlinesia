@@ -49,6 +49,7 @@ class Event extends Model
         'force_majeure',
         'schedule',
         'race_order',
+        'floor_plan',
         'status',
         'decision_note',
         'reviewed_by',
@@ -72,6 +73,7 @@ class Event extends Model
             'participants_published_at' => 'datetime',
             'schedule' => 'array',
             'race_order' => 'array',
+            'floor_plan' => 'array',
         ];
     }
 

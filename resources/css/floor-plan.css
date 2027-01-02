@@ -70,6 +70,20 @@
     margin-left: auto;
 }
 
+.floor-plan-save-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.floor-plan-save-actions a {
+    color: var(--color-blue, #1769ff);
+    font-size: var(--text-xs, 0.85rem);
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
 .floor-plan-editor button,
 .floor-plan-editor select,
 .floor-plan-editor input {
@@ -110,6 +124,11 @@
     background: var(--grad-sky-roll, #3bceac);
 }
 
+.floor-plan-editor button.is-save {
+    background: var(--grad-sky-roll, #3bceac);
+    font-weight: 800;
+}
+
 .floor-plan-editor button.is-secondary {
     background: var(--bg-soft-lemon, #fff8dc);
 }
@@ -121,7 +140,8 @@
 
 .floor-plan-editor button:focus-visible,
 .floor-plan-editor select:focus-visible,
-.floor-plan-editor input:focus-visible {
+.floor-plan-editor input:focus-visible,
+.floor-plan-save-actions a:focus-visible {
     outline: 3px solid var(--color-sky-blue, #38bdf8);
     outline-offset: 2px;
 }
@@ -156,6 +176,10 @@
 
 .floor-plan-status p {
     margin: 0;
+}
+
+.floor-plan-status [data-floor-plan-save-status] {
+    font-weight: 700;
 }
 
 .floor-plan-editor canvas {

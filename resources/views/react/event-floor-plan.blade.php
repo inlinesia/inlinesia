@@ -1,7 +1,7 @@
 @extends('react.layout')
 
 @section('title', 'Denah event — Inlinesia')
-@section('description', 'Buat denah venue untuk kejuaraan Inlinesia.')
+@section('description', 'Atur denah venue dan bagikan kepada peserta kejuaraan Inlinesia.')
 @section('body-class', 'auth-page')
 @section('react-page', 'event-floor-plan')
 

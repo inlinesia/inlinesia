@@ -66,15 +66,31 @@ class EventListingTest extends TestCase
         $owner = User::factory()->create(['role' => 'organizer']);
         $viewer = User::factory()->create(['role' => 'individual']);
         $event = $this->createEvent($owner, 'approved', 'Event Tanpa Pendaftaran');
-        $event->update(['registration_open' => false]);
+        $event->update([
+            'registration_open' => false,
+            'floor_plan' => ['lines' => [], 'objects' => [], 'notes' => [], 'scale' => 0.1],
+        ]);
 
         $this->actingAs($viewer)
             ->get(route('events.index'))
             ->assertOk()
             ->assertSee('Lihat denah venue')
-            ->assertSee(route('react.owner.events.floor-plan.index', $event), false)
+            ->assertSee(route('react.events.floor-plan.show', $event), false)
             ->assertSee('Daftar file event')
             ->assertSee(route('react.events.files.index', $event), false);
+    }
+
+    public function test_guest_sees_a_link_only_for_a_saved_public_floor_plan(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $savedEvent = $this->createEvent($owner, 'approved', 'Event Dengan Denah');
+        $savedEvent->update(['floor_plan' => ['lines' => [], 'objects' => [], 'notes' => [], 'scale' => 0.1]]);
+        $unsavedEvent = $this->createEvent($owner, 'approved', 'Event Tanpa Denah');
+
+        $this->get(route('events.index'))
+            ->assertOk()
+            ->assertSee(route('react.events.floor-plan.show', $savedEvent), false)
+            ->assertDontSee(route('react.events.floor-plan.show', $unsavedEvent), false);
     }
 
     public function test_unverified_user_is_prompted_to_verify_before_registering_or_applying(): void
@@ -84,6 +100,7 @@ class EventListingTest extends TestCase
         $event->update([
             'category_rules' => [['name' => 'Junior']],
             'registration_open' => true,
+            'floor_plan' => ['lines' => [], 'objects' => [], 'notes' => [], 'scale' => 0.1],
         ]);
         $unverifiedUser = User::factory()->unverified()->create(['role' => 'individual']);
 
@@ -93,7 +110,7 @@ class EventListingTest extends TestCase
             ->assertSee(route('verification.notice'), false)
             ->assertSee('Verifikasi email untuk mendaftar')
             ->assertDontSee(route('events.registration.create', $event), false)
-            ->assertSee(route('react.owner.events.floor-plan.index', $event), false)
+            ->assertSee(route('react.events.floor-plan.show', $event), false)
             ->assertDontSee('Buat akun untuk mengajukan event');
 
         $this->get(route('react.owner.events.floor-plan.index', $event))

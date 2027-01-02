@@ -42,6 +42,23 @@ class ReactEventListingPageTest extends TestCase
             });
     }
 
+    public function test_guest_sees_a_link_only_for_a_saved_public_floor_plan(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $savedEvent = $this->createEvent($owner, 'approved', 'Kejuaraan Dengan Denah');
+        $savedEvent->update(['floor_plan' => ['lines' => [], 'objects' => [], 'notes' => [], 'scale' => 0.1]]);
+        $unsavedEvent = $this->createEvent($owner, 'approved', 'Kejuaraan Tanpa Denah');
+
+        $this->get(route('react.events.index'))
+            ->assertViewHas('reactEventsProps', function (array $props) use ($savedEvent, $unsavedEvent): bool {
+                $saved = collect($props['events'])->firstWhere('id', $savedEvent->id);
+                $unsaved = collect($props['events'])->firstWhere('id', $unsavedEvent->id);
+
+                return $saved['floorPlanUrl'] === route('react.events.floor-plan.show', $savedEvent)
+                    && $unsaved['floorPlanUrl'] === null;
+            });
+    }
+
     public function test_verified_event_owner_can_open_the_roster_from_the_react_listing(): void
     {
         $owner = User::factory()->create(['role' => 'club_manager']);
@@ -64,7 +81,10 @@ class ReactEventListingPageTest extends TestCase
         $owner = User::factory()->create(['role' => 'organizer']);
         $viewer = User::factory()->create(['role' => 'individual']);
         $event = $this->createEvent($owner, 'approved', 'Kejuaraan Tanpa Pendaftaran');
-        $event->update(['registration_open' => false]);
+        $event->update([
+            'registration_open' => false,
+            'floor_plan' => ['lines' => [], 'objects' => [], 'notes' => [], 'scale' => 0.1],
+        ]);
 
         $this->actingAs($viewer)
             ->get(route('react.events.index'))
@@ -73,7 +93,7 @@ class ReactEventListingPageTest extends TestCase
 
                 return $listedEvent !== null
                     && $listedEvent['registrationIsOpen'] === false
-                    && $listedEvent['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $listedEvent['floorPlanUrl'] === route('react.events.floor-plan.show', $event)
                     && $listedEvent['canEditFloorPlan'] === false
                     && $listedEvent['filesUrl'] === route('react.events.files.index', $event);
             });
@@ -84,6 +104,7 @@ class ReactEventListingPageTest extends TestCase
         $owner = User::factory()->create(['role' => 'organizer']);
         $viewer = User::factory()->unverified()->create(['role' => 'individual']);
         $event = $this->createEvent($owner, 'approved', 'Kejuaraan Tanpa Verifikasi');
+        $event->update(['floor_plan' => ['lines' => [], 'objects' => [], 'notes' => [], 'scale' => 0.1]]);
 
         $this->actingAs($viewer)
             ->get(route('react.events.index'))
@@ -91,7 +112,7 @@ class ReactEventListingPageTest extends TestCase
                 $listedEvent = collect($props['events'])->firstWhere('id', $event->id);
 
                 return $listedEvent !== null
-                    && $listedEvent['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $listedEvent['floorPlanUrl'] === route('react.events.floor-plan.show', $event)
                     && $listedEvent['canEditFloorPlan'] === false;
             });
     }

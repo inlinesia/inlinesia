@@ -49,7 +49,7 @@ class EventListingController extends Controller
         return [
             'events' => $events->orderBy('start_date')->orderByDesc('id')->paginate(15)->withQueryString(),
             'isVerified' => $user?->hasVerifiedEmail() ?? false,
-            'isAdmin' => $user?->role === 'admin',
+            'isAdmin' => $user?->isAdmin() ?? false,
             'webSponsors' => Sponsor::query()
                 ->web()->approved()->active()
                 ->where('package', Sponsor::PACKAGE_WEB_BANNER)
@@ -138,6 +138,9 @@ class EventListingController extends Controller
                     ];
                 }
 
+                $canEditFloorPlan = ! $event->isAdvertisementOnly()
+                    && ($isAdmin || ($event->isOwnedBy($user) && ($user?->hasVerifiedEmail() ?? false)));
+
                 return [
                     'id' => $event->id,
                     'number' => str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
@@ -160,10 +163,11 @@ class EventListingController extends Controller
                     'whatsappGroupLink' => $event->whatsapp_group_link,
                     'sponsorUrl' => route('sponsor.event.form', ['event' => $event->id]),
                     'filesUrl' => route('react.events.files.index', $event),
-                    'floorPlanUrl' => $user !== null && ! $event->isAdvertisementOnly()
-                        ? route('react.owner.events.floor-plan.index', $event)
+                    'floorPlanUrl' => ! $event->isAdvertisementOnly()
+                        && ($event->floor_plan !== null || $canEditFloorPlan)
+                        ? route('react.events.floor-plan.show', $event)
                         : null,
-                    'canEditFloorPlan' => $isAdmin || ($user !== null && $event->submitted_by === $user->id),
+                    'canEditFloorPlan' => $canEditFloorPlan,
                 ];
             })->all(),
             'pagination' => [

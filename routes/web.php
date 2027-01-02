@@ -42,6 +42,8 @@ Route::get('/react/beranda', [HomePageController::class, 'react'])->name('react.
 Route::get('/react/kejuaraan', [EventListingController::class, 'react'])->name('react.events.index');
 Route::get('/react/kejuaraan/{event}/berkas', [EventFileController::class, 'index'])
     ->name('react.events.files.index');
+Route::get('/react/kejuaraan/{event}/denah', [EventFloorPlanController::class, 'publicIndex'])
+    ->name('react.events.floor-plan.show');
 Route::get('/kejuaraan/{event}/berkas/{eventFile}/unduh', [EventFileController::class, 'download'])
     ->scopeBindings()
     ->name('events.files.download');
@@ -161,6 +163,9 @@ Route::middleware(['auth', 'event-access'])->group(function () {
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'reactEdit'])->name('react.owner.events.categories.edit');
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/denah', [EventFloorPlanController::class, 'reactIndex'])
         ->name('react.owner.events.floor-plan.index');
+    Route::put('/dasbor-peserta/kejuaraan/{event}/denah', [EventFloorPlanController::class, 'update'])
+        ->middleware('throttle:30,1')
+        ->name('owner.events.floor-plan.update');
     Route::post('/dasbor-peserta/kejuaraan/{event}/berkas', [EventFileController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('owner.events.files.store');
