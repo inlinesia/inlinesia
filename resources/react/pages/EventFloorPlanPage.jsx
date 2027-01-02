@@ -132,19 +132,68 @@ export default function EventFloorPlanPage(props) {
                                             Panjang (m)
                                             <input data-floor-plan-height type="number" defaultValue="1" min="0.1" step="0.1" />
                                         </label>
-                                        <button type="button" data-floor-plan-action="update-size">Ubah ukuran</button>
+                                        <button
+                                            type="button"
+                                            data-floor-plan-action="update-size"
+                                            aria-label="Terapkan ukuran"
+                                            data-tooltip="Terapkan ukuran"
+                                        >
+                                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                                <path d="m5 12 4 4L19 6" />
+                                            </svg>
+                                        </button>
                                     </div>
-                                    <button type="button" data-floor-plan-action="rotate" data-floor-plan-context-type="object,text">
-                                        Putar 90°
+                                    <button
+                                        type="button"
+                                        data-floor-plan-action="rotate"
+                                        data-floor-plan-context-type="object,text"
+                                        aria-label="Putar 90 derajat"
+                                        data-tooltip="Putar 90°"
+                                    >
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M20 7v5h-5" />
+                                            <path d="M20 12a8 8 0 1 1-2.34-5.66L20 9" />
+                                        </svg>
                                     </button>
-                                    <button type="button" data-floor-plan-action="edit-text" data-floor-plan-context-type="text">
-                                        Edit teks
+                                    <button
+                                        type="button"
+                                        data-floor-plan-action="edit-text"
+                                        data-floor-plan-context-type="text"
+                                        aria-label="Edit teks"
+                                        data-tooltip="Edit teks"
+                                    >
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M12 20h9" />
+                                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                                        </svg>
                                     </button>
-                                    <button type="button" className="is-secondary" data-floor-plan-action="duplicate" data-floor-plan-context-type="line,object,text">
-                                        Duplikat
+                                    <button
+                                        type="button"
+                                        className="is-secondary"
+                                        data-floor-plan-action="duplicate"
+                                        data-floor-plan-context-type="line,object,text"
+                                        aria-label="Duplikat"
+                                        data-tooltip="Duplikat"
+                                    >
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <rect x="8" y="8" width="13" height="13" rx="2" />
+                                            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                                        </svg>
                                     </button>
-                                    <button type="button" className="is-danger" data-floor-plan-action="delete" data-floor-plan-context-type="line,object,text">
-                                        Hapus
+                                    <button
+                                        type="button"
+                                        className="is-danger"
+                                        data-floor-plan-action="delete"
+                                        data-floor-plan-context-type="line,object,text"
+                                        aria-label="Hapus"
+                                        data-tooltip="Hapus"
+                                    >
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M3 6h18" />
+                                            <path d="M8 6V4h8v2" />
+                                            <path d="m19 6-1 14H6L5 6" />
+                                            <path d="M10 11v5M14 11v5" />
+                                        </svg>
                                     </button>
                                 </div>
                             )}

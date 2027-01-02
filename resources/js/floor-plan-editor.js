@@ -72,6 +72,7 @@ export function mountFloorPlanEditor(
     let changeVersion = 0;
     let fallbackFullscreen = false;
     let lastSizeSelection = null;
+    let toolbarRepositionScheduled = false;
     const pointers = new Map();
 
     function markChanged() {
@@ -396,26 +397,58 @@ export function mountFloorPlanEditor(
         updateContextToolbar();
     }
 
-    function selectedAnchor() {
+    function selectedScreenBounds() {
         if (!selected) {
             return null;
         }
 
         if (selected.type === 'line') {
             const line = lines[selected.index];
+            const start = worldToScreen(line.a.x, line.a.y);
+            const end = worldToScreen(line.b.x, line.b.y);
 
-            return worldToScreen((line.a.x + line.b.x) / 2, (line.a.y + line.b.y) / 2);
+            return {
+                centerX: (start.x + end.x) / 2,
+                bottom: Math.max(start.y, end.y) + 10,
+            };
         }
 
         if (selected.type === 'object') {
             const object = objects[selected.index];
+            const point = worldToScreen(object.x, object.y);
+            const width = object.w * zoom;
+            const height = object.h * zoom;
+            const rotation = object.rotation * Math.PI / 180;
+            const halfHeight = (
+                Math.abs(Math.sin(rotation)) * width
+                + Math.abs(Math.cos(rotation)) * height
+            ) / 2;
 
-            return worldToScreen(object.x, object.y);
+            return {
+                centerX: point.x,
+                bottom: point.y + halfHeight + 10,
+            };
         }
 
         const note = notes[selected.index];
+        const point = worldToScreen(note.x, note.y);
+        context.save();
+        context.font = `${note.size * zoom}px Arial`;
+        const width = context.measureText(note.text).width;
+        context.restore();
+        const height = note.size * zoom * 1.4;
+        const rotation = note.rotation * Math.PI / 180;
+        const centerX = point.x + width / 2 * Math.cos(rotation) - height / 2 * Math.sin(rotation);
+        const centerY = point.y + width / 2 * Math.sin(rotation) + height / 2 * Math.cos(rotation);
+        const halfHeight = (
+            Math.abs(Math.sin(rotation)) * width
+            + Math.abs(Math.cos(rotation)) * height
+        ) / 2;
 
-        return worldToScreen(note.x, note.y);
+        return {
+            centerX,
+            bottom: centerY + halfHeight + 6,
+        };
     }
 
     function updateContextToolbar() {
@@ -427,6 +460,7 @@ export function mountFloorPlanEditor(
 
         if (!selected) {
             lastSizeSelection = null;
+            canvasShell.style.paddingBottom = '0px';
             return;
         }
 
@@ -446,24 +480,39 @@ export function mountFloorPlanEditor(
         }
 
         lastSizeSelection = sizeSelection;
-        const anchor = selectedAnchor();
+        canvasShell.style.paddingBottom = '0px';
+        const bounds = selectedScreenBounds();
         const canvasRectangle = canvas.getBoundingClientRect();
         const shellRectangle = canvasShell.getBoundingClientRect();
         const toolbarWidth = contextualToolbar.offsetWidth;
         const toolbarHeight = contextualToolbar.offsetHeight;
-        const anchorX = canvasRectangle.left - shellRectangle.left + anchor.x;
-        const anchorY = canvasRectangle.top - shellRectangle.top + anchor.y;
+        const canvasTop = canvasRectangle.top - shellRectangle.top;
+        const anchorX = canvasRectangle.left - shellRectangle.left + bounds.centerX;
         const left = Math.max(8, Math.min(
             anchorX - toolbarWidth / 2,
             canvasShell.clientWidth - toolbarWidth - 8,
         ));
-        const above = anchorY - toolbarHeight - 12;
-        const top = above >= 8
-            ? above
-            : Math.min(anchorY + 12, canvasShell.clientHeight - toolbarHeight - 8);
+        const top = canvasTop + bounds.bottom + 10;
+        const canvasBottom = canvasRectangle.bottom - shellRectangle.top;
+        const extraSpace = Math.max(0, top + toolbarHeight + 32 - canvasBottom);
+        const isFullscreen = fallbackFullscreen || document.fullscreenElement === workspace;
 
         contextualToolbar.style.left = `${left}px`;
-        contextualToolbar.style.top = `${Math.max(8, top)}px`;
+        contextualToolbar.style.top = `${top}px`;
+
+        if (isFullscreen && extraSpace > 0) {
+            cameraY -= extraSpace;
+
+            if (!toolbarRepositionScheduled) {
+                toolbarRepositionScheduled = true;
+                window.requestAnimationFrame(() => {
+                    toolbarRepositionScheduled = false;
+                    draw();
+                });
+            }
+        } else {
+            canvasShell.style.paddingBottom = `${extraSpace}px`;
+        }
     }
 
     function updateFullscreenButton() {

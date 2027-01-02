@@ -212,8 +212,52 @@
 }
 
 .floor-plan-context-toolbar button {
-    min-height: 34px;
-    padding: 5px 9px;
+    display: inline-grid;
+    width: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 5px;
+    place-items: center;
+}
+
+.floor-plan-context-toolbar button svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.floor-plan-context-toolbar [data-tooltip] {
+    position: relative;
+}
+
+.floor-plan-context-toolbar [data-tooltip]::after {
+    position: absolute;
+    z-index: 4;
+    top: calc(100% + 7px);
+    left: 50%;
+    padding: 5px 8px;
+    border-radius: 6px;
+    color: #fff;
+    background: #27364a;
+    content: attr(data-tooltip);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -2px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    white-space: nowrap;
+}
+
+.floor-plan-context-toolbar [data-tooltip]:hover::after,
+.floor-plan-context-toolbar [data-tooltip]:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
 }
 
 .floor-plan-canvas-shell {
