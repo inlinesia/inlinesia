@@ -15,7 +15,7 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class EmailVerificationController extends Controller
 {
-    private const RESEND_DELIVERY_WARNING = 'Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi.';
+    private const RESEND_DELIVERY_WARNING = 'Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi atau hubungi kontak inlinesia.';
 
     public function notice(Request $request): View|RedirectResponse
     {

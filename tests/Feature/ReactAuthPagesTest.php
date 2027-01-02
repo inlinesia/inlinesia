@@ -180,9 +180,9 @@ class ReactAuthPagesTest extends TestCase
             ->followingRedirects()
             ->post(route('verification.send'))
             ->assertOk()
-            ->assertSeeText('Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi.')
+            ->assertSeeText('Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi atau hubungi kontak inlinesia.')
             ->assertViewHas('reactVerifyEmailProps', function (array $props): bool {
-                return $props['warningMessage'] === 'Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi.';
+                return $props['warningMessage'] === 'Email verifikasi belum dapat dikirim saat ini. Akun Anda tetap tersimpan; coba lagi beberapa saat lagi atau hubungi kontak inlinesia.';
             });
 
         Exceptions::assertReported(TransportException::class);
