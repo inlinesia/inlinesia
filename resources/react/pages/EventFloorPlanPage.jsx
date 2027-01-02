@@ -1,0 +1,114 @@
+import { useEffect, useRef } from 'react';
+import { PublicFooter, PublicHeader } from '../components/SiteChrome.jsx';
+import { mountFloorPlanEditor } from '../../js/floor-plan-editor.js';
+import '../../css/floor-plan.css';
+
+export default function EventFloorPlanPage(props) {
+    const editorRoot = useRef(null);
+    const { event, routes } = props;
+
+    useEffect(() => mountFloorPlanEditor(editorRoot.current), []);
+
+    return (
+        <div className="public-site">
+            <PublicHeader props={props} minimal />
+            <main className="profile-page event-floor-plan-page">
+                <header className="profile-heading">
+                    <span className="account-eyebrow">PENGELOLAAN KEJUARAAN</span>
+                    <h1>Denah venue</h1>
+                    <p>{event.name} · {event.venue}{event.venueAddress ? `, ${event.venueAddress}` : ''}</p>
+                    <a className="account-back-link" href={routes.dashboard}>Kembali ke event saya</a>
+                </header>
+
+                {/* Kartu utama ini menampung kontrol dan kanvas editor denah. */}
+                <section className="floor-plan-workspace" aria-labelledby="floor-plan-heading">
+                    <div className="floor-plan-heading">
+                        <div>
+                            <h2 id="floor-plan-heading">Susun ruang venue</h2>
+                            <p>Gambar batas ruang, tempatkan objek, lalu beri nama area.</p>
+                        </div>
+                        <p className="floor-plan-session-note">Perubahan hanya berlaku selama halaman ini terbuka.</p>
+                    </div>
+
+                    <div className="floor-plan-editor" ref={editorRoot}>
+                        <div className="floor-plan-toolbar" aria-label="Mode dan tampilan denah">
+                            <div className="floor-plan-tool-group" role="group" aria-label="Mode editor">
+                                <button type="button" data-floor-plan-mode="draw">Garis</button>
+                                <button type="button" data-floor-plan-mode="select" className="is-active" aria-pressed="true">Pilih/Edit</button>
+                                <button type="button" data-floor-plan-mode="object">Objek</button>
+                                <button type="button" data-floor-plan-mode="text">Teks</button>
+                                <button type="button" data-floor-plan-mode="pan">Geser</button>
+                            </div>
+                            <div className="floor-plan-tool-group" role="group" aria-label="Perbesar atau geser tampilan">
+                                <button type="button" data-floor-plan-action="zoom-in" aria-label="Perbesar denah">＋</button>
+                                <span data-floor-plan-zoom>100%</span>
+                                <button type="button" data-floor-plan-action="zoom-out" aria-label="Perkecil denah">－</button>
+                                <button type="button" className="is-secondary" data-floor-plan-action="reset-view">Reset</button>
+                            </div>
+                        </div>
+
+                        <div className="floor-plan-toolbar floor-plan-settings">
+                            <label>
+                                Skala
+                                <select data-floor-plan-scale defaultValue="0.1">
+                                    <option value="0.1">10 cm/titik</option>
+                                    <option value="0.2">20 cm/titik</option>
+                                    <option value="0.3">30 cm/titik</option>
+                                    <option value="0.4">40 cm/titik</option>
+                                    <option value="0.5">50 cm/titik</option>
+                                    <option value="0.6">60 cm/titik</option>
+                                    <option value="0.7">70 cm/titik</option>
+                                    <option value="0.8">80 cm/titik</option>
+                                    <option value="0.9">90 cm/titik</option>
+                                    <option value="1">1 m/titik</option>
+                                </select>
+                            </label>
+                            <label>
+                                Jenis objek
+                                <select data-floor-plan-object-type defaultValue="column">
+                                    <option value="column">Kolom</option>
+                                    <option value="table">Meja</option>
+                                    <option value="chair">Kursi</option>
+                                    <option value="bed">Tempat tidur</option>
+                                    <option value="sofa">Sofa</option>
+                                    <option value="cabinet">Lemari</option>
+                                    <option value="window">Jendela</option>
+                                    <option value="door">Pintu</option>
+                                    <option value="rect">Persegi panjang</option>
+                                    <option value="circle">Lingkaran</option>
+                                </select>
+                            </label>
+                            <label>
+                                Lebar (m)
+                                <input data-floor-plan-width type="number" defaultValue="1" min="0.1" step="0.1" />
+                            </label>
+                            <label>
+                                Panjang (m)
+                                <input data-floor-plan-height type="number" defaultValue="1" min="0.1" step="0.1" />
+                            </label>
+                            <button type="button" data-floor-plan-action="update-size">Ubah ukuran</button>
+                        </div>
+
+                        <div className="floor-plan-toolbar floor-plan-edit-tools" role="group" aria-label="Ubah objek terpilih">
+                            <span>Edit pilihan</span>
+                            <button type="button" data-floor-plan-action="rotate">Putar 90°</button>
+                            <button type="button" data-floor-plan-action="edit-text">Edit teks</button>
+                            <button type="button" className="is-secondary" data-floor-plan-action="duplicate">Duplikat</button>
+                            <button type="button" className="is-danger" data-floor-plan-action="delete">Hapus</button>
+                            <button type="button" className="is-secondary" data-floor-plan-action="undo">Undo</button>
+                        </div>
+
+                        <div className="floor-plan-status" aria-live="polite">
+                            <p data-floor-plan-status>Pilih mode untuk mulai.</p>
+                            <p data-floor-plan-measurement>Total panjang garis: 0 m</p>
+                            <p data-floor-plan-selection>Belum ada objek dipilih.</p>
+                        </div>
+
+                        <canvas data-floor-plan-canvas aria-label="Kanvas denah venue interaktif" />
+                    </div>
+                </section>
+            </main>
+            <PublicFooter props={props} />
+        </div>
+    );
+}

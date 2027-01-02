@@ -214,6 +214,9 @@ function GuestDashboardPage(props) {
                                     {ownedEvent.canManageFinance && ownedEvent.financeUrl && (
                                         <a className="account-edit-link" href={ownedEvent.financeUrl}>Kelola keuangan</a>
                                     )}
+                                    {ownedEvent.canManageFloorPlan && (
+                                        <a className="account-edit-link" href={ownedEvent.floorPlanUrl}>Atur denah venue</a>
+                                    )}
                                 </div>
                             </article>
                         ))}

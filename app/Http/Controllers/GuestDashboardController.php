@@ -212,6 +212,9 @@ class GuestDashboardController extends Controller
                         'financeUrl' => $ownedEvent->isAdvertisementOnly() ? null : route('owner.events.finance.index', $ownedEvent),
                         'canManageFinance' => ! $ownedEvent->isAdvertisementOnly()
                             && ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved')),
+                        'floorPlanUrl' => route('react.owner.events.floor-plan.index', $ownedEvent),
+                        'canManageFloorPlan' => ! $ownedEvent->isAdvertisementOnly()
+                            && ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved')),
                     ];
                 })->values()->all(),
                 'registrations' => $registrations->map(function (EventRegistration $registration) use ($runningWaves): array {

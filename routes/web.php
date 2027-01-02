@@ -16,6 +16,7 @@ use App\Http\Controllers\ChampionController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EventCategoryController;
 use App\Http\Controllers\EventFinanceController;
+use App\Http\Controllers\EventFloorPlanController;
 use App\Http\Controllers\EventListingController;
 use App\Http\Controllers\EventRaceBracketController;
 use App\Http\Controllers\EventRaceDayController;
@@ -152,6 +153,8 @@ Route::middleware(['auth', 'event-access'])->group(function () {
     Route::get('/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'edit'])->name('owner.events.categories.edit');
     Route::put('/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'update'])->name('owner.events.categories.update');
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/kategori', [EventCategoryController::class, 'reactEdit'])->name('react.owner.events.categories.edit');
+    Route::get('/react/dasbor-peserta/kejuaraan/{event}/denah', [EventFloorPlanController::class, 'reactIndex'])
+        ->name('react.owner.events.floor-plan.index');
     Route::get('/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'index'])->name('owner.events.finance.index');
     Route::get('/react/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'reactIndex'])->name('react.owner.events.finance.index');
     Route::post('/dasbor-peserta/kejuaraan/{event}/keuangan', [EventFinanceController::class, 'store'])->name('owner.events.finance.store');

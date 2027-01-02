@@ -66,6 +66,8 @@ class ReactGuestDashboardTest extends TestCase
                     && $owned['toggleUrl'] === route('event-applications.toggle-registration', $event)
                     && $owned['canManageCategories'] === true
                     && $owned['canManageFinance'] === true
+                    && $owned['canManageFloorPlan'] === true
+                    && $owned['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
                     && $owned['editUrl'] === route('event-applications.edit', $event)
                     && $owned['deleteUrl'] === route('event-applications.destroy', $event);
             });

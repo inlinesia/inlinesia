@@ -1,0 +1,188 @@
+.event-floor-plan-page {
+    width: 100%;
+    max-width: 1440px;
+}
+
+.floor-plan-workspace {
+    overflow: hidden;
+    border: 2px solid var(--border-ink, var(--line, #dce7f2));
+    border-radius: var(--radius-lg, 18px);
+    background: var(--panel-solid, #fff);
+    box-shadow: var(--shadow-card, 0 5px 16px #2b2d421a);
+}
+
+.floor-plan-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 22px 15px;
+}
+
+.floor-plan-heading h2 {
+    margin: 0 0 4px;
+    color: var(--text-primary, #1e293b);
+    font-family: var(--font-display, inherit);
+    font-size: var(--text-lg, 1.25rem);
+}
+
+.floor-plan-heading p {
+    margin: 0;
+    color: var(--text-secondary, #475569);
+    font-size: var(--text-sm, 0.9rem);
+}
+
+.floor-plan-heading .floor-plan-session-note {
+    max-width: 260px;
+    padding: 8px 11px;
+    border: 1px solid var(--border-soft, #dce7f2);
+    border-radius: var(--radius-sm, 10px);
+    background: var(--bg-soft-lemon, #fff8dc);
+    font-size: var(--text-xs, 0.8rem);
+    line-height: 1.45;
+}
+
+.floor-plan-editor {
+    display: grid;
+    gap: 8px;
+    padding: 0 12px 12px;
+}
+
+.floor-plan-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px;
+    border: 1px solid var(--border-soft, #dce7f2);
+    border-radius: var(--radius-md, 14px);
+    background: var(--bg-soft-sky, #eef9ff);
+}
+
+.floor-plan-tool-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.floor-plan-tool-group + .floor-plan-tool-group {
+    margin-left: auto;
+}
+
+.floor-plan-editor button,
+.floor-plan-editor select,
+.floor-plan-editor input {
+    min-height: 38px;
+    padding: 7px 11px;
+    border: 1.5px solid var(--border-ink, #2b2d42);
+    border-radius: var(--radius-pill, 9999px);
+    color: var(--text-primary, #1e293b);
+    background: var(--panel-solid, #fff);
+    font: inherit;
+    font-size: var(--text-xs, 0.85rem);
+}
+
+.floor-plan-editor button {
+    box-shadow: var(--shadow-sticker-sm, 0 2px 0 #2b2d42);
+    cursor: pointer;
+    transition: transform 0.16s var(--ease-bounce, ease), box-shadow 0.16s ease;
+}
+
+.floor-plan-editor button:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sticker, 0 4px 0 #2b2d42);
+}
+
+.floor-plan-editor button.is-active {
+    background: var(--grad-sky-roll, #3bceac);
+}
+
+.floor-plan-editor button.is-secondary {
+    background: var(--bg-soft-lemon, #fff8dc);
+}
+
+.floor-plan-editor button.is-danger {
+    color: #fff;
+    background: var(--status-error, #ef4444);
+}
+
+.floor-plan-editor button:focus-visible,
+.floor-plan-editor select:focus-visible,
+.floor-plan-editor input:focus-visible {
+    outline: 3px solid var(--color-sky-blue, #38bdf8);
+    outline-offset: 2px;
+}
+
+.floor-plan-settings label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-primary, #1e293b);
+    font-size: var(--text-xs, 0.85rem);
+    font-weight: 700;
+}
+
+.floor-plan-settings input {
+    width: 88px;
+}
+
+.floor-plan-edit-tools > span {
+    color: var(--text-primary, #1e293b);
+    font-size: var(--text-xs, 0.85rem);
+    font-weight: 800;
+}
+
+.floor-plan-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 20px;
+    padding: 3px 4px;
+    color: var(--text-secondary, #475569);
+    font-size: var(--text-xs, 0.85rem);
+}
+
+.floor-plan-status p {
+    margin: 0;
+}
+
+.floor-plan-editor canvas {
+    display: block;
+    width: 100%;
+    height: min(62vh, 760px);
+    min-height: 360px;
+    border: 1px solid var(--border-soft, #dce7f2);
+    border-radius: var(--radius-md, 14px);
+    background: #fff;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+@media (max-width: 700px) {
+    .floor-plan-heading {
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px 14px 12px;
+    }
+
+    .floor-plan-heading .floor-plan-session-note {
+        max-width: none;
+    }
+
+    .floor-plan-editor {
+        padding: 0 7px 7px;
+    }
+
+    .floor-plan-toolbar {
+        padding: 7px;
+    }
+
+    .floor-plan-tool-group + .floor-plan-tool-group {
+        margin-left: 0;
+    }
+
+    .floor-plan-editor canvas {
+        min-height: 300px;
+        height: 55vh;
+    }
+}

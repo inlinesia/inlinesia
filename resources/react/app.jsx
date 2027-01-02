@@ -32,6 +32,7 @@ const pageLoaders = {
     participants: () => import('./pages/ParticipantsPage.jsx'),
     'participants-notice': () => import('./pages/ParticipantsNoticePage.jsx'),
     'event-finance': () => import('./pages/EventFinancePage.jsx'),
+    'event-floor-plan': () => import('./pages/EventFloorPlanPage.jsx'),
     'event-application': () => import('./pages/EventApplicationPage.jsx'),
     'event-race-day': () => import('./pages/EventRaceDayPage.jsx'),
     'event-race-bracket': () => import('./pages/EventRaceBracketPage.jsx'),

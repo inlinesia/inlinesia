@@ -1138,7 +1138,8 @@ html[data-theme='ceria'] {
 
 [data-theme='ceria'] .guest-event-actions form[action*='/publikasi'] .account-edit-link,
 [data-theme='ceria'] .guest-event-actions a.account-edit-link[href*='/kategori'],
-[data-theme='ceria'] .guest-event-actions a.account-edit-link[href*='/keuangan'] {
+[data-theme='ceria'] .guest-event-actions a.account-edit-link[href*='/keuangan'],
+[data-theme='ceria'] .guest-event-actions a.account-edit-link[href*='/denah'] {
     background: var(--grad-sunny);
 }
 
