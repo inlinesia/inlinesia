@@ -140,6 +140,7 @@ class DirectoryController extends Controller
                     'id' => $club->id,
                     'name' => $club->name,
                     'city' => $club->city,
+                    'logoUrl' => $club->logo_path ? Storage::url($club->logo_path) : null,
                     'athleteCount' => $club->athletes_count,
                     'description' => $club->description,
                     'contactName' => $club->contact_name,
@@ -281,9 +282,7 @@ class DirectoryController extends Controller
         // Klub yang sama tidak boleh didaftarkan dua kali. Perbandingan dibuat
         // longgar pada huruf besar/kecil, spasi di pinggir, dan spasi ganda
         // supaya "Skate House" dan "skate  house" dianggap klub yang sama.
-        $duplicate = Club::query()
-            ->whereRaw("LOWER(TRIM(REPLACE(name, '  ', ' '))) = ?", [$this->normalizeName($validated['name'])])
-            ->exists();
+        $duplicate = Club::findByName($validated['name']) !== null;
 
         if ($duplicate) {
             throw ValidationException::withMessages([
@@ -293,7 +292,7 @@ class DirectoryController extends Controller
 
         Club::query()->create([
             ...$validated,
-            'name' => $this->normalizeName($validated['name']),
+            'name' => Club::normalizeName($validated['name']),
             'owner_user_id' => $request->user()?->id,
         ]);
 
@@ -325,16 +324,41 @@ class DirectoryController extends Controller
     {
         abort_unless($club->isManagedBy($request->user()), 403, 'Hanya pemilik klub yang boleh mengubah data ini.');
 
-        $validated = $request->validate($this->clubValidationRules(requireContact: false));
+        $validated = $request->validate([
+            ...$this->clubValidationRules(requireContact: false),
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
 
-        $club->update([
-            'name' => $this->normalizeName($validated['name']),
+        $attributes = [
+            'name' => Club::normalizeName($validated['name']),
             'city' => $validated['city'] ?? null,
             'contact_name' => $validated['contact_name'] ?? null,
             'contact_phone' => $validated['contact_phone'] ?? null,
             'contact_email' => $validated['contact_email'] ?? null,
             'description' => $validated['description'] ?? null,
-        ]);
+        ];
+        $newLogoPath = null;
+        $oldLogoPath = $club->logo_path;
+
+        if ($request->hasFile('logo')) {
+            $newLogoPath = $request->file('logo')->store('club-logos', 'public');
+
+            if (! is_string($newLogoPath)) {
+                throw new \RuntimeException('Logo klub gagal disimpan.');
+            }
+
+            $attributes['logo_path'] = $newLogoPath;
+        }
+
+        $club->update($attributes);
+
+        if ($newLogoPath !== null && $oldLogoPath !== null) {
+            $disk = Storage::disk('public');
+
+            if ($disk->exists($oldLogoPath) && ! $disk->delete($oldLogoPath)) {
+                report(new \RuntimeException('Logo klub lama gagal dihapus setelah penggantian.'));
+            }
+        }
 
         $redirectRoute = $request->routeIs('react.directory.clubs.update')
             ? 'react.directory.index'
@@ -356,6 +380,7 @@ class DirectoryController extends Controller
                 'club' => [
                     'id' => $club->id,
                     'name' => $club->name,
+                    'logoUrl' => $club->logo_path ? Storage::url($club->logo_path) : null,
                 ],
                 'oldInput' => [
                     'name' => old('name', $club->name),
@@ -424,15 +449,6 @@ class DirectoryController extends Controller
             'contact_email' => ['nullable', 'email', 'max:180'],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
-    }
-
-    /**
-     * Nama klub dibersihkan dari spasi berlebih supaya mudah dicari dan tidak
-     * menghasilkan dua entri yang sebenarnya sama.
-     */
-    private function normalizeName(string $name): string
-    {
-        return trim((string) preg_replace('/\s+/u', ' ', $name));
     }
 
     public function createAthlete(Request $request): View

@@ -1,7 +1,7 @@
 import { PublicFooter, PublicHeader } from '../components/SiteChrome.jsx';
 
 function ProfilePage(props) {
-    const { account, oldInput, errors, validationErrors, submissions, notifications, routes } = props;
+    const { account, oldInput, errors, validationErrors, submissions, notifications, routes, clubOptions } = props;
 
     function renderFieldError(name) {
         const message = errors[name]?.[0];
@@ -144,9 +144,20 @@ function ProfilePage(props) {
                                     type="text"
                                     defaultValue={oldInput.organization}
                                     maxLength="180"
+                                    list="organization-options"
                                     aria-invalid={Boolean(errors.organization?.length)}
                                     aria-describedby={errors.organization?.length ? 'organization-error' : undefined}
                                 />
+                                <datalist id="organization-options">
+                                    {clubOptions.map((clubOption, index) => (
+                                        <option
+                                            key={`${clubOption.name}-${index}`}
+                                            value={clubOption.name}
+                                            label={`${clubOption.name} — ${clubOption.roleLabel}`}
+                                        />
+                                    ))}
+                                </datalist>
+                                <small className="helper-text">Pilih klub yang sudah terdaftar atau ketik nama baru.</small>
                                 {renderFieldError('organization')}
                             </label>
 

@@ -52,7 +52,7 @@ function DirectoryClubEditPage(props) {
                 )}
 
                 <section className="account-table-card">
-                    <form method="POST" action={routes.update} className="account-form">
+                    <form method="POST" action={routes.update} className="account-form" encType="multipart/form-data">
                         <input type="hidden" name="_token" value={props.csrfToken} />
                         <input type="hidden" name="_method" value="PATCH" />
 
@@ -64,9 +64,23 @@ function DirectoryClubEditPage(props) {
                             autoComplete: 'organization',
                             autoFocus: true,
                         })}
+                        <div className="form-field form-field-full">
+                            <label htmlFor="logo">Logo club <span className="optional-label">opsional</span></label>
+                            {club.logoUrl && <img className="club-logo-preview" src={club.logoUrl} alt={`Logo ${club.name}`} />}
+                            <input
+                                id="logo"
+                                name="logo"
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                aria-invalid={Boolean(errors.logo?.length)}
+                                aria-describedby={errors.logo?.length ? 'logo-error' : undefined}
+                            />
+                            <small className="field-hint">Format JPG, PNG, atau WEBP; maksimal 2 MB. Logo tampil di direktori publik.</small>
+                            {renderFieldError('logo')}
+                        </div>
                         {renderTextField({
                             name: 'city',
-                            label: 'Kota',
+                            label: 'Kota / Kabupaten',
                             optional: true,
                             maxLength: 120,
                             placeholder: 'Contoh: Kediri',

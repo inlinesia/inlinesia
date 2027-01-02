@@ -8,6 +8,8 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DirectoryTest extends TestCase
@@ -742,6 +744,7 @@ class DirectoryTest extends TestCase
             'city' => 'Kediri',
             'contact_name' => 'Coach Lama',
             'contact_phone' => '081255550000',
+            'logo_path' => 'club-logos/klub-react-ubah.png',
             'owner_user_id' => $manager->id,
         ]);
         $stranger = User::factory()->create(['role' => 'club_manager']);
@@ -758,6 +761,8 @@ class DirectoryTest extends TestCase
             ->get(route('directory.clubs.edit', $club))
             ->assertOk()
             ->assertSee(route('react.directory.clubs.edit', $club), false)
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="logo"', false)
             ->assertSeeText('Buka versi React');
 
         $this->actingAs($manager)
@@ -766,6 +771,8 @@ class DirectoryTest extends TestCase
             ->assertSee('id="react-app"', false)
             ->assertSee('data-page="directory-club-edit"', false)
             ->assertViewHas('reactDirectoryClubEditProps', function (array $props) use ($club): bool {
+                $this->assertSame(Storage::url($club->logo_path), $props['club']['logoUrl']);
+
                 return $props['club']['name'] === 'Klub React Ubah'
                     && $props['routes']['update'] === route('react.directory.clubs.update', $club)
                     && $props['routes']['directory'] === route('react.directory.index')
@@ -783,6 +790,68 @@ class DirectoryTest extends TestCase
 
         $this->assertSame('Klub React Ubah Baru', $club->fresh()->name);
         $this->assertSame('081266660000', $club->fresh()->contact_phone);
+    }
+
+    public function test_a_club_owner_can_replace_the_logo_and_publish_it_on_both_directories(): void
+    {
+        Storage::fake('public');
+        $manager = User::factory()->create(['role' => 'club_manager']);
+        $oldLogoPath = 'club-logos/old-logo.png';
+        Storage::disk('public')->put($oldLogoPath, 'old logo');
+        $club = Club::query()->create([
+            'name' => 'Klub Logo',
+            'owner_user_id' => $manager->id,
+            'logo_path' => $oldLogoPath,
+        ]);
+
+        $this->actingAs($manager)
+            ->patch(route('react.directory.clubs.update', $club), [
+                'name' => 'Klub Logo',
+                'logo' => UploadedFile::fake()->image('logo-baru.png'),
+            ])
+            ->assertRedirect(route('react.directory.index'));
+
+        $updatedClub = $club->fresh();
+
+        $this->assertNotSame($oldLogoPath, $updatedClub->logo_path);
+        Storage::disk('public')->assertExists($updatedClub->logo_path);
+        Storage::disk('public')->assertMissing($oldLogoPath);
+
+        $this->get(route('directory.index'))
+            ->assertSee('src="'.Storage::url($updatedClub->logo_path).'"', false);
+
+        $this->actingAs($manager)
+            ->get(route('react.directory.index'))
+            ->assertViewHas('reactDirectoryProps', function (array $props) use ($updatedClub): bool {
+                $clubOption = collect($props['clubs'])->firstWhere('id', $updatedClub->id);
+
+                return $clubOption['logoUrl'] === Storage::url($updatedClub->logo_path);
+            });
+    }
+
+    public function test_a_club_owner_cannot_replace_the_logo_with_a_non_image_file(): void
+    {
+        Storage::fake('public');
+        $manager = User::factory()->create(['role' => 'club_manager']);
+        $logoPath = 'club-logos/current-logo.png';
+        Storage::disk('public')->put($logoPath, 'current logo');
+        $club = Club::query()->create([
+            'name' => 'Klub Logo Valid',
+            'owner_user_id' => $manager->id,
+            'logo_path' => $logoPath,
+        ]);
+
+        $this->actingAs($manager)
+            ->from(route('react.directory.clubs.edit', $club))
+            ->patch(route('react.directory.clubs.update', $club), [
+                'name' => $club->name,
+                'logo' => UploadedFile::fake()->create('bukan-logo.png', 10, 'text/plain'),
+            ])
+            ->assertRedirect(route('react.directory.clubs.edit', $club))
+            ->assertSessionHasErrors('logo');
+
+        $this->assertSame($logoPath, $club->fresh()->logo_path);
+        Storage::disk('public')->assertExists($logoPath);
     }
 
     public function test_the_react_directory_links_the_manage_button_to_the_react_edit_form(): void

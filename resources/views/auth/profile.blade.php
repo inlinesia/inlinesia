@@ -91,7 +91,13 @@
                 </label>
                 <label class="form-group">
                     <span class="form-label">Nama klub / instansi</span>
-                    <input class="input-field @error('organization') is-error @enderror" name="organization" type="text" value="{{ old('organization', $user->organization) }}" maxlength="180">
+                    <input class="input-field @error('organization') is-error @enderror" name="organization" type="text" value="{{ old('organization', $user->organization) }}" maxlength="180" list="organization-options">
+                    <datalist id="organization-options">
+                        @foreach ($clubOptions as $clubOption)
+                            <option value="{{ $clubOption['name'] }}" label="{{ $clubOption['name'] }} — {{ $clubOption['roleLabel'] }}"></option>
+                        @endforeach
+                    </datalist>
+                    <small class="helper-text">Pilih klub yang sudah terdaftar atau ketik nama baru.</small>
                     @error('organization')<small class="helper-text is-error">{{ $message }}</small>@enderror
                 </label>
                 <label class="form-group">

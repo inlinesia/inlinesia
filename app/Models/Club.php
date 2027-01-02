@@ -17,6 +17,7 @@ class Club extends Model
 {
     protected $fillable = [
         'name',
+        'logo_path',
         'city',
         'contact_name',
         'contact_phone',
@@ -48,5 +49,23 @@ class Club extends Model
     public function isManagedBy(?User $user): bool
     {
         return $user !== null && $this->owner_user_id === $user->id;
+    }
+
+    public static function findByName(string $name): ?self
+    {
+        $normalizedName = static::normalizeName($name);
+
+        if ($normalizedName === '') {
+            return null;
+        }
+
+        return static::query()
+            ->whereRaw("LOWER(TRIM(REPLACE(name, '  ', ' '))) = ?", [mb_strtolower($normalizedName)])
+            ->first();
+    }
+
+    public static function normalizeName(string $name): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $name));
     }
 }

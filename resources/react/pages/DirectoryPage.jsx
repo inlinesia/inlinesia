@@ -18,6 +18,7 @@ function ClubCard({ club, canSeeAthletes }) {
     return (
         <article className="public-directory-entry">
             <div className="public-directory-entry-main">
+                {club.logoUrl && <img className="public-directory-logo" src={club.logoUrl} alt={`Logo ${club.name}`} />}
                 <strong>{club.name}</strong>
                 <small>
                     {club.city || 'Kota belum diisi'}

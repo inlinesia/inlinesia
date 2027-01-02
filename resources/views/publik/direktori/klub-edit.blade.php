@@ -24,14 +24,22 @@
     @endif
 
     <section class="account-table-card">
-        <form method="POST" action="{{ route('directory.clubs.update', $club) }}" class="account-form">
+        <form method="POST" action="{{ route('directory.clubs.update', $club) }}" class="account-form" enctype="multipart/form-data">
             @csrf
             @method('PATCH')
 
             <label>Nama club
                 <input name="name" value="{{ old('name', $club->name) }}" maxlength="180" required>
             </label>
-            <label>Kota <span class="optional-label">opsional</span>
+            <label>Logo club <span class="optional-label">opsional</span>
+                @if ($club->logo_path)
+                    <img class="club-logo-preview" src="{{ \Illuminate\Support\Facades\Storage::url($club->logo_path) }}" alt="Logo {{ $club->name }}">
+                @endif
+                <input name="logo" type="file" accept=".jpg,.jpeg,.png,.webp">
+                <small class="field-hint">Format JPG, PNG, atau WEBP; maksimal 2 MB. Logo tampil di direktori publik.</small>
+                @error('logo')<small class="helper-text is-error">{{ $message }}</small>@enderror
+            </label>
+            <label>Kota / Kabupaten <span class="optional-label">opsional</span>
                 <input name="city" value="{{ old('city', $club->city) }}" maxlength="120" placeholder="Contoh: Kediri">
             </label>
             <label>Nama pengelola / kontak <span class="optional-label">opsional</span>

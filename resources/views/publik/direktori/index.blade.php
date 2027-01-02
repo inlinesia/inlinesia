@@ -54,6 +54,9 @@
         @forelse ($clubs as $club)
             <article class="public-directory-entry">
                 <div class="public-directory-entry-main">
+                    @if ($club->logo_path)
+                        <img class="public-directory-logo" src="{{ \Illuminate\Support\Facades\Storage::url($club->logo_path) }}" alt="Logo {{ $club->name }}">
+                    @endif
                     <strong>{{ $club->name }}</strong>
                     <small>
                         {{ $club->city ?: 'Kota belum diisi' }}

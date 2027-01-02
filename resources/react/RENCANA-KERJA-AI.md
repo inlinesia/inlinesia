@@ -88,6 +88,12 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 
 Rekomendasi berikutnya: sepakati cakupan baru sebelum melanjutkan halaman admin; data massal `admin.data.*` tetap di Blade.
 
+## Status tugas terbaru
+
+- [x] Autocomplete klub/instansi di profil Blade dan React, label peran akun, pembuatan entri baru, serta klaim entri tanpa pemilik oleh pengelola klub.
+- [x] Pengelola klub dapat mengunggah/mengganti logo; logo tampil di direktori publik Blade dan React. Tes terkait lulus (37 tes) dan build frontend berhasil.
+- Deploy perubahan ini belum dilakukan; jangan anggap sudah terpasang di hosting.
+
 ## Checklist setiap tugas
 
 - [ ] Baca aturan proyek yang cocok di `.ai/rules/` dan periksa pola kode yang sudah ada.
