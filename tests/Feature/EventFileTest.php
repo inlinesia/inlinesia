@@ -33,11 +33,11 @@ class EventFileTest extends TestCase
             ->assertSee('data-page="event-files"', false)
             ->assertViewHas('reactEventFilesProps', function (array $props): bool {
                 return count($props['files']) === 1
-                    && $props['files'][0]['title'] === 'THB';
+                    && $props['files'][0]['originalName'] === 'handbook.pdf';
             });
 
         $this->get(route('events.files.download', [$event, $file]))
-            ->assertDownload('thb.pdf')
+            ->assertDownload('handbook.pdf')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
@@ -49,7 +49,6 @@ class EventFileTest extends TestCase
 
         $this->actingAs($owner)
             ->post(route('owner.events.files.store', $event), [
-                'title' => 'THB',
                 'file' => UploadedFile::fake()->create('handbook.pdf', 20, 'application/pdf'),
             ])
             ->assertRedirect(route('react.events.files.index', $event))
@@ -57,7 +56,7 @@ class EventFileTest extends TestCase
 
         $file = EventFile::query()->where('event_id', $event->id)->firstOrFail();
 
-        $this->assertSame('THB', $file->title);
+        $this->assertSame('handbook', $file->title);
         $this->assertSame('handbook.pdf', $file->original_name);
         $this->assertSame($owner->id, $file->uploaded_by);
         Storage::disk('local')->assertExists($file->path);
@@ -72,7 +71,6 @@ class EventFileTest extends TestCase
 
         $this->actingAs($otherUser)
             ->post(route('owner.events.files.store', $event), [
-                'title' => 'THB',
                 'file' => UploadedFile::fake()->create('handbook.pdf', 20, 'application/pdf'),
             ])
             ->assertForbidden();
@@ -90,7 +88,6 @@ class EventFileTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('owner.events.files.store', $event), [
-                'title' => 'Banner',
                 'file' => UploadedFile::fake()->image('banner.png'),
             ])
             ->assertRedirect(route('react.events.files.index', $event));
@@ -107,7 +104,6 @@ class EventFileTest extends TestCase
 
         $this->actingAs($owner)
             ->post(route('owner.events.files.store', $event), [
-                'title' => 'Jadwal',
                 'file' => UploadedFile::fake()->create(
                     'jadwal.xlsx',
                     20,
@@ -118,12 +114,55 @@ class EventFileTest extends TestCase
 
         $this->assertDatabaseHas('event_files', [
             'event_id' => $event->id,
-            'title' => 'Jadwal',
+            'title' => 'jadwal',
             'original_name' => 'jadwal.xlsx',
         ]);
     }
 
-    public function test_upload_rejects_unsupported_and_over_limit_files(): void
+    public function test_event_owner_can_upload_a_word_document_without_entering_a_title(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner, 'approved');
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.files.store', $event), [
+                'file' => UploadedFile::fake()->create(
+                    'Panduan Peserta.docx',
+                    20,
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                ),
+            ])
+            ->assertRedirect(route('react.events.files.index', $event));
+
+        $file = EventFile::query()->where('event_id', $event->id)->firstOrFail();
+
+        $this->assertSame('Panduan Peserta', $file->title);
+        $this->assertSame('Panduan Peserta.docx', $file->original_name);
+        Storage::disk('local')->assertExists($file->path);
+    }
+
+    public function test_event_owner_can_upload_and_download_a_file_with_any_extension(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner, 'approved');
+
+        $this->actingAs($owner)
+            ->post(route('owner.events.files.store', $event), [
+                'file' => UploadedFile::fake()->create('jadwal khusus.customformat', 20, 'application/octet-stream'),
+            ])
+            ->assertRedirect(route('react.events.files.index', $event));
+
+        $file = EventFile::query()->where('event_id', $event->id)->firstOrFail();
+
+        $this->get(route('events.files.download', [$event, $file]))
+            ->assertDownload('jadwal khusus.customformat')
+            ->assertHeader('Content-Type', 'application/octet-stream')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_upload_rejects_files_over_the_size_limit(): void
     {
         Storage::fake('local');
         $owner = User::factory()->create(['role' => 'organizer']);
@@ -132,15 +171,6 @@ class EventFileTest extends TestCase
         $this->actingAs($owner)
             ->from(route('react.events.files.index', $event))
             ->post(route('owner.events.files.store', $event), [
-                'title' => 'Script',
-                'file' => UploadedFile::fake()->create('script.html', 10, 'text/html'),
-            ])
-            ->assertRedirect(route('react.events.files.index', $event))
-            ->assertSessionHasErrors('file');
-
-        $this->from(route('react.events.files.index', $event))
-            ->post(route('owner.events.files.store', $event), [
-                'title' => 'Berkas besar',
                 'file' => UploadedFile::fake()->create('large.pdf', 51201, 'application/pdf'),
             ])
             ->assertRedirect(route('react.events.files.index', $event))

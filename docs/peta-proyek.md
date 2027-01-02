@@ -127,7 +127,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 
 <!-- AUTO:START -->
 
-### Rute (152)
+### Rute (153)
 
 | Method | URI | Nama | Aksi | Middleware |
 |---|---|---|---|---|
@@ -151,6 +151,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 | POST | `admin/data/hapus/konfirmasi` | `admin.data.delete.review` | `App\Http\Controllers\Admin\DataManagementController@reviewDeletion` | web, auth, role:admin |
 | POST | `admin/data/restore` | `admin.data.restore` | `App\Http\Controllers\Admin\DataManagementController@restore` | web, auth, role:admin |
 | PATCH | `admin/kejuaraan/{event}/pemilik` | `admin.events.ownership.update` | `App\Http\Controllers\Admin\EventOwnershipController@update` | web, auth, role:admin |
+| PATCH | `admin/kejuaraan/{event}/pemilik/react` | `admin.events.ownership.react-update` | `App\Http\Controllers\Admin\EventOwnershipController@update` | web, auth, role:admin |
 | GET\|HEAD | `admin/pengajuan-event` | `admin.event-submissions.index` | `App\Http\Controllers\Admin\EventSubmissionController@index` | web, auth, role:admin |
 | GET\|HEAD | `admin/pengajuan-event/react` | `admin.react.event-submissions.index` | `App\Http\Controllers\Admin\EventSubmissionController@reactIndex` | web, auth, role:admin |
 | PATCH | `admin/pengajuan-event/{event}/setujui` | `admin.event-submissions.approve` | `App\Http\Controllers\Admin\EventSubmissionController@approve` | web, auth, role:admin |
@@ -295,7 +296,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Http/Controllers/Admin/CertificateBackgroundController.php` — 77 baris — `CertificateBackgroundController` — method: `store`, `destroy`
 - `app/Http/Controllers/Admin/CertificateController.php` — 277 baris — `CertificateController` — method: `index`, `reactIndex`, `print`
 - `app/Http/Controllers/Admin/DataManagementController.php` — 138 baris — `DataManagementController` — method: `backup`, `createBackup`, `restore`, `destroyBackup`, `delete`, `reviewDeletion`, `destroySelected`
-- `app/Http/Controllers/Admin/EventOwnershipController.php` — 46 baris — `EventOwnershipController` — method: `update`
+- `app/Http/Controllers/Admin/EventOwnershipController.php` — 50 baris — `EventOwnershipController` — method: `update`
 - `app/Http/Controllers/Admin/EventSubmissionController.php` — 166 baris — `EventSubmissionController` — method: `index`, `reactIndex`, `approve`, `reject`
 - `app/Http/Controllers/Admin/SponsorController.php` — 87 baris — `SponsorController` — method: `index`, `reactIndex`, `approve`, `reject`
 - `app/Http/Controllers/Admin/ThemeSettingController.php` — 54 baris — `ThemeSettingController` — method: `edit`, `reactEdit`, `update`
@@ -307,7 +308,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Http/Controllers/Controller.php` — 8 baris — `Controller`
 - `app/Http/Controllers/DirectoryController.php` — 569 baris — `DirectoryController` — method: `index`, `react`, `createClub`, `reactCreateClub`, `storeClub`, `editClub`, `updateClub`, `reactEditClub`, …
 - `app/Http/Controllers/EventCategoryController.php` — 785 baris — `EventCategoryController` — method: `edit`, `reactEdit`, `update`
-- `app/Http/Controllers/EventFileController.php` — 135 baris — `EventFileController` — method: `index`, `store`, `download`
+- `app/Http/Controllers/EventFileController.php` — 127 baris — `EventFileController` — method: `index`, `store`, `download`
 - `app/Http/Controllers/EventFinanceController.php` — 403 baris — `EventFinanceController` — method: `index`, `reactIndex`, `store`, `update`, `destroy`
 - `app/Http/Controllers/EventFloorPlanController.php` — 151 baris — `EventFloorPlanController` — method: `reactIndex`, `publicIndex`, `update`
 - `app/Http/Controllers/EventListingController.php` — 225 baris — `EventListingController` — method: `__invoke`, `react`
@@ -316,7 +317,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `app/Http/Controllers/EventRaceOrderController.php` — 204 baris — `EventRaceOrderController` — method: `show`, `reactShow`
 - `app/Http/Controllers/EventRegistrationController.php` — 618 baris — `EventRegistrationController` — method: `create`, `reactCreate`, `store`, `updateOwn`, `updateRaces`, `destroyOwn`, `uploadProof`, `confirmViaWhatsapp`, …
 - `app/Http/Controllers/EventRegistrationManagementController.php` — 1165 baris — `EventRegistrationManagementController` — method: `index`, `reactIndex`, `export`, `saveRaceOrder`, `publish`, `update`, `confirmPayment`, `reviewParticipantChange`, …
-- `app/Http/Controllers/GuestDashboardController.php` — 428 baris — `GuestDashboardController` — method: `__invoke`, `react`
+- `app/Http/Controllers/GuestDashboardController.php` — 455 baris — `GuestDashboardController` — method: `__invoke`, `react`
 - `app/Http/Controllers/HomePageController.php` — 234 baris — `HomePageController` — method: `show`, `react`
 - `app/Http/Controllers/NikLookupController.php` — 44 baris — `NikLookupController` — method: `__invoke`
 - `app/Http/Controllers/ProfileController.php` — 128 baris — `ProfileController` — method: `show`, `reactShow`, `update`
@@ -474,7 +475,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `tests/Feature/ChampionHistoryTest.php` — 165 baris — `ChampionHistoryTest` — method: `test_invalid_cached_history_is_rebuilt_as_a_collection`, `test_halaman_juara_menampilkan_juara_dari_hasil_dan_menyembunyikan_data_sensitif`, `test_event_tanpa_hasil_tidak_tampil_di_histori`
 - `tests/Feature/DirectoryTest.php` — 865 baris — `DirectoryTest` — method: `test_the_directory_links_to_react_and_react_preserves_guest_privacy`, `test_the_public_dashboard_links_to_the_directory`, `test_a_guest_can_browse_the_club_list_and_search_by_club_name`, `test_the_participant_list_is_limited_to_the_club_owner_the_account_owner_and_admin`, `test_visible_skaters_are_grouped_under_their_club_or_without_a_club`, `test_searching_for_a_skater_keeps_their_club_in_the_directory`, `test_the_nik_is_hidden_from_everyone_except_the_owner_and_the_club_owner`, `test_an_event_registration_is_mirrored_into_the_directory`, …
 - `tests/Feature/EventApplicationTest.php` — 849 baris — `EventApplicationTest` — method: `test_event_applications_require_an_account_and_verified_email`, `test_complete_event_application_is_saved_as_pending_and_not_public`, `test_event_application_requires_a_valid_organizer_whatsapp_number`, `test_admin_approval_notifies_submitter_and_publishes_event`, `test_each_event_submission_is_shown_in_its_own_compact_card`, `test_admin_rejection_keeps_event_private_and_sends_feedback_to_applicant`, `test_participant_registration_requires_account_verification_and_saves_selected_races`, `test_event_manager_can_update_age_gender_and_race_rules_and_only_owner_can_change_them`, …
-- `tests/Feature/EventFileTest.php` — 218 baris — `EventFileTest` — method: `test_anyone_can_view_and_download_files_for_an_approved_event`, `test_event_owner_can_upload_a_pdf_and_the_file_is_stored_privately`, `test_non_owner_cannot_upload_a_file_to_an_event`, `test_admin_can_upload_a_file_to_another_owners_event`, `test_event_owner_can_upload_an_excel_workbook`, `test_upload_rejects_unsupported_and_over_limit_files`, `test_unapproved_event_files_are_hidden_from_the_public`, `test_file_cannot_be_downloaded_through_another_event_route`
+- `tests/Feature/EventFileTest.php` — 248 baris — `EventFileTest` — method: `test_anyone_can_view_and_download_files_for_an_approved_event`, `test_event_owner_can_upload_a_pdf_and_the_file_is_stored_privately`, `test_non_owner_cannot_upload_a_file_to_an_event`, `test_admin_can_upload_a_file_to_another_owners_event`, `test_event_owner_can_upload_an_excel_workbook`, `test_event_owner_can_upload_a_word_document_without_entering_a_title`, `test_event_owner_can_upload_and_download_a_file_with_any_extension`, `test_upload_rejects_files_over_the_size_limit`, …
 - `tests/Feature/EventFinanceTest.php` — 388 baris — `EventFinanceTest` — method: `test_owner_of_an_approved_event_can_open_the_finance_page`, `test_admin_can_open_the_finance_page_for_any_event`, `test_user_without_the_event_is_forbidden`, `test_owner_cannot_finance_an_event_that_is_not_approved_yet`, `test_guest_is_redirected_to_login`, `test_registration_income_counts_only_confirmed_payments`, `test_registration_income_ignores_manual_notes`, `test_owner_can_store_an_expense`, …
 - `tests/Feature/EventFloorPlanTest.php` — 310 baris — `EventFloorPlanTest` — method: `test_approved_event_owner_can_open_the_floor_plan_editor`, `test_non_owner_can_view_an_approved_event_floor_plan_without_editing`, `test_non_owner_cannot_view_an_unapproved_event_floor_plan`, `test_owner_cannot_open_a_floor_plan_for_an_unapproved_or_advertisement_event`, `test_admin_can_open_an_event_floor_plan`, `test_guest_is_redirected_to_login_before_opening_a_floor_plan`, `test_owner_can_save_and_update_a_floor_plan`, `test_owner_can_save_a_floor_plan_containing_only_lines`, …
 - `tests/Feature/EventListingTest.php` — 366 baris — `EventListingTest` — method: `test_public_listing_contains_only_approved_events_and_no_management_controls`, `test_verified_owner_manages_events_from_the_shared_dashboard_not_the_public_listing`, `test_verified_users_see_floor_plan_link_when_registration_is_closed`, `test_guest_sees_a_link_only_for_a_saved_public_floor_plan`, `test_unverified_user_is_prompted_to_verify_before_registering_or_applying`, `test_admin_uses_shared_dashboard_for_management_and_notifications_for_review_only`, `test_admin_can_transfer_an_admin_owned_event_to_a_verified_account`, `test_admin_can_assign_an_unowned_legacy_event_to_a_verified_account`, …
@@ -503,7 +504,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `tests/Feature/ReactEventFinanceTest.php` — 107 baris — `ReactEventFinanceTest` — method: `test_owner_can_open_the_react_finance_page`, `test_react_finance_page_is_forbidden_for_strangers_and_advert_only_events`
 - `tests/Feature/ReactEventListingPageTest.php` — 159 baris — `ReactEventListingPageTest` — method: `test_public_event_listing_links_to_react_and_react_shows_only_approved_upcoming_events`, `test_guest_sees_a_link_only_for_a_saved_public_floor_plan`, `test_verified_event_owner_can_open_the_roster_from_the_react_listing`, `test_verified_users_see_floor_plan_and_file_links_when_registration_is_closed`, `test_unverified_account_still_sees_the_floor_plan_link_on_the_react_listing`, `test_react_listing_pagination_stays_on_the_react_route`
 - `tests/Feature/ReactEventRegistrationTest.php` — 180 baris — `ReactEventRegistrationTest` — method: `test_react_registration_page_renders_event_data_and_links_from_blade`, `test_react_registration_store_saves_the_registration`, `test_react_registration_returns_old_input_and_errors_to_the_react_page`, `test_react_registration_form_guards_event_state`, `test_react_event_listing_links_registration_to_the_react_form`
-- `tests/Feature/ReactGuestDashboardTest.php` — 191 baris — `ReactGuestDashboardTest` — method: `test_react_dashboard_requires_login_and_renders_own_data_only`, `test_react_dashboard_props_keep_owner_actions_and_links_for_owned_events`, `test_react_dashboard_shows_floor_plan_link_as_read_only_for_other_roles`, `test_react_dashboard_requires_verified_access_middleware`, `test_react_dashboard_shows_pending_cancellation_requests_with_contact_action`
+- `tests/Feature/ReactGuestDashboardTest.php` — 288 baris — `ReactGuestDashboardTest` — method: `test_react_dashboard_requires_login_and_renders_own_data_only`, `test_react_dashboard_props_keep_owner_actions_and_links_for_owned_events`, `test_react_dashboard_exposes_transfer_choices_only_for_admin_owned_events_to_admins`, `test_admin_can_transfer_event_from_react_dashboard_and_returns_to_react`, `test_non_admin_cannot_transfer_event_from_react_dashboard`, `test_invalid_transfer_from_react_dashboard_returns_errors_without_invalid_old_input_shape`, `test_react_dashboard_shows_floor_plan_link_as_read_only_for_other_roles`, `test_react_dashboard_requires_verified_access_middleware`, …
 - `tests/Feature/ReactHomePageTest.php` — 79 baris — `ReactHomePageTest` — method: `test_public_homepage_links_to_its_react_counterpart`, `test_react_homepage_receives_only_approved_upcoming_events`
 - `tests/Feature/ReactParticipantsTest.php` — 205 baris — `ReactParticipantsTest` — method: `test_owner_can_open_the_react_participants_list`, `test_public_roster_hides_private_fields_for_regular_users`, `test_unreleased_roster_shows_the_react_notice_page`, `test_react_participants_filters_and_sorts`, `test_react_participants_exposes_race_order_editing_to_managers_only`
 - `tests/Feature/ReactProfilePageTest.php` — 78 baris — `ReactProfilePageTest` — method: `test_react_profile_requires_login_and_renders_account_data`, `test_react_profile_update_saves_and_returns_to_react_page`, `test_react_profile_update_validation_errors_return_to_react_page`
@@ -589,7 +590,7 @@ Seeder: `DatabaseSeeder` hanya membuat 1 user; `DemoEventRegistrationSeeder` ber
 - `config/session.php` — 233 baris
 - `config/user-roles.php` — 8 baris
 - `routes/console.php` — 8 baris
-- `routes/web.php` — 385 baris
+- `routes/web.php` — 387 baris
 - `scripts/fetch-wilayah-data.php` — 99 baris
 - `scripts/generate-peta-proyek.php` — 220 baris
 - `scripts/inspect-dev-data.php` — 30 baris

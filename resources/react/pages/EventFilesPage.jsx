@@ -5,8 +5,7 @@ function EventFileItem({ file }) {
     return (
         <li className="event-files-item">
             <div className="event-files-item-info">
-                <strong>{file.title}</strong>
-                <span>{file.originalName}</span>
+                <strong>{file.originalName}</strong>
                 <small>Diunggah oleh {file.uploadedBy} · {file.uploadedAt}</small>
             </div>
             <a className="listing-roster-link event-files-download" href={file.downloadUrl}>Unduh</a>
@@ -20,7 +19,6 @@ export default function EventFilesPage(props) {
         files,
         canUpload,
         storeUrl,
-        oldTitle,
         validationErrors,
         statusMessage,
         csrfToken,
@@ -59,18 +57,13 @@ export default function EventFilesPage(props) {
                         <form className="account-form event-files-upload-form" method="POST" action={storeUrl} encType="multipart/form-data">
                             <input type="hidden" name="_token" value={csrfToken} />
                             <label>
-                                Judul file
-                                <input name="title" type="text" maxLength="120" defaultValue={oldTitle} placeholder="Contoh: THB atau banner2" required />
-                            </label>
-                            <label>
                                 Pilih file
                                 <input
                                     name="file"
                                     type="file"
-                                    accept=".pdf,.xls,.xlsx,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
                                     required
                                 />
-                                <small>PDF, Excel (.xls/.xlsx), atau gambar PNG/JPG/WEBP. Maksimal 50 MB.</small>
+                                <small>Format file apa pun, termasuk Word. Maksimal 50 MB. Nama file akan digunakan sebagai nama berkas.</small>
                             </label>
                             <button className="account-submit" type="submit">Unggah berkas</button>
                         </form>

@@ -36,7 +36,6 @@ class EventFileController extends Controller
                     ->get()
                     ->map(fn (EventFile $file): array => [
                         'id' => $file->id,
-                        'title' => $file->title,
                         'originalName' => $file->original_name,
                         'uploadedBy' => $file->uploader?->name ?? 'Pengelola event',
                         'uploadedAt' => $file->created_at->format('d/m/Y H:i'),
@@ -45,7 +44,6 @@ class EventFileController extends Controller
                     ->all(),
                 'canUpload' => $user !== null && ($isAdmin || ($isOwner && $user->hasVerifiedEmail())),
                 'storeUrl' => route('owner.events.files.store', $event),
-                'oldTitle' => old('title', ''),
                 'validationErrors' => $errors?->all() ?? [],
                 'statusMessage' => session('status'),
                 'user' => $user === null ? null : [
@@ -79,12 +77,9 @@ class EventFileController extends Controller
         abort_unless($user !== null && ($user->isAdmin() || $event->submitted_by === $user->id), 403);
 
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:120'],
             'file' => [
                 'required',
                 'file',
-                'mimes:pdf,xls,xlsx,png,jpg,jpeg,webp',
-                'extensions:pdf,xls,xlsx,png,jpg,jpeg,webp',
                 'max:51200',
             ],
         ]);
@@ -96,13 +91,13 @@ class EventFileController extends Controller
         }
 
         $originalName = basename(str_replace('\\', '/', $uploadedFile->getClientOriginalName()));
-        $extension = strtolower($uploadedFile->getClientOriginalExtension());
-        $baseName = Str::limit(pathinfo($originalName, PATHINFO_FILENAME), 220, '');
+        $originalName = Str::limit($originalName, 255, '');
+        $title = Str::limit(pathinfo($originalName, PATHINFO_FILENAME), 120, '');
 
         $event->eventFiles()->create([
             'uploaded_by' => $user->id,
-            'title' => $validated['title'],
-            'original_name' => ($baseName !== '' ? $baseName : 'berkas').'.'.$extension,
+            'title' => $title !== '' ? $title : 'berkas',
+            'original_name' => $originalName !== '' ? $originalName : 'berkas',
             'path' => $path,
         ]);
 
@@ -120,12 +115,9 @@ class EventFileController extends Controller
         abort_unless($eventFile->event_id === $event->id, 404);
         abort_unless(Storage::disk('local')->exists($eventFile->path), 404);
 
-        $extension = strtolower(pathinfo($eventFile->original_name, PATHINFO_EXTENSION));
-        $downloadName = Str::slug($eventFile->title) ?: 'event-file-'.$eventFile->id;
-
         return Storage::disk('local')->download(
             $eventFile->path,
-            $downloadName.'.'.$extension,
+            $eventFile->original_name,
             [
                 'Content-Type' => 'application/octet-stream',
                 'X-Content-Type-Options' => 'nosniff',
