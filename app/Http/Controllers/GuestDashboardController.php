@@ -212,8 +212,11 @@ class GuestDashboardController extends Controller
                         'financeUrl' => $ownedEvent->isAdvertisementOnly() ? null : route('owner.events.finance.index', $ownedEvent),
                         'canManageFinance' => ! $ownedEvent->isAdvertisementOnly()
                             && ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved')),
-                        'floorPlanUrl' => route('react.owner.events.floor-plan.index', $ownedEvent),
-                        'canManageFloorPlan' => ! $ownedEvent->isAdvertisementOnly()
+                        'floorPlanUrl' => ! $ownedEvent->isAdvertisementOnly()
+                            && ($isAdmin || $ownedEvent->status === 'approved')
+                            ? route('react.owner.events.floor-plan.index', $ownedEvent)
+                            : null,
+                        'canEditFloorPlan' => ! $ownedEvent->isAdvertisementOnly()
                             && ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved')),
                     ];
                 })->values()->all(),
@@ -293,6 +296,10 @@ class GuestDashboardController extends Controller
                         'rosterUrl' => $event->isParticipantListReleased() ? route('events.registrations.index', $event) : null,
                         'rosterLabel' => $isAdmin || $event->isOwnedBy($user) || in_array($event->id, $paidEventIds, true) ? 'Lihat semua peserta' : 'Lihat peserta',
                         'sponsorUrl' => route('sponsor.event.form', ['event' => $event->id]),
+                        'floorPlanUrl' => $event->isAdvertisementOnly()
+                            ? null
+                            : route('react.owner.events.floor-plan.index', $event),
+                        'canEditFloorPlan' => $isAdmin || $event->isOwnedBy($user),
                     ];
                 })->values()->all(),
                 'registrationView' => [

@@ -5,9 +5,9 @@ import '../../css/floor-plan.css';
 
 export default function EventFloorPlanPage(props) {
     const editorRoot = useRef(null);
-    const { event, routes } = props;
+    const { canEdit, event, routes } = props;
 
-    useEffect(() => mountFloorPlanEditor(editorRoot.current), []);
+    useEffect(() => mountFloorPlanEditor(editorRoot.current, { readOnly: !canEdit }), [canEdit]);
 
     return (
         <div className="public-site">
@@ -27,16 +27,20 @@ export default function EventFloorPlanPage(props) {
                             <h2 id="floor-plan-heading">Susun ruang venue</h2>
                             <p>Gambar batas ruang, tempatkan objek, lalu beri nama area.</p>
                         </div>
-                        <p className="floor-plan-session-note">Perubahan hanya berlaku selama halaman ini terbuka.</p>
+                        <p className="floor-plan-session-note">
+                            {canEdit
+                                ? 'Perubahan hanya berlaku selama halaman ini terbuka.'
+                                : 'Mode baca saja: Anda dapat melihat, menggeser, dan memperbesar denah.'}
+                        </p>
                     </div>
 
                     <div className="floor-plan-editor" ref={editorRoot}>
                         <div className="floor-plan-toolbar" aria-label="Mode dan tampilan denah">
                             <div className="floor-plan-tool-group" role="group" aria-label="Mode editor">
-                                <button type="button" data-floor-plan-mode="draw">Garis</button>
+                                <button type="button" data-floor-plan-mode="draw" disabled={!canEdit}>Garis</button>
                                 <button type="button" data-floor-plan-mode="select" className="is-active" aria-pressed="true">Pilih/Edit</button>
-                                <button type="button" data-floor-plan-mode="object">Objek</button>
-                                <button type="button" data-floor-plan-mode="text">Teks</button>
+                                <button type="button" data-floor-plan-mode="object" disabled={!canEdit}>Objek</button>
+                                <button type="button" data-floor-plan-mode="text" disabled={!canEdit}>Teks</button>
                                 <button type="button" data-floor-plan-mode="pan">Geser</button>
                             </div>
                             <div className="floor-plan-tool-group" role="group" aria-label="Perbesar atau geser tampilan">
@@ -65,7 +69,7 @@ export default function EventFloorPlanPage(props) {
                             </label>
                             <label>
                                 Jenis objek
-                                <select data-floor-plan-object-type defaultValue="column">
+                                <select data-floor-plan-object-type defaultValue="column" disabled={!canEdit}>
                                     <option value="column">Kolom</option>
                                     <option value="table">Meja</option>
                                     <option value="chair">Kursi</option>
@@ -80,22 +84,26 @@ export default function EventFloorPlanPage(props) {
                             </label>
                             <label>
                                 Lebar (m)
-                                <input data-floor-plan-width type="number" defaultValue="1" min="0.1" step="0.1" />
+                                <input data-floor-plan-width type="number" defaultValue="1" min="0.1" step="0.1" disabled={!canEdit} />
                             </label>
                             <label>
                                 Panjang (m)
-                                <input data-floor-plan-height type="number" defaultValue="1" min="0.1" step="0.1" />
+                                <input data-floor-plan-height type="number" defaultValue="1" min="0.1" step="0.1" disabled={!canEdit} />
                             </label>
-                            <button type="button" data-floor-plan-action="update-size">Ubah ukuran</button>
+                            {canEdit && <button type="button" data-floor-plan-action="update-size">Ubah ukuran</button>}
                         </div>
 
                         <div className="floor-plan-toolbar floor-plan-edit-tools" role="group" aria-label="Ubah objek terpilih">
                             <span>Edit pilihan</span>
-                            <button type="button" data-floor-plan-action="rotate">Putar 90°</button>
-                            <button type="button" data-floor-plan-action="edit-text">Edit teks</button>
-                            <button type="button" className="is-secondary" data-floor-plan-action="duplicate">Duplikat</button>
-                            <button type="button" className="is-danger" data-floor-plan-action="delete">Hapus</button>
-                            <button type="button" className="is-secondary" data-floor-plan-action="undo">Undo</button>
+                            {canEdit ? (
+                                <>
+                                    <button type="button" data-floor-plan-action="rotate">Putar 90°</button>
+                                    <button type="button" data-floor-plan-action="edit-text">Edit teks</button>
+                                    <button type="button" className="is-secondary" data-floor-plan-action="duplicate">Duplikat</button>
+                                    <button type="button" className="is-danger" data-floor-plan-action="delete">Hapus</button>
+                                    <button type="button" className="is-secondary" data-floor-plan-action="undo">Undo</button>
+                                </>
+                            ) : <span>Pengeditan hanya untuk pemilik dan admin.</span>}
                         </div>
 
                         <div className="floor-plan-status" aria-live="polite">

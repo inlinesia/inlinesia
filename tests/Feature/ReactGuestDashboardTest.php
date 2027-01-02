@@ -66,10 +66,28 @@ class ReactGuestDashboardTest extends TestCase
                     && $owned['toggleUrl'] === route('event-applications.toggle-registration', $event)
                     && $owned['canManageCategories'] === true
                     && $owned['canManageFinance'] === true
-                    && $owned['canManageFloorPlan'] === true
+                    && $owned['canEditFloorPlan'] === true
                     && $owned['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
                     && $owned['editUrl'] === route('event-applications.edit', $event)
                     && $owned['deleteUrl'] === route('event-applications.destroy', $event);
+            });
+    }
+
+    public function test_react_dashboard_shows_floor_plan_link_as_read_only_for_other_roles(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $viewer = User::factory()->create(['role' => 'individual']);
+        $event = $this->createEvent($owner, 'approved');
+
+        $this->actingAs($viewer)
+            ->get(route('react.guest.dashboard'))
+            ->assertOk()
+            ->assertViewHas('reactGuestDashboardProps', function (array $props) use ($event): bool {
+                $availableEvent = collect($props['events'])->firstWhere('id', $event->id);
+
+                return $availableEvent !== null
+                    && $availableEvent['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
+                    && $availableEvent['canEditFloorPlan'] === false;
             });
     }
 

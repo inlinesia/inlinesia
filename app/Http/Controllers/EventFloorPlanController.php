@@ -14,14 +14,13 @@ class EventFloorPlanController extends Controller
         abort_unless($user !== null, 401);
 
         $isAdmin = $user->role === 'admin';
+        $isOwner = $event->submitted_by === $user->id;
         abort_if($event->isAdvertisementOnly(), 403, 'Paket iklan tidak menyediakan editor denah.');
-        abort_unless($isAdmin || (
-            $event->submitted_by === $user->id
-            && $event->status === 'approved'
-        ), 403);
+        abort_unless($isAdmin || $event->status === 'approved', 403);
 
         return view('react.event-floor-plan', [
             'reactEventFloorPlanProps' => [
+                'canEdit' => $isAdmin || ($isOwner && $event->status === 'approved'),
                 'event' => [
                     'name' => $event->name,
                     'venue' => $event->venue,

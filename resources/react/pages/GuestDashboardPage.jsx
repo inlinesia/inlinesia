@@ -214,8 +214,10 @@ function GuestDashboardPage(props) {
                                     {ownedEvent.canManageFinance && ownedEvent.financeUrl && (
                                         <a className="account-edit-link" href={ownedEvent.financeUrl}>Kelola keuangan</a>
                                     )}
-                                    {ownedEvent.canManageFloorPlan && (
-                                        <a className="account-edit-link" href={ownedEvent.floorPlanUrl}>Atur denah venue</a>
+                                    {ownedEvent.floorPlanUrl && (
+                                        <a className="account-edit-link" href={ownedEvent.floorPlanUrl}>
+                                            {ownedEvent.canEditFloorPlan ? 'Atur denah venue' : 'Lihat denah venue'}
+                                        </a>
                                     )}
                                 </div>
                             </article>
@@ -349,6 +351,11 @@ function GuestDashboardPage(props) {
                                 )}
                                 {event.rosterUrl && (
                                     <a className="listing-roster-link" href={event.rosterUrl}>{event.rosterLabel}</a>
+                                )}
+                                {event.floorPlanUrl && (
+                                    <a className="listing-roster-link" href={event.floorPlanUrl}>
+                                        {event.canEditFloorPlan ? 'Atur denah venue' : 'Lihat denah venue'}
+                                    </a>
                                 )}
                                 <a className="listing-roster-link" href={event.sponsorUrl}>Sponsori event ini</a>
                             </div>

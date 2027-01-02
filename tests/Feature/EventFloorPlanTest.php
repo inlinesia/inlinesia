@@ -22,17 +22,32 @@ class EventFloorPlanTest extends TestCase
             ->assertSee('id="react-app"', false)
             ->assertSee('data-page="event-floor-plan"', false)
             ->assertViewHas('reactEventFloorPlanProps', function (array $props) use ($event): bool {
-                return $props['event']['name'] === $event->name
+                return $props['canEdit'] === true
+                    && $props['event']['name'] === $event->name
                     && $props['event']['venue'] === $event->venue
                     && $props['routes']['dashboard'] === route('guest.dashboard');
             });
     }
 
-    public function test_non_owner_cannot_open_an_event_floor_plan(): void
+    public function test_non_owner_can_view_an_approved_event_floor_plan_without_editing(): void
     {
         $owner = User::factory()->create(['role' => 'organizer']);
         $stranger = User::factory()->create(['role' => 'organizer']);
         $event = $this->createEvent($owner);
+
+        $this->actingAs($stranger)
+            ->get(route('react.owner.events.floor-plan.index', $event))
+            ->assertOk()
+            ->assertViewHas('reactEventFloorPlanProps', function (array $props): bool {
+                return $props['canEdit'] === false;
+            });
+    }
+
+    public function test_non_owner_cannot_view_an_unapproved_event_floor_plan(): void
+    {
+        $owner = User::factory()->create(['role' => 'organizer']);
+        $stranger = User::factory()->create(['role' => 'organizer']);
+        $event = $this->createEvent($owner, ['status' => 'pending']);
 
         $this->actingAs($stranger)
             ->get(route('react.owner.events.floor-plan.index', $event))
@@ -62,7 +77,10 @@ class EventFloorPlanTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('react.owner.events.floor-plan.index', $event))
-            ->assertOk();
+            ->assertOk()
+            ->assertViewHas('reactEventFloorPlanProps', function (array $props): bool {
+                return $props['canEdit'] === true;
+            });
     }
 
     public function test_guest_is_redirected_to_login_before_opening_a_floor_plan(): void

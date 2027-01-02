@@ -1,4 +1,4 @@
-export function mountFloorPlanEditor(root) {
+export function mountFloorPlanEditor(root, { readOnly = false } = {}) {
     if (!(root instanceof HTMLElement)) {
         throw new Error('Elemen editor denah tidak tersedia.');
     }
@@ -61,7 +61,7 @@ export function mountFloorPlanEditor(root) {
     }
 
     function undo() {
-        if (history.length === 0) {
+        if (readOnly || history.length === 0) {
             return;
         }
 
@@ -333,6 +333,10 @@ export function mountFloorPlanEditor(root) {
     }
 
     function addObject(point) {
+        if (readOnly) {
+            return;
+        }
+
         const type = objectTypeSelect.value;
         const width = Number(widthInput.value);
         const height = Number(heightInput.value);
@@ -370,6 +374,10 @@ export function mountFloorPlanEditor(root) {
     }
 
     function addText(point) {
+        if (readOnly) {
+            return;
+        }
+
         const value = window.prompt('Masukkan catatan atau nama ruangan:');
 
         if (!value?.trim()) {
@@ -473,6 +481,10 @@ export function mountFloorPlanEditor(root) {
             return;
         }
 
+        if (readOnly && mode !== 'select') {
+            return;
+        }
+
         const worldPoint = screenToWorld(point.x, point.y);
 
         if (mode === 'draw') {
@@ -544,7 +556,7 @@ export function mountFloorPlanEditor(root) {
             return;
         }
 
-        if (gesture.type !== 'edit') {
+        if (gesture.type !== 'edit' || readOnly) {
             return;
         }
 
@@ -634,7 +646,7 @@ export function mountFloorPlanEditor(root) {
     }
 
     function rotateSelected() {
-        if (!selected || selected.type === 'line') {
+        if (readOnly || !selected || selected.type === 'line') {
             return;
         }
 
@@ -645,7 +657,7 @@ export function mountFloorPlanEditor(root) {
     }
 
     function updateSelectedSize() {
-        if (!selected || selected.type !== 'object') {
+        if (readOnly || !selected || selected.type !== 'object') {
             return;
         }
 
@@ -664,7 +676,7 @@ export function mountFloorPlanEditor(root) {
     }
 
     function editSelectedText() {
-        if (!selected || selected.type !== 'text') {
+        if (readOnly || !selected || selected.type !== 'text') {
             return;
         }
 
@@ -687,7 +699,7 @@ export function mountFloorPlanEditor(root) {
     }
 
     function duplicateSelected() {
-        if (!selected) {
+        if (readOnly || !selected) {
             return;
         }
 
@@ -718,7 +730,7 @@ export function mountFloorPlanEditor(root) {
     }
 
     function deleteSelected() {
-        if (!selected) {
+        if (readOnly || !selected) {
             return;
         }
 
@@ -768,12 +780,14 @@ export function mountFloorPlanEditor(root) {
     listen(getElement('[data-floor-plan-action="zoom-in"]'), 'click', () => zoomAtCenter(1.25));
     listen(getElement('[data-floor-plan-action="zoom-out"]'), 'click', () => zoomAtCenter(0.8));
     listen(getElement('[data-floor-plan-action="reset-view"]'), 'click', resetView);
-    listen(getElement('[data-floor-plan-action="update-size"]'), 'click', updateSelectedSize);
-    listen(getElement('[data-floor-plan-action="rotate"]'), 'click', rotateSelected);
-    listen(getElement('[data-floor-plan-action="edit-text"]'), 'click', editSelectedText);
-    listen(getElement('[data-floor-plan-action="duplicate"]'), 'click', duplicateSelected);
-    listen(getElement('[data-floor-plan-action="delete"]'), 'click', deleteSelected);
-    listen(getElement('[data-floor-plan-action="undo"]'), 'click', undo);
+    if (!readOnly) {
+        listen(getElement('[data-floor-plan-action="update-size"]'), 'click', updateSelectedSize);
+        listen(getElement('[data-floor-plan-action="rotate"]'), 'click', rotateSelected);
+        listen(getElement('[data-floor-plan-action="edit-text"]'), 'click', editSelectedText);
+        listen(getElement('[data-floor-plan-action="duplicate"]'), 'click', duplicateSelected);
+        listen(getElement('[data-floor-plan-action="delete"]'), 'click', deleteSelected);
+        listen(getElement('[data-floor-plan-action="undo"]'), 'click', undo);
+    }
     listen(scaleSelect, 'change', (event) => {
         scale = Number(event.currentTarget.value);
         draw();

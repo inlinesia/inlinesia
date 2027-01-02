@@ -94,6 +94,18 @@
     box-shadow: var(--shadow-sticker, 0 4px 0 #2b2d42);
 }
 
+.floor-plan-editor button:disabled,
+.floor-plan-editor select:disabled,
+.floor-plan-editor input:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.floor-plan-editor button:disabled:hover {
+    transform: none;
+    box-shadow: var(--shadow-sticker-sm, 0 2px 0 #2b2d42);
+}
+
 .floor-plan-editor button.is-active {
     background: var(--grad-sky-roll, #3bceac);
 }
