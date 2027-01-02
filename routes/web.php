@@ -339,6 +339,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     })->name('react.dashboard');
     Route::patch('/kejuaraan/{event}/pemilik', [EventOwnershipController::class, 'update'])
         ->name('events.ownership.update');
+    Route::patch('/kejuaraan/{event}/pemilik/react', [EventOwnershipController::class, 'update'])
+        ->name('events.ownership.react-update');
     Route::get('/pengajuan-event', [EventSubmissionController::class, 'index'])->name('event-submissions.index');
     Route::get('/pengajuan-event/react', [EventSubmissionController::class, 'reactIndex'])->name('react.event-submissions.index');
     Route::patch('/pengajuan-event/{event}/setujui', [EventSubmissionController::class, 'approve'])->name('event-submissions.approve');

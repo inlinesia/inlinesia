@@ -35,6 +35,7 @@ function GuestDashboardPage(props) {
         cancellationRequests,
         decisionNotifications,
         submissions,
+        transferableEventOwners,
         ownedEvents,
         registrations,
         events,
@@ -221,6 +222,44 @@ function GuestDashboardPage(props) {
                                     )}
                                     {ownedEvent.filesUrl && (
                                         <a className="account-edit-link" href={ownedEvent.filesUrl}>Daftar file event</a>
+                                    )}
+                                    {ownedEvent.canTransferOwnership && (
+                                        <form
+                                            className="event-ownership-transfer"
+                                            method="POST"
+                                            action={ownedEvent.transferUrl}
+                                            onSubmit={(event) => {
+                                                const ownerName = event.currentTarget.elements.owner_id.selectedOptions[0]?.textContent;
+                                                if (!window.confirm(`Alihkan kepemilikan event "${ownedEvent.name}" kepada ${ownerName}?`)) {
+                                                    event.preventDefault();
+                                                }
+                                            }}
+                                        >
+                                            <input type="hidden" name="_token" value={csrfToken} />
+                                            <input type="hidden" name="_method" value="PATCH" />
+                                            <label htmlFor={`react-event-owner-${ownedEvent.id}`}>Alihkan kepemilikan</label>
+                                            <select
+                                                id={`react-event-owner-${ownedEvent.id}`}
+                                                name="owner_id"
+                                                defaultValue={props.oldInput.owner_id}
+                                                required
+                                                aria-invalid={Boolean(props.errors.owner_id?.length)}
+                                                aria-describedby={props.errors.owner_id?.length ? `react-event-owner-error-${ownedEvent.id}` : undefined}
+                                            >
+                                                <option value="">Pilih akun penerima</option>
+                                                {transferableEventOwners.map((owner) => (
+                                                    <option value={owner.id} key={owner.id}>
+                                                        {owner.name} · {owner.roleLabel} ({owner.email})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {props.errors.owner_id?.[0] && (
+                                                <small className="event-ownership-error" id={`react-event-owner-error-${ownedEvent.id}`} role="alert">
+                                                    {props.errors.owner_id[0]}
+                                                </small>
+                                            )}
+                                            <button className="account-edit-link" type="submit">Alihkan event</button>
+                                        </form>
                                     )}
                                 </div>
                             </article>

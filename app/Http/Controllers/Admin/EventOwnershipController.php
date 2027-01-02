@@ -40,7 +40,11 @@ class EventOwnershipController extends Controller
 
         $event->update(['submitted_by' => $newOwner->id]);
 
-        return redirect()->route('guest.dashboard')
+        $dashboardRoute = $request->routeIs('admin.events.ownership.react-update')
+            ? 'react.guest.dashboard'
+            : 'guest.dashboard';
+
+        return redirect()->route($dashboardRoute)
             ->with('status', "Kepemilikan event “{$event->name}” dialihkan kepada {$newOwner->name}.");
     }
 }

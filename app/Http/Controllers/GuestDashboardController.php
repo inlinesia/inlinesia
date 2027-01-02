@@ -99,6 +99,7 @@ class GuestDashboardController extends Controller
             ->whereDate('end_date', '>=', today())
             ->orderBy('start_date')
             ->get();
+        $oldOwnerId = old('owner_id', '');
         $paidEventIds = $registrations
             ->where('payment_status', 'paid')
             ->where('cancellation_status', '!=', 'approved')
@@ -114,6 +115,16 @@ class GuestDashboardController extends Controller
             ->when(! $isAdmin, fn ($query) => $query->where('submitted_by', $user->id))
             ->orderBy('start_date')
             ->get();
+        $transferableEventOwners = $isAdmin
+            ? User::query()
+                ->where('id', '!=', $user->id)
+                ->where(function ($query): void {
+                    $query->whereNotNull('email_verified_at')
+                        ->orWhere('role', 'admin');
+                })
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'role'])
+            : collect();
         $submissions = Event::query()
             ->when(! $isAdmin, fn ($query) => $query->where('submitted_by', $user->id))
             ->where('status', '!=', 'approved')
@@ -143,7 +154,17 @@ class GuestDashboardController extends Controller
                 'account' => [
                     'name' => $user->name,
                 ],
+                'oldInput' => [
+                    'owner_id' => is_scalar($oldOwnerId) ? (string) $oldOwnerId : '',
+                ],
+                'errors' => $errors?->getMessages() ?? [],
                 'csrfToken' => csrf_token(),
+                'transferableEventOwners' => $transferableEventOwners->map(fn (User $transferableOwner): array => [
+                    'id' => $transferableOwner->id,
+                    'name' => $transferableOwner->name,
+                    'roleLabel' => $transferableOwner->roleLabel(),
+                    'email' => $transferableOwner->email,
+                ])->values()->all(),
                 'cancellationRequests' => $this->pendingCancellations($request)->map(fn (array $request): array => [
                     'participantName' => $request['registration']->participant_name,
                     'eventName' => $request['event']->name,
@@ -173,6 +194,8 @@ class GuestDashboardController extends Controller
                 ])->values()->all(),
                 'ownedEvents' => $ownedEvents->map(function (Event $ownedEvent) use ($isAdmin, $user, $eventSponsors): array {
                     $sponsor = $eventSponsors->get($ownedEvent->id);
+                    $canTransferOwnership = $isAdmin
+                        && ($ownedEvent->submitted_by === null || $ownedEvent->submitter?->role === 'admin');
 
                     return [
                         'id' => $ownedEvent->id,
@@ -219,6 +242,10 @@ class GuestDashboardController extends Controller
                         'canEditFloorPlan' => ! $ownedEvent->isAdvertisementOnly()
                             && ($isAdmin || ($ownedEvent->submitted_by === $user->id && $ownedEvent->status === 'approved')),
                         'filesUrl' => route('react.events.files.index', $ownedEvent),
+                        'canTransferOwnership' => $canTransferOwnership,
+                        'transferUrl' => $canTransferOwnership
+                            ? route('admin.events.ownership.react-update', $ownedEvent)
+                            : null,
                     ];
                 })->values()->all(),
                 'registrations' => $registrations->map(function (EventRegistration $registration) use ($runningWaves): array {

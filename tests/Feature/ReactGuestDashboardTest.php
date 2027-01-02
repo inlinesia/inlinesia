@@ -63,6 +63,8 @@ class ReactGuestDashboardTest extends TestCase
 
                 return $owned !== null
                     && $owned['canToggleRegistration'] === true
+                    && $owned['canTransferOwnership'] === false
+                    && $owned['transferUrl'] === null
                     && $owned['toggleUrl'] === route('event-applications.toggle-registration', $event)
                     && $owned['canManageCategories'] === true
                     && $owned['canManageFinance'] === true
@@ -70,8 +72,103 @@ class ReactGuestDashboardTest extends TestCase
                     && $owned['floorPlanUrl'] === route('react.owner.events.floor-plan.index', $event)
                     && $owned['filesUrl'] === route('react.events.files.index', $event)
                     && $owned['editUrl'] === route('event-applications.edit', $event)
-                    && $owned['deleteUrl'] === route('event-applications.destroy', $event);
+                    && $owned['deleteUrl'] === route('event-applications.destroy', $event)
+                    && $props['transferableEventOwners'] === [];
             });
+    }
+
+    public function test_react_dashboard_exposes_transfer_choices_only_for_admin_owned_events_to_admins(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $verifiedOwner = User::factory()->create(['role' => 'club_manager', 'name' => 'Pemilik Terverifikasi']);
+        $unverifiedOwner = User::factory()->unverified()->create(['role' => 'individual']);
+        $regularOwner = User::factory()->create(['role' => 'organizer']);
+        $adminOwnedEvent = $this->createEvent($admin, 'approved', ['name' => 'Event Admin']);
+        $unassignedEvent = $this->createEvent($admin, 'approved', ['name' => 'Event Belum Bertuan']);
+        $unassignedEvent->update(['submitted_by' => null]);
+        $regularOwnedEvent = $this->createEvent($regularOwner, 'approved', ['name' => 'Event Organizer']);
+
+        $this->actingAs($admin)
+            ->get(route('react.guest.dashboard'))
+            ->assertSee($verifiedOwner->email)
+            ->assertDontSee($unverifiedOwner->email)
+            ->assertViewHas('reactGuestDashboardProps', function (array $props) use ($admin, $adminOwnedEvent, $unassignedEvent, $regularOwnedEvent, $verifiedOwner): bool {
+                $events = collect($props['ownedEvents'])->keyBy('id');
+                $transferableOwners = collect($props['transferableEventOwners']);
+
+                return $events[$adminOwnedEvent->id]['canTransferOwnership'] === true
+                    && $events[$adminOwnedEvent->id]['transferUrl'] === route('admin.events.ownership.react-update', $adminOwnedEvent)
+                    && $events[$unassignedEvent->id]['canTransferOwnership'] === true
+                    && $events[$unassignedEvent->id]['transferUrl'] === route('admin.events.ownership.react-update', $unassignedEvent)
+                    && $events[$regularOwnedEvent->id]['canTransferOwnership'] === false
+                    && $events[$regularOwnedEvent->id]['transferUrl'] === null
+                    && $transferableOwners->contains('id', $verifiedOwner->id)
+                    && $transferableOwners->doesntContain('id', $admin->id);
+            });
+    }
+
+    public function test_admin_can_transfer_event_from_react_dashboard_and_returns_to_react(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $newOwner = User::factory()->create(['role' => 'club_manager', 'name' => 'Pengelola Baru']);
+        $event = $this->createEvent($admin, 'approved', ['name' => 'Event React']);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.events.ownership.react-update', $event), [
+                'owner_id' => $newOwner->id,
+            ])
+            ->assertRedirect(route('react.guest.dashboard'))
+            ->assertSessionHas('status', "Kepemilikan event “{$event->name}” dialihkan kepada {$newOwner->name}.");
+
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'submitted_by' => $newOwner->id,
+            'status' => 'approved',
+        ]);
+    }
+
+    public function test_non_admin_cannot_transfer_event_from_react_dashboard(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $owner = User::factory()->create(['role' => 'club_manager']);
+        $event = $this->createEvent($admin, 'approved');
+
+        $this->actingAs($owner)
+            ->patch(route('admin.events.ownership.react-update', $event), [
+                'owner_id' => $owner->id,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'submitted_by' => $admin->id,
+        ]);
+    }
+
+    public function test_invalid_transfer_from_react_dashboard_returns_errors_without_invalid_old_input_shape(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, 'approved');
+
+        $this->followingRedirects()
+            ->actingAs($admin)
+            ->from(route('react.guest.dashboard'))
+            ->patch(route('admin.events.ownership.react-update', $event), [
+                'owner_id' => ['invalid'],
+            ])
+            ->assertOk()
+            ->assertViewHas('reactGuestDashboardProps', function (array $props): bool {
+                $this->assertSame('', $props['oldInput']['owner_id']);
+                $this->assertArrayHasKey('owner_id', $props['errors']);
+                $this->assertNotEmpty($props['validationErrors']);
+
+                return true;
+            });
+
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'submitted_by' => $admin->id,
+        ]);
     }
 
     public function test_react_dashboard_shows_floor_plan_link_as_read_only_for_other_roles(): void

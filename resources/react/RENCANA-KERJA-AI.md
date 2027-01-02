@@ -27,7 +27,7 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [x] Manifest Vite server memiliki entry `resources/react/app.jsx` (27 kemunculan) dan chunk `ChampionHistoryPage` (5 kemunculan). Build dilakukan lokal (`npm run build`) lalu arsip `public/build` di-unggah via `scp` ke hosting, tanpa menjalankan `npm run build` di server.
 - [x] Halaman React di `https://inlinesia.kilatschool.my.id` diperiksa langsung: `/`, `/react/beranda`, `/react/juara`, `/react/kejuaraan`, `/react/lisensi`, `/react/sponsor/web`, `/react/masuk`, `/react/dasbor-peserta` semuanya HTTP 200.
 
-**Catatan:** status deploy sebelumnya sempat tertahan oleh error Vite manifest dan SSH reset; kini sudah pulih dengan metode build lokal + upload asset. Hindari `npm run build` langsung di hosting selama batas proses/resource server belum pasti stabil.
+**Catatan:** status deploy sebelumnya sempat tertahan oleh error Vite manifest dan SSH reset; kini sudah pulih dengan metode build lokal + upload asset. Hindari `npm run build` langsung di hosting selama batas proses/resource server belum pasti stabil. Pada 2 Januari 2027, lampiran browser pemilik menunjukkan `/masuk` berstatus `503 Service Unavailable`; status halaman lain belum diperiksa ulang dan tidak ada deploy pada tugas lokal ini.
 
 ## Urutan pekerjaan setelah deploy pulih
 
@@ -80,11 +80,11 @@ Dokumen ini adalah catatan handoff yang terus diperbarui. AI berikutnya harus me
 - [x] Pengaturan tema React â€” `/admin/pengaturan/tema/react` (`AdminThemePage.jsx`), endpoint `admin.settings.theme.update` tetap Laravel.
 - [x] Kelola akun React — `/admin/akun/react`, `/admin/akun/buat/react`, `/admin/akun/{user}/edit/react` (`AdminAccountsPage.jsx` + `AdminAccountFormPage.jsx`). Modal edit akun, filter/sortir, kirim email & verifikasi manual memakai endpoint Laravel yang sama; admin utama tetap terkunci.
 - [x] Sertifikat React (langkah 1) — `/admin/sertifikat/react` (`AdminCertificatesPage.jsx`): kartu Canva opsional, pustaka latar, pilih event + peserta, preview sertifikat; cetak/upload latar/template tetap lewat endpoint Laravel, callback Canva tetap di Laravel.
-- [ ] Kepemilikan event — aksi transfer ada di dasbor peserta; konversi tampilannya menyusul bila diminta.
+- [x] Kepemilikan event React — form transfer pada kartu event di `/react/dasbor-peserta`, hanya untuk admin dan event yang belum dimiliki atau masih dimiliki admin; pemeriksaan admin, penerima, dan penyimpanan tetap dilakukan Laravel.
 - [ ] Data massal (`admin.data.*`) — sengaja tetap di Blade.
 - [ ] Data massal (`admin.data.*`) â€” sengaja tetap di Blade.
 
-Rekomendasi urutan berikutnya: akun â†’ sertifikat (kecuali callback Canva) â†’ kepemilikan event; grup data massal tetap di Blade.
+Rekomendasi berikutnya: sepakati cakupan baru sebelum melanjutkan halaman admin; data massal `admin.data.*` tetap di Blade.
 
 ## Checklist setiap tugas
 
