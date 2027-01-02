@@ -109,7 +109,8 @@ class AccountPortalTest extends TestCase
         Exceptions::assertReported(TransportException::class);
 
         $this->get(route('verification.notice'))
-            ->assertSeeText('Akun berhasil dibuat, tetapi email verifikasi belum dapat dikirim. Jangan mendaftar ulang; coba kirim ulang tautan beberapa saat lagi.');
+            ->assertSeeText('Akun berhasil dibuat, tetapi email verifikasi belum dapat dikirim. Jangan mendaftar ulang; coba kirim ulang tautan beberapa saat lagi.')
+            ->assertSeeText('Email verifikasi belum berhasil dikirim ke');
     }
 
     public function test_public_registration_cannot_select_admin_role(): void

@@ -17,7 +17,10 @@ function EmailVerificationPage(props) {
                     <div className="account-card-heading">
                         <span className="account-eyebrow">TAUTAN VERIFIKASI</span>
                         <h2>Periksa email Anda</h2>
-                        <p>Kami mengirim tautan verifikasi ke <strong>{email}</strong>. Buka email itu untuk menyelesaikan verifikasi. Tautan hanya berlaku sementara.</p>
+                        <p>
+                            {warningMessage ? 'Email verifikasi belum berhasil dikirim ke ' : 'Kami mengirim tautan verifikasi ke '}
+                            <strong>{email}</strong>. Buka email itu untuk menyelesaikan verifikasi. Tautan hanya berlaku sementara.
+                        </p>
                     </div>
 
                     {props.statusMessage && (
