@@ -22,7 +22,13 @@ export function mountFloorPlanEditor(
     };
 
     const canvas = getElement('[data-floor-plan-canvas]');
+    const canvasShell = getElement('[data-floor-plan-canvas-shell]');
     const context = canvas.getContext('2d');
+    const workspace = root.closest('.floor-plan-workspace');
+
+    if (!(workspace instanceof HTMLElement)) {
+        throw new Error('Area denah untuk layar penuh tidak tersedia.');
+    }
 
     if (!context) {
         throw new Error('Kanvas editor denah tidak dapat dibuka.');
@@ -34,11 +40,15 @@ export function mountFloorPlanEditor(
     const saveStatus = getElement('[data-floor-plan-save-status]');
     const zoomText = getElement('[data-floor-plan-zoom]');
     const scaleSelect = getElement('[data-floor-plan-scale]');
-    const objectTypeSelect = getElement('[data-floor-plan-object-type]');
-    const widthInput = getElement('[data-floor-plan-width]');
-    const heightInput = getElement('[data-floor-plan-height]');
+    const objectTypeSelect = readOnly ? null : getElement('[data-floor-plan-object-type]');
+    const widthInput = readOnly ? null : getElement('[data-floor-plan-width]');
+    const heightInput = readOnly ? null : getElement('[data-floor-plan-height]');
     const modeButtons = [...root.querySelectorAll('[data-floor-plan-mode]')];
     const saveButton = readOnly ? null : getElement('[data-floor-plan-action="save"]');
+    const undoButton = getElement('[data-floor-plan-action="undo"]');
+    const fullscreenButton = getElement('[data-floor-plan-action="fullscreen"]');
+    const contextualToolbar = readOnly ? null : getElement('[data-floor-plan-context]');
+    const updateSizeButton = readOnly ? null : getElement('[data-floor-plan-action="update-size"]');
     const gridSize = 32;
     const listeners = [];
 
@@ -51,7 +61,6 @@ export function mountFloorPlanEditor(
     let objects = savedPlan.objects;
     let notes = savedPlan.notes;
     let selected = null;
-    let firstPoint = null;
     let mode = 'select';
     let scale = Number(savedPlan.scale);
     let zoom = 1;
@@ -61,6 +70,8 @@ export function mountFloorPlanEditor(
     let gesture = null;
     let history = [];
     let changeVersion = 0;
+    let fallbackFullscreen = false;
+    let lastSizeSelection = null;
     const pointers = new Map();
 
     function markChanged() {
@@ -113,6 +124,33 @@ export function mountFloorPlanEditor(
 
     function meterToGrid(meters) {
         return meters / scale * gridSize;
+    }
+
+    function createObjectFromDrag(type, start, end) {
+        const labels = {
+            column: 'K',
+            table: 'MEJA',
+            chair: 'KURSI',
+            bed: 'KASUR',
+            sofa: 'SOFA',
+            cabinet: 'LEMARI',
+            window: 'JENDELA',
+            door: 'PINTU',
+            rect: 'OBJEK',
+            circle: 'OBJEK',
+        };
+        const width = Math.max(gridSize, Math.abs(end.x - start.x));
+        const height = Math.max(gridSize, Math.abs(end.y - start.y));
+
+        return {
+            type,
+            label: labels[type],
+            x: (start.x + end.x) / 2,
+            y: (start.y + end.y) / 2,
+            w: width,
+            h: height,
+            rotation: 0,
+        };
     }
 
     function drawGrid(width, height) {
@@ -298,15 +336,48 @@ export function mountFloorPlanEditor(
         });
     }
 
+    function drawPlacementPreview() {
+        if (!gesture || !['draw', 'place-object'].includes(gesture.type)) {
+            return;
+        }
+
+        if (gesture.type === 'draw') {
+            const start = worldToScreen(gesture.start.x, gesture.start.y);
+            const end = worldToScreen(gesture.end.x, gesture.end.y);
+
+            context.save();
+            context.beginPath();
+            context.moveTo(start.x, start.y);
+            context.lineTo(end.x, end.y);
+            context.strokeStyle = '#1769ff';
+            context.lineWidth = 3;
+            context.setLineDash([7, 5]);
+            context.stroke();
+            context.setLineDash([]);
+            context.fillStyle = '#111827';
+            context.font = '12px Arial';
+            context.fillText(
+                `${(Math.hypot(gesture.end.x - gesture.start.x, gesture.end.y - gesture.start.y) / gridSize * scale).toFixed(2)} m`,
+                (start.x + end.x) / 2 + 5,
+                (start.y + end.y) / 2 - 8,
+            );
+            context.restore();
+
+            return;
+        }
+
+        drawObject(createObjectFromDrag(gesture.objectType, gesture.start, gesture.end), -1);
+    }
+
     function updateInfo() {
         const total = lines.reduce((sum, line) => sum + lineLength(line), 0);
         measurement.textContent = `Total panjang garis: ${total.toFixed(2)} m`;
         zoomText.textContent = `${Math.round(zoom * 100)}%`;
         status.textContent = {
-            draw: firstPoint ? 'Pilih titik kedua.' : 'Pilih titik pertama.',
-            select: readOnly ? 'Ketuk garis atau objek untuk melihat keterangannya.' : 'Ketuk garis atau objek untuk memilih dan mengedit.',
-            object: 'Ketuk area denah untuk menambahkan objek.',
-            text: 'Ketuk area denah untuk menambahkan catatan.',
+            draw: 'Tarik dari titik awal ke titik akhir untuk membuat garis.',
+            select: readOnly ? 'Pilih garis atau objek untuk melihat keterangannya.' : 'Pilih garis atau objek untuk menampilkan alat di dekatnya.',
+            object: 'Tarik untuk menentukan posisi dan ukuran objek.',
+            text: 'Pilih area denah untuk menambahkan catatan.',
             pan: 'Tarik layar untuk menggeser denah.',
         }[mode];
 
@@ -321,6 +392,145 @@ export function mountFloorPlanEditor(
         }
 
         selectionInfo.textContent = info;
+        undoButton.disabled = readOnly || history.length === 0;
+        updateContextToolbar();
+    }
+
+    function selectedAnchor() {
+        if (!selected) {
+            return null;
+        }
+
+        if (selected.type === 'line') {
+            const line = lines[selected.index];
+
+            return worldToScreen((line.a.x + line.b.x) / 2, (line.a.y + line.b.y) / 2);
+        }
+
+        if (selected.type === 'object') {
+            const object = objects[selected.index];
+
+            return worldToScreen(object.x, object.y);
+        }
+
+        const note = notes[selected.index];
+
+        return worldToScreen(note.x, note.y);
+    }
+
+    function updateContextToolbar() {
+        if (!contextualToolbar) {
+            return;
+        }
+
+        contextualToolbar.hidden = !selected;
+
+        if (!selected) {
+            lastSizeSelection = null;
+            return;
+        }
+
+        contextualToolbar.querySelectorAll('[data-floor-plan-context-type]').forEach((element) => {
+            const allowedTypes = element.dataset.floorPlanContextType.split(',');
+            element.hidden = !allowedTypes.includes(selected.type);
+        });
+
+        const sizeSelection = selected.type === 'object' ? `object:${selected.index}` : null;
+        const shouldSyncSize = sizeSelection !== lastSizeSelection
+            || (document.activeElement !== widthInput && document.activeElement !== heightInput);
+
+        if (selected.type === 'object' && shouldSyncSize) {
+            const object = objects[selected.index];
+            widthInput.value = (object.w / gridSize * scale).toFixed(1);
+            heightInput.value = (object.h / gridSize * scale).toFixed(1);
+        }
+
+        lastSizeSelection = sizeSelection;
+        const anchor = selectedAnchor();
+        const canvasRectangle = canvas.getBoundingClientRect();
+        const shellRectangle = canvasShell.getBoundingClientRect();
+        const toolbarWidth = contextualToolbar.offsetWidth;
+        const toolbarHeight = contextualToolbar.offsetHeight;
+        const anchorX = canvasRectangle.left - shellRectangle.left + anchor.x;
+        const anchorY = canvasRectangle.top - shellRectangle.top + anchor.y;
+        const left = Math.max(8, Math.min(
+            anchorX - toolbarWidth / 2,
+            canvasShell.clientWidth - toolbarWidth - 8,
+        ));
+        const above = anchorY - toolbarHeight - 12;
+        const top = above >= 8
+            ? above
+            : Math.min(anchorY + 12, canvasShell.clientHeight - toolbarHeight - 8);
+
+        contextualToolbar.style.left = `${left}px`;
+        contextualToolbar.style.top = `${Math.max(8, top)}px`;
+    }
+
+    function updateFullscreenButton() {
+        const isFullscreen = fallbackFullscreen || document.fullscreenElement === workspace;
+
+        fullscreenButton.textContent = isFullscreen ? 'Keluar layar penuh' : 'Layar penuh';
+        fullscreenButton.setAttribute('aria-pressed', String(isFullscreen));
+    }
+
+    function enterFallbackFullscreen() {
+        fallbackFullscreen = true;
+        workspace.classList.add('is-fullscreen-fallback');
+        updateFullscreenButton();
+        window.requestAnimationFrame(() => {
+            resizeCanvas();
+            status.textContent = 'Denah diperluas memenuhi layar. Tekan Escape atau tombol layar penuh untuk menutup.';
+        });
+    }
+
+    function exitFallbackFullscreen() {
+        fallbackFullscreen = false;
+        workspace.classList.remove('is-fullscreen-fallback');
+        updateFullscreenButton();
+        window.requestAnimationFrame(resizeCanvas);
+    }
+
+    async function toggleFullscreen() {
+        if (fallbackFullscreen) {
+            exitFallbackFullscreen();
+
+            return;
+        }
+
+        try {
+            if (document.fullscreenElement === workspace) {
+                await document.exitFullscreen();
+
+                return;
+            }
+
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            }
+
+            if (typeof workspace.requestFullscreen !== 'function') {
+                enterFallbackFullscreen();
+
+                return;
+            }
+
+            await workspace.requestFullscreen();
+        } catch (error) {
+            console.error('Layar penuh peramban tidak tersedia.', error);
+            enterFallbackFullscreen();
+        }
+    }
+
+    function handleFullscreenChange() {
+        updateFullscreenButton();
+        window.requestAnimationFrame(resizeCanvas);
+    }
+
+    function handleFullscreenEscape(event) {
+        if (event.key === 'Escape' && fallbackFullscreen) {
+            event.preventDefault();
+            exitFallbackFullscreen();
+        }
     }
 
     function draw() {
@@ -331,6 +541,7 @@ export function mountFloorPlanEditor(
         context.clearRect(0, 0, width, height);
         drawGrid(width, height);
         drawLines();
+        drawPlacementPreview();
         objects.forEach(drawObject);
         drawNotes();
         updateInfo();
@@ -404,7 +615,7 @@ export function mountFloorPlanEditor(
 
     function setMode(nextMode) {
         mode = nextMode;
-        firstPoint = null;
+        gesture = null;
         modeButtons.forEach((button) => {
             const isActive = button.dataset.floorPlanMode === mode;
             button.classList.toggle('is-active', isActive);
@@ -413,43 +624,13 @@ export function mountFloorPlanEditor(
         draw();
     }
 
-    function addObject(point) {
+    function addObject(start, end, type) {
         if (readOnly) {
             return;
         }
 
-        const type = objectTypeSelect.value;
-        const width = Number(widthInput.value);
-        const height = Number(heightInput.value);
-
-        if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-            window.alert('Ukuran objek harus lebih dari nol.');
-            return;
-        }
-
-        const labels = {
-            column: 'K',
-            table: 'MEJA',
-            chair: 'KURSI',
-            bed: 'KASUR',
-            sofa: 'SOFA',
-            cabinet: 'LEMARI',
-            window: 'JENDELA',
-            door: 'PINTU',
-            rect: 'OBJEK',
-            circle: 'OBJEK',
-        };
-
         saveHistory();
-        objects.push({
-            type,
-            label: labels[type],
-            x: point.x,
-            y: point.y,
-            w: meterToGrid(width),
-            h: meterToGrid(height),
-            rotation: 0,
-        });
+        objects.push(createObjectFromDrag(type, start, end));
         selected = { type: 'object', index: objects.length - 1 };
         draw();
     }
@@ -534,10 +715,15 @@ export function mountFloorPlanEditor(
         return null;
     }
 
+    function pointerToCanvas(event) {
+        const rectangle = canvas.getBoundingClientRect();
+
+        return { x: event.clientX - rectangle.left, y: event.clientY - rectangle.top };
+    }
+
     function handlePointerDown(event) {
         event.preventDefault();
-        const rectangle = canvas.getBoundingClientRect();
-        const point = { x: event.clientX - rectangle.left, y: event.clientY - rectangle.top };
+        const point = pointerToCanvas(event);
         pointers.set(event.pointerId, point);
         canvas.setPointerCapture(event.pointerId);
 
@@ -569,13 +755,24 @@ export function mountFloorPlanEditor(
         const worldPoint = screenToWorld(point.x, point.y);
 
         if (mode === 'draw') {
-            gesture = { type: 'draw', x: point.x, y: point.y };
+            const start = snap(worldPoint);
+            selected = null;
+            gesture = { type: 'draw', start, end: start, screenStart: point };
+            draw();
             return;
         }
 
         if (mode === 'object') {
-            addObject(snap(worldPoint));
-            gesture = { type: 'placed' };
+            const start = snap(worldPoint);
+            selected = null;
+            gesture = {
+                type: 'place-object',
+                objectType: objectTypeSelect.value,
+                start,
+                end: start,
+                screenStart: point,
+            };
+            draw();
             return;
         }
 
@@ -607,8 +804,7 @@ export function mountFloorPlanEditor(
             return;
         }
 
-        const rectangle = canvas.getBoundingClientRect();
-        const point = { x: event.clientX - rectangle.left, y: event.clientY - rectangle.top };
+        const point = pointerToCanvas(event);
         pointers.set(event.pointerId, point);
 
         if (pointers.size === 2 && gesture?.type === 'pinch') {
@@ -633,6 +829,12 @@ export function mountFloorPlanEditor(
         if (gesture.type === 'pan') {
             cameraX = gesture.cameraX + point.x - gesture.x;
             cameraY = gesture.cameraY + point.y - gesture.y;
+            draw();
+            return;
+        }
+
+        if (gesture.type === 'draw' || gesture.type === 'place-object') {
+            gesture.end = snap(screenToWorld(point.x, point.y));
             draw();
             return;
         }
@@ -674,8 +876,14 @@ export function mountFloorPlanEditor(
     }
 
     function finishPointer(event) {
-        const wasPinch = pointers.size === 2;
+        const wasPinch = gesture?.type === 'pinch' || pointers.size === 2;
         pointers.delete(event.pointerId);
+
+        if (event.type === 'pointercancel') {
+            gesture = null;
+            draw();
+            return;
+        }
 
         if (wasPinch) {
             gesture = null;
@@ -686,23 +894,18 @@ export function mountFloorPlanEditor(
             return;
         }
 
-        if (gesture.type === 'draw' && mode === 'draw') {
-            const rectangle = canvas.getBoundingClientRect();
-            const deltaX = event.clientX - rectangle.left - gesture.x;
-            const deltaY = event.clientY - rectangle.top - gesture.y;
+        if ((gesture.type === 'draw' || gesture.type === 'place-object') && mode === (gesture.type === 'draw' ? 'draw' : 'object')) {
+            const point = pointerToCanvas(event);
+            const distance = Math.hypot(point.x - gesture.screenStart.x, point.y - gesture.screenStart.y);
+            const end = snap(screenToWorld(point.x, point.y));
 
-            if (Math.hypot(deltaX, deltaY) < 10) {
-                const point = snap(screenToWorld(gesture.x, gesture.y));
-
-                if (!firstPoint) {
-                    firstPoint = point;
-                } else {
-                    if (point.x !== firstPoint.x || point.y !== firstPoint.y) {
-                        saveHistory();
-                        lines.push({ a: firstPoint, b: point });
-                    }
-
-                    firstPoint = null;
+            if (distance >= 10) {
+                if (gesture.type === 'draw' && (gesture.start.x !== end.x || gesture.start.y !== end.y)) {
+                    saveHistory();
+                    lines.push({ a: gesture.start, b: end });
+                    selected = { type: 'line', index: lines.length - 1 };
+                } else if (gesture.type === 'place-object') {
+                    addObject(gesture.start, end, gesture.objectType);
                 }
             }
         }
@@ -861,14 +1064,15 @@ export function mountFloorPlanEditor(
     listen(getElement('[data-floor-plan-action="zoom-in"]'), 'click', () => zoomAtCenter(1.25));
     listen(getElement('[data-floor-plan-action="zoom-out"]'), 'click', () => zoomAtCenter(0.8));
     listen(getElement('[data-floor-plan-action="reset-view"]'), 'click', resetView);
+    listen(undoButton, 'click', undo);
+    listen(fullscreenButton, 'click', toggleFullscreen);
     if (!readOnly) {
         listen(saveButton, 'click', savePlan);
-        listen(getElement('[data-floor-plan-action="update-size"]'), 'click', updateSelectedSize);
+        listen(updateSizeButton, 'click', updateSelectedSize);
         listen(getElement('[data-floor-plan-action="rotate"]'), 'click', rotateSelected);
         listen(getElement('[data-floor-plan-action="edit-text"]'), 'click', editSelectedText);
         listen(getElement('[data-floor-plan-action="duplicate"]'), 'click', duplicateSelected);
         listen(getElement('[data-floor-plan-action="delete"]'), 'click', deleteSelected);
-        listen(getElement('[data-floor-plan-action="undo"]'), 'click', undo);
     }
     listen(scaleSelect, 'change', (event) => {
         scale = Number(event.currentTarget.value);
@@ -881,11 +1085,18 @@ export function mountFloorPlanEditor(
     listen(canvas, 'pointercancel', finishPointer);
     listen(canvas, 'wheel', handleWheel, { passive: false });
     listen(window, 'resize', resizeCanvas);
+    listen(document, 'fullscreenchange', handleFullscreenChange);
+    listen(document, 'keydown', handleFullscreenEscape);
+    updateFullscreenButton();
     resizeCanvas();
 
     return () => {
         listeners.forEach(([element, eventName, handler, options]) => {
             element.removeEventListener(eventName, handler, options);
         });
+
+        if (fallbackFullscreen) {
+            workspace.classList.remove('is-fullscreen-fallback');
+        }
     };
 }

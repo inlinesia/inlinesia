@@ -70,11 +70,28 @@
     margin-left: auto;
 }
 
+.floor-plan-settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.floor-plan-settings label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-primary, #1e293b);
+    font-size: var(--text-xs, 0.85rem);
+    font-weight: 700;
+}
+
 .floor-plan-save-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
+    margin-left: auto;
 }
 
 .floor-plan-save-actions a {
@@ -141,28 +158,115 @@
 .floor-plan-editor button:focus-visible,
 .floor-plan-editor select:focus-visible,
 .floor-plan-editor input:focus-visible,
-.floor-plan-save-actions a:focus-visible {
+.floor-plan-save-actions a:focus-visible,
+.floor-plan-editor canvas:focus-visible {
     outline: 3px solid var(--color-sky-blue, #38bdf8);
     outline-offset: 2px;
 }
 
-.floor-plan-settings label {
+.floor-plan-settings select {
+    min-width: 104px;
+}
+
+.floor-plan-context-toolbar label {
     display: flex;
-    align-items: center;
-    gap: 7px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
     color: var(--text-primary, #1e293b);
-    font-size: var(--text-xs, 0.85rem);
+    font-size: 0.68rem;
     font-weight: 700;
 }
 
-.floor-plan-settings input {
-    width: 88px;
+.floor-plan-context-toolbar {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    padding: 8px;
+    border: 1.5px solid var(--border-ink, #2b2d42);
+    border-radius: var(--radius-md, 14px);
+    background: var(--panel-solid, #fff);
+    box-shadow: var(--shadow-card, 0 5px 16px #2b2d4233);
 }
 
-.floor-plan-edit-tools > span {
-    color: var(--text-primary, #1e293b);
-    font-size: var(--text-xs, 0.85rem);
-    font-weight: 800;
+.floor-plan-editor .floor-plan-context-toolbar[hidden],
+.floor-plan-context-size[hidden] {
+    display: none;
+}
+
+.floor-plan-context-size {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.floor-plan-context-toolbar input {
+    width: 68px;
+    min-height: 34px;
+    padding: 5px 8px;
+}
+
+.floor-plan-context-toolbar button {
+    min-height: 34px;
+    padding: 5px 9px;
+}
+
+.floor-plan-canvas-shell {
+    position: relative;
+    min-width: 0;
+}
+
+.floor-plan-canvas-shell canvas {
+    width: 100%;
+}
+
+.floor-plan-workspace:fullscreen,
+.floor-plan-workspace.is-fullscreen-fallback {
+    display: flex;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+}
+
+.floor-plan-workspace.is-fullscreen-fallback {
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+}
+
+.floor-plan-workspace:fullscreen .floor-plan-heading,
+.floor-plan-workspace.is-fullscreen-fallback .floor-plan-heading {
+    display: none;
+}
+
+.floor-plan-workspace:fullscreen .floor-plan-editor,
+.floor-plan-workspace.is-fullscreen-fallback .floor-plan-editor {
+    min-height: 0;
+    flex: 1;
+    grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.floor-plan-workspace:fullscreen .floor-plan-canvas-shell,
+.floor-plan-workspace.is-fullscreen-fallback .floor-plan-canvas-shell {
+    min-height: 0;
+}
+
+.floor-plan-workspace:fullscreen .floor-plan-canvas-shell canvas,
+.floor-plan-workspace.is-fullscreen-fallback .floor-plan-canvas-shell canvas {
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
 }
 
 .floor-plan-status {
@@ -217,8 +321,28 @@
         margin-left: 0;
     }
 
+    .floor-plan-save-actions {
+        margin-left: 0;
+    }
+
     .floor-plan-editor canvas {
         min-height: 300px;
         height: 55vh;
+    }
+
+    .floor-plan-workspace:fullscreen .floor-plan-editor,
+    .floor-plan-workspace.is-fullscreen-fallback .floor-plan-editor {
+        padding: 7px;
+    }
+
+    .floor-plan-workspace:fullscreen .floor-plan-toolbar,
+    .floor-plan-workspace.is-fullscreen-fallback .floor-plan-toolbar {
+        gap: 6px;
+        padding: 6px;
+    }
+
+    .floor-plan-workspace:fullscreen .floor-plan-canvas-shell canvas,
+    .floor-plan-workspace.is-fullscreen-fallback .floor-plan-canvas-shell canvas {
+        height: 100%;
     }
 }
